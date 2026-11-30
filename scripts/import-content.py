@@ -15,6 +15,7 @@ import tempfile
 from urllib.parse import unquote, urlsplit
 import xml.etree.ElementTree as ET
 from import_legacy import import_sermons
+from import_history import project, reconcile
 from import_review import make_review, review_entries, snapshot
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -353,6 +354,7 @@ def main():
     p.add_argument('--school',type=Path,default=d/'bykirkenkulturskole.WordPress.2026-11-30-2.xml')
     p.add_argument('--church-db',type=Path,default=d/'bykirken_20261130_161927.sql',help='Lokal lesing av Page Restrict-reglene')
     p.add_argument('--backup',type=Path,default=d/'Bykirken-webhotell-2026-11-30')
+    p.add_argument('--rebuild-history',action='store_true',help='Lag ny offentlig historikkindeks fra lokale CDX-verifiserte RSS-filer')
     p.add_argument('--trial',help='Isolert prøvekjøring med egen privat rapportmappe')
     p.add_argument('--review',type=Path,help='Supplerende lokale godkjenninger (WXRs eller lyd).')
     p.add_argument('--date-from',default='2024-01-01')
@@ -378,6 +380,14 @@ def main():
     for f in audio: duplicates[f['sha256']].append(f['file'])
     for f in audio:
         f['sameBytes']=[key for key in duplicates[f['sha256']] if key != f['file']]
+    catalog=ROOT/'data'/'podcast-history.json'
+    if args.rebuild_history:
+        history=project(ROOT/'.private'/'migration'/'feed-history',plain)
+        if catalog.exists() and set(json.loads(catalog.read_text())['versions'])-set(history['versions']):
+            raise ValueError('Tidligere verifiserte kildeversjoner mangler i ny historikk')
+    else:
+        history=json.loads(catalog.read_text())
+    historical_matches=reconcile(history,audio,episodes,aliases)
     published_hashes = {f['sha256']:f['episode'] for f in audio if f.get('episode')}
     for f in audio:
         if f['decision']=='review' and f['sha256'] in published_hashes:
@@ -392,15 +402,17 @@ def main():
             'wordpress':{k:dict(Counter(i['decision'] for i in v)) for k,v in wx.items()},
             'audio':dict(Counter(i['decision'] for i in audio)),'files':len(audio),'uniqueAudioContents':len(duplicates),
             'publicCounts':{k:dict(Counter(i['kind'] for i in v)) for k,v in public.items()},
-            'legacySermons':dict(Counter(i['decision'] for i in legacy)),'cutoff':args.date_from}
-    files={'podcast':podcast,'audio-aliases':aliases}
+            'verifiedHistoricalSnapshots':len(history['versions']), 'historicalRssRecords':len(history['records']),
+            'playableSermons':sum(1 for r in episodes if r.get('audio')), 'unavailableSermons':sum(1 for r in episodes if not r.get('audio')),
+            'historicalRss':dict(Counter(i['decision'] for i in historical_matches)),'legacySermons':dict(Counter(i['decision'] for i in legacy)),'cutoff':args.date_from}
+    files={'podcast':podcast,'audio-aliases':aliases,'podcast-history':history}
     for site,records in public.items():
         paths=[r['path'] for r in records]
         ids=[r['id'] for r in records]
         if len(set(paths))!=len(paths) or len(set(ids))!=len(ids):
             raise ValueError('Kollisjon mellom innhold eller adresser')
         files[site]=sorted(records,key=lambda r:r['id'])
-    write(private/'inventory.json',{'wordpress':wx,'audio':audio,'legacySermons':legacy},True)
+    write(private/'inventory.json',{'wordpress':wx,'audio':audio,'legacySermons':legacy,'historicalRss':historical_matches},True)
     write(private/'report.json',report,True)
     if args.apply:
         for name,data in files.items(): write(ROOT/'data'/(name+'.json'),data)

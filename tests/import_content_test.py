@@ -48,7 +48,8 @@ class MigrationTests(unittest.TestCase):
             self.assertGreater(a['length'],0)
             self.assertFalse(i['isPermaLink'])
         for i in episodes.values():
-            self.assertIn(i['audio'],aliases)
+            if i.get('audio'):self.assertIn(i['audio'],aliases)
+            else:self.assertIn('Lydopptaket er ikke tilgjengelig',i['body'])
         self.assertTrue(any(i['id'].startswith('kirke-sermon-') for i in episodes.values()))
         for site in ('kirke','skole'):
             rows=json.loads((ROOT/'data'/(site+'.json')).read_text())
@@ -57,6 +58,19 @@ class MigrationTests(unittest.TestCase):
                 self.assertEqual(r['site'],site)
                 self.assertNotRegex(r['path'],r'(?i)/login/|/moterapport|/wp-admin')
                 self.assertNotIn('<script',r['body'].lower())
+
+    def test_archived_rss_corrections_and_missing_audio(self):
+        catalog=json.loads((ROOT/'data/podcast-history.json').read_text())
+        chosen={'7C7B187B-430F-4387-B171-9F1602841395','DB01BA40-8F3D-4D5E-B24E-F60A04E7D3AA','4D96A516-38BC-4E5F-B914-CAE45DE552C4'}
+        entries=[ep for ep in catalog['records'] if ep['guid'] in chosen]
+        self.assertEqual({ep['guid'] for ep in entries},chosen)
+        published=json.loads((ROOT/'data/kirke.json').read_text())
+        roman=[r for r in published if r['title'] in ('Romerbrevet VII - Sola Fide (Troen alene)','Romerbrevet VIII - Sola Fide (Troen alene)')]
+        self.assertEqual(len(roman),2)
+        self.assertEqual(len({r['audio'] for r in roman}),2)
+        missing=[r for r in published if r['title']=='Vi har evangeliet']
+        self.assertTrue(any(not r.get('audio') for r in missing))
+        self.assertTrue(all('owner' not in ep and 'email' not in ep for ep in catalog['records']))
 
     def test_archive_group_is_bound_to_content(self):
         from import_review import dated_album, snapshot

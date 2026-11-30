@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { ContentItem, Site } from "../types";
 import { mediaList } from "../media";
-import { getSeedItems } from "../seed";
+import { getBaseContent } from "../base-content";
 import {
   canonicalPath,
   fail,
@@ -16,7 +16,7 @@ import {
 import { dbOp, getMap, getText, key, readonlyPreview } from "./persistence";
 
 export async function getPublishedItems(site: Site): Promise<ContentItem[]> {
-  const base = new Map(getSeedItems(site).map((item) => [item.id, item]));
+  const base = new Map((await getBaseContent(site)).map((item) => [item.id, item]));
   if (!readonlyPreview()) {
     for (const [id, value] of Object.entries(await getMap(site, "published"))) {
       if (value === "null") base.delete(id);
@@ -118,7 +118,7 @@ export async function changeContent(
   }
   const replay = await getText(site, rkey);
   if (replay) return result(replay);
-  const seedItems = getSeedItems(site),
+  const seedItems = await getBaseContent(site),
     seed = seedItems.find((i) => i.id === id);
   const entries = await getRevisions(site, id),
     current = entries[0] ?? null;

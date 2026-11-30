@@ -11,12 +11,13 @@ root=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--decoder',default=shutil.which('ffmpeg'),help='Sti til ffmpeg')
 parser.add_argument('--backup',type=Path,default=Path.home()/'Downloads/Bykirken-webhotell-2026-11-30')
+parser.add_argument('--fresh',action='store_true',help='Kjør også tidligere godkjente sjekksummer på nytt')
 parser.add_argument('--samples',action='store_true',help='Kontroller fem sekunder i starten og slutten')
 args=parser.parse_args()
 if not args.decoder:parser.error('Oppgi en lokal ffmpeg med --decoder.')
 directory=root/'.private'/'migration'
 inventory=json.loads((directory/'inventory.json').read_text())
-rows={r['sha256']:r for r in inventory['audio'] if r['decision'] in ('feed','published-sermon','episode')}
+rows={r['sha256']:r for r in inventory['audio'] if r['decision'] in ('feed','archived-feed','published-sermon','episode')}
 
 
 def verify(r):
@@ -33,8 +34,13 @@ def verify(r):
     return {'sha256':r['sha256'],'ok':True}
 
 
+mode='samples' if args.samples else 'complete'
+target=directory/('decode-'+mode+'.json')
+previous=json.loads(target.read_text()) if target.exists() and not args.fresh else {}
+verified={r['sha256'] for r in previous.get('files',[]) if r['ok']} if previous.get('mode')==mode else set()
+outcomes=[{'sha256':h,'ok':True} for h in rows if h in verified]
 with ThreadPoolExecutor(max_workers=4) as executor:
-    outcomes=list(executor.map(verify,rows.values()))
+    outcomes.extend(executor.map(verify,[r for k,r in rows.items() if k not in verified]))
 success=sum(r['ok'] for r in outcomes)
 report={'mode':'samples' if args.samples else 'complete','success':success,'failed':len(outcomes)-success,'files':outcomes}
 target=directory/('decode-'+report['mode']+'.json')

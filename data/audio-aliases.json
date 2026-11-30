@@ -5,6 +5,12 @@
     "sha256": "8a9e790b9e5c2936b838fa59b45de2cbae74c75fe33d68721117ac84e62b5b60",
     "type": "audio/mpeg"
   },
+  "/images/stories/media/11_10_09_MWK_SF1.mp3": {
+    "filename": "11_10_09_MWK_SF1.mp3",
+    "length": 28174088,
+    "sha256": "0a37cf0c1c6de22397e588e510d2090c393bcc4abd90c65e0a7ebe802d03d8b2",
+    "type": "audio/mpeg"
+  },
   "/images/stories/media/170219 BOM.mp3": {
     "filename": "170219 BOM.mp3",
     "length": 27555942,
@@ -407,6 +413,840 @@
     "sha256": "3c904636eb0312795f95f262d11540475cd69f81cf67e2a2ffa9a1536fb31f21",
     "type": "audio/mpeg"
   },
+  "/images/stories/media/181202 BOM.mp3": {
+    "filename": "181202 BOM.mp3",
+    "length": 14886832,
+    "sha256": "6e6f2cc5f94b00df770be39dce0ccd3961b2529349292e17db03ca2e1e81d202",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/181209 FN.mp3": {
+    "filename": "181209 FN.mp3",
+    "length": 9593374,
+    "sha256": "1e50707c20df4ad812d1424d4f02e941b74919965930d4123882df0141c8f8e7",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/181216 BOM.mp3": {
+    "filename": "181216 BOM.mp3",
+    "length": 15907174,
+    "sha256": "3fb7b949d788768d77fdbdd91a85cd75e5db19194685184db67b89f34a99071f",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190106 BOM.mp3": {
+    "filename": "190106 BOM.mp3",
+    "length": 21721706,
+    "sha256": "03b125bba2d06b2a2eac026c45903e7d5872e40b141aaac1667b79fbb9d45e59",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190113 BOM.mp3": {
+    "filename": "190113 BOM.mp3",
+    "length": 25569805,
+    "sha256": "28a3993b3720b8d0d462031dff08e24c34a8a4f97b10b4fb22b2079b0ac9e583",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190120 BOM.mp3": {
+    "filename": "190120 BOM.mp3",
+    "length": 23841305,
+    "sha256": "780519e7c5293f9470248933063fa83602c06f0e3fb2e77aa1a7fd1459697a4f",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190127 BOM.mp3": {
+    "filename": "190127 BOM.mp3",
+    "length": 25087615,
+    "sha256": "90f63d4bb3d7459cfc0737e6ce09ddbe00ea0f81b18b37d6f700dbeeeed33091",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190203 GB.mp3": {
+    "filename": "190203 GB.mp3",
+    "length": 20954277,
+    "sha256": "a3467859f5627a64a9728d08f2aaf0b2a64a28d376de403f7db260462dcd7206",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190217 BOM.mp3": {
+    "filename": "190217 BOM.mp3",
+    "length": 26109534,
+    "sha256": "08062fc069863b9d1c4059a04cb5608784a7bdfd63225acfbcef1f5c7259526a",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190224 BOM.mp3": {
+    "filename": "190224 BOM.mp3",
+    "length": 28962849,
+    "sha256": "e8382159ce2b591a37c7230a65f4a766bb63bf3fe1ccd734b54ed8ce350337b2",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190303 MWK.mp3": {
+    "filename": "190303 MWK.mp3",
+    "length": 26777554,
+    "sha256": "4077f883e9f85c0421218cd7bff880c70d9690f710f0c1956676be1e0f7496e6",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190310 ILH.mp3": {
+    "filename": "190310 ILH.mp3",
+    "length": 20656196,
+    "sha256": "22b8d4d00c4c4937dd801a47af0cf67c9be63f452397ecf3336d0d0c3464efa3",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190317 EM.mp3": {
+    "filename": "190317 EM.mp3",
+    "length": 29843990,
+    "sha256": "4c5be0e1a7baecb0dd521d2860a98ca40e3a3768bd35de2c4327fd1c0a8190d0",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190324 FH.mp3": {
+    "filename": "190324 FH.mp3",
+    "length": 24634662,
+    "sha256": "6a84de17d0d2cc717198bcf905e81e7b1c25038ee94bd931de1302c84fc1fdc1",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190407 DH.mp3": {
+    "filename": "190407 DH.mp3",
+    "length": 23376594,
+    "sha256": "b7b4ea43e9f2dcd37a8ed9356c73bd33a03bf9b4c4645585415b595de8159cb6",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190421 BOM.mp3": {
+    "filename": "190421 BOM.mp3",
+    "length": 22710228,
+    "sha256": "9454ce24cc62de30d5299b9799b2eeea8392623e057153ef4316894599889e90",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190505 SH.mp3": {
+    "filename": "190505 SH.mp3",
+    "length": 26225494,
+    "sha256": "18f5d209ff6958f290ca8e51402764e72a0c2061f3781e69d91675496bc5851a",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190512 AL.mp3": {
+    "filename": "190512 AL.mp3",
+    "length": 26072925,
+    "sha256": "8f478efcb649c05fa80aa43e5ece52b0fe217c1cde5a7b208da8bd9b71c5710f",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190519 MWK.mp3": {
+    "filename": "190519 MWK.mp3",
+    "length": 29741034,
+    "sha256": "e6f21e3de1e06c84c6b00dfb341f3f428f608d587a0bb561d029d933e6dfcbe6",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190526 BOM.mp3": {
+    "filename": "190526 BOM.mp3",
+    "length": 29587726,
+    "sha256": "7b709f5a9f2a1ff4610f0f332d7bf5b4480afe7c40e9de5e7409fdb3db32bc93",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190602 GB.mp3": {
+    "filename": "190602 GB.mp3",
+    "length": 25412590,
+    "sha256": "b05bdc19abb7d906499b24731e5fd4d16ec7f776f28e41b105c9fa754d83b78e",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190610 TG.mp3": {
+    "filename": "190610 TG.mp3",
+    "length": 24271522,
+    "sha256": "3c391e9f582dad0ccdbeab1c0be52cf5e18f8a8436fb7200f9d232bd34de4641",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190616 BOM.mp3": {
+    "filename": "190616 BOM.mp3",
+    "length": 20668449,
+    "sha256": "698ae490eb1b9c57dc1e0e49e306d38a580f41dafa3bfd20888a883c89e07569",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190804 BOM.mp3": {
+    "filename": "190804 BOM.mp3",
+    "length": 19675033,
+    "sha256": "25d54db0f7808baff110cad72d6d0841b602537b8e490020ef861ceba09f5d8b",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190811 AF.mp3": {
+    "filename": "190811 AF.mp3",
+    "length": 25941282,
+    "sha256": "52c53f55c77a74fa1e45f92f81924732864c5561d437a81b2043ffd705486c3a",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190818 HKV.mp3": {
+    "filename": "190818 HKV.mp3",
+    "length": 15055572,
+    "sha256": "210feb1db951a5732341cea1dc75d3391fcde04a7c6e1d6ea867e981d5aafeff",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190825 BOM.mp3": {
+    "filename": "190825 BOM.mp3",
+    "length": 28877963,
+    "sha256": "dfd5a4e8b68dc853eda73322e21003ae9815b86dc92f844bb2142feced3a7f1a",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190908 BOM..mp3": {
+    "filename": "190908 BOM..mp3",
+    "length": 30652711,
+    "sha256": "2ffa92f4dfd9197515c0898030fa0ce7306b1bb4ae95899ad03b4f0d74ac8359",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190915 BOM.mp3": {
+    "filename": "190915 BOM.mp3",
+    "length": 20353669,
+    "sha256": "ddf332ccfa847a513abee32b7dda73502beea4cef8cd299765c6942c63825727",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190922 EM.mp3": {
+    "filename": "190922 EM.mp3",
+    "length": 23390421,
+    "sha256": "2305b4366049613767d14cd1134c26b177c595aef144afadb2419ab509184b92",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/190929 BOM.mp3": {
+    "filename": "190929 BOM.mp3",
+    "length": 23981848,
+    "sha256": "dd5fc5a43cc1d62be4140a2027c276a0ccde4d7c557cc7f2ca8557be582911d6",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/191006 EM.mp3": {
+    "filename": "191006 EM.mp3",
+    "length": 25716126,
+    "sha256": "d68613b06b526b632465b06609b19e144a1e6cdd140788b75d79c787bda8c471",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/191020 ILH.mp3": {
+    "filename": "191020 ILH.mp3",
+    "length": 22328109,
+    "sha256": "6d4e1fbd3410d65e6e6f4dd4ee330c92552ac52d2085841b29bc6eeb45d64801",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/191027 FH.mp3": {
+    "filename": "191027 FH.mp3",
+    "length": 23660532,
+    "sha256": "3995e1a4eb531449dab0c7dd53c5169d04fbc0d358ba92b5ef19c3fbdfe2a57b",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/191110 BOM.mp3": {
+    "filename": "191110 BOM.mp3",
+    "length": 23562582,
+    "sha256": "ffac57a38b65254ddfe52cc2982bbfbc33a19ed58f57f34e94e33c76e712f01f",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/191124 BOM.mp3": {
+    "filename": "191124 BOM.mp3",
+    "length": 20408014,
+    "sha256": "b35fe90fc0aa78ba0852682d526c23a96494aa521ea6c14a93099da78526b960",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/191201 BOM.mp3": {
+    "filename": "191201 BOM.mp3",
+    "length": 13702912,
+    "sha256": "7983b3f383f282ec6629a323eb46b14818b38660f826073a017da786f1aa7bf2",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/191208 BOM.mp3": {
+    "filename": "191208 BOM.mp3",
+    "length": 18473403,
+    "sha256": "e26ecfe0254b4384f9907e47a1816b64bb2132fc3cb39f8d1817d69241313547",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/191215 BOM.mp3": {
+    "filename": "191215 BOM.mp3",
+    "length": 12609432,
+    "sha256": "4049cb5d052ac646631eeb506f7c1290033a1f66e2c86b97e51eb71890f9a300",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200105 BOM.mp3": {
+    "filename": "200105 BOM.mp3",
+    "length": 24556788,
+    "sha256": "ae6707757c9c80c57d8d2c4ad62a1831c13fb6ea2c2037932ffd80dd28c884cb",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200202 BOM.mp3": {
+    "filename": "200202 BOM.mp3",
+    "length": 33031802,
+    "sha256": "3b24d7fbe37c3d3e2e2e472ec31a351f9f80c9811d750f82ee8d97f6308ad460",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200216 BOM.mp3": {
+    "filename": "200216 BOM.mp3",
+    "length": 36630338,
+    "sha256": "4e91145e8380e86fcba13bb984c1f382a9c7b8edf9c8baaafdff9dd9bfd11a9a",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200223 BOM.mp3": {
+    "filename": "200223 BOM.mp3",
+    "length": 36134796,
+    "sha256": "4b7329ca9f3a98a2d5d097309a843e596bf608dff4845431c6fce61d2c2ed420",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200301 MWK.mp3": {
+    "filename": "200301 MWK.mp3",
+    "length": 30699006,
+    "sha256": "1699f42d51f1f482c62f218ef0cc51c9e37318f16bf09446c99c5294d4b9fc4b",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200308 BOM.mp3": {
+    "filename": "200308 BOM.mp3",
+    "length": 32466655,
+    "sha256": "d8bf8057763253ac8bcfb4d12abf53d90ab99d505b23ec5ae73de96711f70b71",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200315 MWK.mp3": {
+    "filename": "200315 MWK.mp3",
+    "length": 29066941,
+    "sha256": "504f5b30fc04d13dadf52ebfdfa483a961b9d7f36768117ec049064fd073555e",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200322 MWK.mp3": {
+    "filename": "200322 MWK.mp3",
+    "length": 32025236,
+    "sha256": "aae0d63f1316718047f5f1530bce67b7dae3f55008cadd012fb07cbabb3a9e22",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200329_BOM.mp3": {
+    "filename": "200329_BOM.mp3",
+    "length": 20558329,
+    "sha256": "ad3e7fe8d4804066b4f0dcf3fc35ec84d586e40dd6580777838cf1530e992f3f",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200405_MA.mp3": {
+    "filename": "200405_MA.mp3",
+    "length": 11634184,
+    "sha256": "4c8781dc018e735c601dd9c53f4f57dee6075c3650b3c8992cf11452749fa816",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200413_BOM.mp3": {
+    "filename": "200413_BOM.mp3",
+    "length": 21470865,
+    "sha256": "40f6594b4ae29276af61c1c45d2c292be9ab8e74ae7db8c9d4267c22c5243a26",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200419_BOM.mp3": {
+    "filename": "200419_BOM.mp3",
+    "length": 17977766,
+    "sha256": "db37cc1d84d04a782e09d0370922fe590d36b495e025df289210888b6fde079b",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200426_BOM.mp3": {
+    "filename": "200426_BOM.mp3",
+    "length": 16154808,
+    "sha256": "25ed606059317073e73cfaee3e6a923f63f5b2f36f5e4c685865e3e7c460b2b7",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200503_MWK.mp3": {
+    "filename": "200503_MWK.mp3",
+    "length": 19949840,
+    "sha256": "dfee6748e616a8cdcbdc0ecb3dda9d7079914a071911ddbaf4802ddfb657f8c2",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200510_BOM.mp3": {
+    "filename": "200510_BOM.mp3",
+    "length": 26726729,
+    "sha256": "767e1f42c17c65ac37cf9570440111edf03f9f480d7813a7b8b7d3fb082e9a0d",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200524_ILH.mp3": {
+    "filename": "200524_ILH.mp3",
+    "length": 26568394,
+    "sha256": "218faabe1aaabdf38221c03318b622dc48ba58dbaa4912b4a7342d51c83d6a4b",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200602 MWK.mp3": {
+    "filename": "200602 MWK.mp3",
+    "length": 27133605,
+    "sha256": "47c48acf327366a58dad01c4abbbcfe568a4b48c1a6d57bdf5dbe64d8016742f",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200607_MWK.mp3": {
+    "filename": "200607_MWK.mp3",
+    "length": 47892515,
+    "sha256": "da138a621ff0400c8f06962140c7145eb1b7c813b0651db096d7cc1e099c791a",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200614_BOM.mp3": {
+    "filename": "200614_BOM.mp3",
+    "length": 32410416,
+    "sha256": "d9742b1f2c2f240f05c9a46d9c1142bb7255fb66f9e1f1a6f572693fb1eb7d71",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200809_BOM.mp3": {
+    "filename": "200809_BOM.mp3",
+    "length": 33194578,
+    "sha256": "a638eda55d7b4762839c1212128d9fcf100f45081fc28bcbfb1cbe9fd2908c82",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200816_BOM.mp3": {
+    "filename": "200816_BOM.mp3",
+    "length": 47246475,
+    "sha256": "a7c42805af7dcf980607068d0dc2153560c346f7b406f52fa0c6ad3049af5fdb",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200830_BOM.mp3": {
+    "filename": "200830_BOM.mp3",
+    "length": 55942950,
+    "sha256": "cd6f30bcfcea7673032524c56fbd660271280467104a308ba182447df9808f4a",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200906_BOM.mp3": {
+    "filename": "200906_BOM.mp3",
+    "length": 43290760,
+    "sha256": "94d44114da5575627d4f7fcf8a3f654c250f9407e97d011e7ce1eb2cfc8f7521",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200913_ILH.mp3": {
+    "filename": "200913_ILH.mp3",
+    "length": 37735559,
+    "sha256": "61208bff729e2e81819af9155a10351283cd50fdce0dad3b20fe72a50b01c5f0",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/200920_SL.mp3": {
+    "filename": "200920_SL.mp3",
+    "length": 22340036,
+    "sha256": "8ed8771d5c8376ea2f82cdc39ad7d7676cdce10b4db0f1a7c659c9a2260686e5",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2010 10 24 Magnar - Konflikten - Kristen Etikk i mote med en sekularisert verden.mp3": {
+    "filename": "2010 10 24 Magnar - Konflikten - Kristen Etikk i mote med en sekularisert verden.mp3",
+    "length": 29379176,
+    "sha256": "468eef9c287a2cd192f208c721f1d1b1788a8bfc2de9a1f8f4f6fb910991a40a",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/201004_ BOM.mp3": {
+    "filename": "201004_ BOM.mp3",
+    "length": 46108401,
+    "sha256": "7bfff2b4ce9ed2b003e5faa53e0da8be845e781d11d1869a8829d31c8d73bba8",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/201011_GB.mp3": {
+    "filename": "201011_GB.mp3",
+    "length": 32789796,
+    "sha256": "24d3751c9668ba983852ca471b373ccc7c7cc2f64558d4c406fc3332ebe9d333",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2011 03 06 MWK - Troshistorie - 1990-tallet.mp3": {
+    "filename": "2011 03 06 MWK - Troshistorie - 1990-tallet.mp3",
+    "length": 30134043,
+    "sha256": "d2b4ecfae9d35a700fb7cd0211ad2c50b6ad633649082863be620b304665918c",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2011 03 20 MWK - Troshistorie 1998-2005.mp3": {
+    "filename": "2011 03 20 MWK - Troshistorie 1998-2005.mp3",
+    "length": 30194664,
+    "sha256": "ba8b1c755f82fbf8797cf4fcdfefb71b35b5da0920ba1fffaaec3e33f1e06d76",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2011 04 10 MWK - Elevate not tolerate.mp3": {
+    "filename": "2011 04 10 MWK - Elevate not tolerate.mp3",
+    "length": 18238920,
+    "sha256": "5d12b49cf124535e3b785e1a238fe4350b1d0e45da6bbf91b2183267dd1843b2",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2011 05 29 MWK - Elevate not tolerate.mp3": {
+    "filename": "2011 05 29 MWK - Elevate not tolerate.mp3",
+    "length": 20124700,
+    "sha256": "39cd6482ff018e1ecc9eacf12778a313bf52bdd60c3fe06969c7b2d7c7e077d9",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2011 06 05 FI - Ydmykhet.mp3": {
+    "filename": "2011 06 05 FI - Ydmykhet.mp3",
+    "length": 17298714,
+    "sha256": "ef5c6bcb6bbe92fb15f7bcd72814214941e19d3b3dc1956e07334109158dfb83",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2011 06 12 MWK - Blinde som ser.mp3": {
+    "filename": "2011 06 12 MWK - Blinde som ser.mp3",
+    "length": 31682049,
+    "sha256": "e6fa7f49705c6456eb03ecd10b89e887045d8d1f89470696a983a2232553baef",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2011 06 26 - MWK - Folg mitt eksempel.mp3": {
+    "filename": "2011 06 26 - MWK - Folg mitt eksempel.mp3",
+    "length": 23223885,
+    "sha256": "9ed0bdbf7159cfa835963d5e8ea067f387a28b4718c36afb729313437867601e",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2011 07 24 Magnar W Karlsen - Utoya.mp3": {
+    "filename": "2011 07 24 Magnar W Karlsen - Utoya.mp3",
+    "length": 24664532,
+    "sha256": "25158f795cac485f33492a14961a444143d8e8548d997c847d059ca5707eb23c",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2011 08 14 MWK Ekstremisme.mp3": {
+    "filename": "2011 08 14 MWK Ekstremisme.mp3",
+    "length": 23774565,
+    "sha256": "b634a71e50b9819ff11811eeb4bbfa6ed850b04b80474d62471e8e80c6c3f1fb",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2011 08 21 MWK - Veien til Gud.mp3": {
+    "filename": "2011 08 21 MWK - Veien til Gud.mp3",
+    "length": 14171937,
+    "sha256": "2baee5b1e2950dc302291c100b9b268cbf427f47fed4a85d6be1b079a58d2b05",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2011 08 28 MWK - Frihet og ansvar.mp3": {
+    "filename": "2011 08 28 MWK - Frihet og ansvar.mp3",
+    "length": 19765092,
+    "sha256": "9e05410646f93ce060c8b2f24616af2ba1dcf57bd7fb5ec0df87afea89de72d6",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2011 09 25 Magnar W Karlsen - Temagudstjeneste - To bord.mp3": {
+    "filename": "2011 09 25 Magnar W Karlsen - Temagudstjeneste - To bord.mp3",
+    "length": 25342669,
+    "sha256": "79378682d5ccfde3ef782c68376cfdd639eec12244879a0c85a17275d27a6430",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2011 10 23 Magnar W Karlsen - Sola Fide (Troen alene) - Del II.mp3": {
+    "filename": "2011 10 23 Magnar W Karlsen - Sola Fide (Troen alene) - Del II.mp3",
+    "length": 23587509,
+    "sha256": "7976ecd953726218a74705ab4d402b55d1a45d70975a8ee81b8e8304c2c02562",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2011 10 30 Magnar W Karlsen Sola Fide (Troen alene) - del III (kap. 2).mp3": {
+    "filename": "2011 10 30 Magnar W Karlsen Sola Fide (Troen alene) - del III (kap. 2).mp3",
+    "length": 22713461,
+    "sha256": "f1a6fdae14ed2c7e9539b25d0a556257a1f947a7b45e92384af5546128d9a35d",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2011 11 13 Magnar Wagner Karlsen - Sola Fide! - Del IV (kap 3).mp3": {
+    "filename": "2011 11 13 Magnar Wagner Karlsen - Sola Fide! - Del IV (kap 3).mp3",
+    "length": 23517248,
+    "sha256": "75c3c926d15d1bf86f54c25d332cf55f3619f2259744c15cbab4cf59b7a94c6e",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2011 12 11 Haapet - Bent Ove Myeng.mp3": {
+    "filename": "2011 12 11 Haapet - Bent Ove Myeng.mp3",
+    "length": 20314095,
+    "sha256": "0f4986f29546680fb24e6a2b5ff716bc7246d625cdfcfce720f6c2277dd9bf3c",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/201101_BOM.mp3": {
+    "filename": "201101_BOM.mp3",
+    "length": 35256331,
+    "sha256": "39220f959e1da000b10498e3de394de4d1d0dc039cf56001da49c4c74b48451f",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/201108_BOM.mp3": {
+    "filename": "201108_BOM.mp3",
+    "length": 39982444,
+    "sha256": "cc54cb086907745723f12305b1749eacaaced6d22815ee47a3a0cab95c05427d",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/201115_BOM.mp3": {
+    "filename": "201115_BOM.mp3",
+    "length": 40866138,
+    "sha256": "d7bb4e85c9272ba3a33a7efbacbe12f21d0e86288e2431be6d8f9f863da0490a",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 01 01 Magnar W Karlsen - Tid og forandring.mp3": {
+    "filename": "2012 01 01 Magnar W Karlsen - Tid og forandring.mp3",
+    "length": 22989827,
+    "sha256": "11f8c1e215a54d4cdb83556399424d94709987894251b8dcd0398f6acef35415",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 01 08 Magnar W Karlsen - Sola Fide (Troen alene) - Del VII (kap 6).mp3": {
+    "filename": "2012 01 08 Magnar W Karlsen - Sola Fide (Troen alene) - Del VII (kap 6).mp3",
+    "length": 24323127,
+    "sha256": "6e2027a2a22919f308c5ff78437756f42770a54082087d55124dfc6e807a5a7c",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 01 22 Magnar W Karlsen - Sola Fide (Troen alene) - Del VIII (kap. 7).mp3": {
+    "filename": "2012 01 22 Magnar W Karlsen - Sola Fide (Troen alene) - Del VIII (kap. 7).mp3",
+    "length": 21238589,
+    "sha256": "79ce42b9f9fe7b573ed359680399f10989bae3fd2c17202a92289966c13d2911",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 02 19 Magnar W Karlsen - Sola Fide (Troen alene) - Del X (kap 9).mp3": {
+    "filename": "2012 02 19 Magnar W Karlsen - Sola Fide (Troen alene) - Del X (kap 9).mp3",
+    "length": 21192089,
+    "sha256": "52abc7bd7ab4b081a83944d0dd3d69acb03e5c67c54f0d2b9920ff0074ee1f0a",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 03 18 - Magnar W Karlsen - Sola Fide - Del XII (kap 11).mp3": {
+    "filename": "2012 03 18 - Magnar W Karlsen - Sola Fide - Del XII (kap 11).mp3",
+    "length": 23380108,
+    "sha256": "77c6086e14a63e8aa4859d686c2de1f4056de770ef841bb95a569e2ef17cf7d5",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 03 25 Sola Fide - Magnar W Karlsen - Del XIII (kap. 12).mp3": {
+    "filename": "2012 03 25 Sola Fide - Magnar W Karlsen - Del XIII (kap. 12).mp3",
+    "length": 27418640,
+    "sha256": "bcfc4a0cb51e2ffaad0ee2ac15b8935f081ff96937208893470e2ee3732f8df1",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 04 22 Magnar W Karlsen - Sola Fide (Troen alene) - Del XIV (kap 13).mp3": {
+    "filename": "2012 04 22 Magnar W Karlsen - Sola Fide (Troen alene) - Del XIV (kap 13).mp3",
+    "length": 24791525,
+    "sha256": "b25fc1de82e86565692ea322a5d5eceb2048458cf76cb0a9042976892da385b2",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 05 06 Magnar W Karlsen - Sola Fide (Troen alene) - Del XV (kap 14).mp3": {
+    "filename": "2012 05 06 Magnar W Karlsen - Sola Fide (Troen alene) - Del XV (kap 14).mp3",
+    "length": 27953103,
+    "sha256": "94094b6f2c05390fc131f2ceaecc45e533e782c6fd4fee77ef38121f6bb90104",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 05 20 Frode Instebo - Tett paa livet - tett paa Gud.mp3": {
+    "filename": "2012 05 20 Frode Instebo - Tett paa livet - tett paa Gud.mp3",
+    "length": 25529244,
+    "sha256": "99811c881aaac3e4d47d08aff3d8ba4c63c31f06e8bc73679dc61e02871c33f3",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 05 27 Magnar W Karlsen - Sola Fide (Troen alene) - Del XVI (kap. 15).mp3": {
+    "filename": "2012 05 27 Magnar W Karlsen - Sola Fide (Troen alene) - Del XVI (kap. 15).mp3",
+    "length": 21878067,
+    "sha256": "9ca1033a43442b0a3b9c41213c924c8e5ded0c29cd22eec6235840eb5ccddd7a",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 06 03 Magnar W Karlsen - Sola Fide (Troen alene) - Del XVII Epilog.mp3": {
+    "filename": "2012 06 03 Magnar W Karlsen - Sola Fide (Troen alene) - Del XVII Epilog.mp3",
+    "length": 22979912,
+    "sha256": "29befcc025316d44a3e65665babfe6879519d5f64d37bc5d5cf63e72903371cf",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 06 17 MWK - Frivillig kjearlighet, Filemon.mp3": {
+    "filename": "2012 06 17 MWK - Frivillig kjearlighet, Filemon.mp3",
+    "length": 11519778,
+    "sha256": "24de40cfe5b6680e7374fdba5de9b01f6e49a6ffbb0baf5d667e4ade1a470c48",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 06 24 MWK - Finn noen.mp3": {
+    "filename": "2012 06 24 MWK - Finn noen.mp3",
+    "length": 19322493,
+    "sha256": "a9a625cbeef1288be96d016cacd5eb16145c539734e2c8a8255ab84c3ec8b956",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 07 22 MWK Evangeliet - Guds kraft til frelse.mp3": {
+    "filename": "2012 07 22 MWK Evangeliet - Guds kraft til frelse.mp3",
+    "length": 23405199,
+    "sha256": "9d64b7fe667fc844b37c0c086172a03eef39ef360b308bfa87e6d35f81f3c5f3",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 08 19 MWK - Kall.mp3": {
+    "filename": "2012 08 19 MWK - Kall.mp3",
+    "length": 22578124,
+    "sha256": "064c7efd7d60fd00070f55f0ba76b7f0a46cd46020fe6e2ed49cd7e20d1078fa",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 08 26 Magnar W Karlsen - Komme ditt rike - del I.mp3": {
+    "filename": "2012 08 26 Magnar W Karlsen - Komme ditt rike - del I.mp3",
+    "length": 18935121,
+    "sha256": "6c55a9d28e52fe6ab2240cfd89acbb36dad853da8f165c5c5a43ed81a48e65e3",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 09 02 Magnar W Karlsen - Komme ditt rike del II.mp3": {
+    "filename": "2012 09 02 Magnar W Karlsen - Komme ditt rike del II.mp3",
+    "length": 24600557,
+    "sha256": "aecc413b3c3eb1725fe86bcba36bb23d9c1fabf158779129bf7917dceed27c03",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 09 07 Elevate 2012 - Aapningsmote, David Hasseloy.mp3": {
+    "filename": "2012 09 07 Elevate 2012 - Aapningsmote, David Hasseloy.mp3",
+    "length": 24207419,
+    "sha256": "4138c1470b9324b8ec3cc6e0bae105b7265d775164decb031ac9019ef322890e",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 09 08 Elevate 2012 - HalloVenn - Svein-Robert Solberg.mp3": {
+    "filename": "2012 09 08 Elevate 2012 - HalloVenn - Svein-Robert Solberg.mp3",
+    "length": 5945203,
+    "sha256": "36e024941df105d4e386a30c4e813fe636e4b5adf4f138ec88c33f4d2154f444",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 09 08 Elevate 2012 - lordag kveld, David Hasseloy 64 kbps.mp3": {
+    "filename": "2012 09 08 Elevate 2012 - lordag kveld, David Hasseloy 64 kbps.mp3",
+    "length": 27829032,
+    "sha256": "5cbb41c52a67ef363ceeb0301222378fc2daddb66fcecfbfc2d4c44b6bc071e5",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 09 08 Elevate 2012 - sem 1130-1215, David Hasseloy.mp3": {
+    "filename": "2012 09 08 Elevate 2012 - sem 1130-1215, David Hasseloy.mp3",
+    "length": 31032423,
+    "sha256": "fd887149ec98f7824a125782e26873fb165ff013f51f579d47a807d53bb064f7",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 09 08 Elevate 2012 - sem 1215-1300, Magnar W Karlsen.mp3": {
+    "filename": "2012 09 08 Elevate 2012 - sem 1215-1300, Magnar W Karlsen.mp3",
+    "length": 15888207,
+    "sha256": "ed8283eb0e3cc97046194c352354d56124f69fbdb29da8ecfa0b66186be10f52",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 09 08 Elevate 2012 - sem 1400-1445, Magnar W Karlsen.mp3": {
+    "filename": "2012 09 08 Elevate 2012 - sem 1400-1445, Magnar W Karlsen.mp3",
+    "length": 24133758,
+    "sha256": "2658517d3e7161aaf425b921db38556b185a725d652db36b1ffe5968f8a86d2a",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 09 08 Elevate 2012 - sem 1500-1545, Kristoffer Stokke.mp3": {
+    "filename": "2012 09 08 Elevate 2012 - sem 1500-1545, Kristoffer Stokke.mp3",
+    "length": 27467506,
+    "sha256": "4e875ed2bc3376027c175594d3aaea717344c87e9fcefeb35e2c8669d981fed4",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 09 08 Elevate 2012 - sondag, Kristoffer Stokke.mp3": {
+    "filename": "2012 09 08 Elevate 2012 - sondag, Kristoffer Stokke.mp3",
+    "length": 26222502,
+    "sha256": "45641f26b4300f97b82cf5ea36c29b55c8e27da219b2db5526e30a12f86edbcb",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 09 16 Bent Ove Myreng - Den fantastiske naaden.mp3": {
+    "filename": "2012 09 16 Bent Ove Myreng - Den fantastiske naaden.mp3",
+    "length": 25187981,
+    "sha256": "48b0abeed6eed6e9ba96a6eed1af50674bb208f43755d23abd67e607641be6f4",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 09 30 Magnar W Karlsen - Komme ditt rike - del III - ansvar.mp3": {
+    "filename": "2012 09 30 Magnar W Karlsen - Komme ditt rike - del III - ansvar.mp3",
+    "length": 25040210,
+    "sha256": "f5c2815bcfffaa516fe00ea9233d084d66264273d9a58ddf18227eff6c8c5508",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 10 07 Magnar W Karlsen - Komme ditt rike del IV.mp3": {
+    "filename": "2012 10 07 Magnar W Karlsen - Komme ditt rike del IV.mp3",
+    "length": 28490481,
+    "sha256": "443fb9e1be505bcd759d35c8a41513de3b9b04fc07bc7251bb6e7b56376b28af",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 10 17 Kelly Clark - Led12 - 20 30.mp3": {
+    "filename": "2012 10 17 Kelly Clark - Led12 - 20 30.mp3",
+    "length": 17097321,
+    "sha256": "a29961dd9017e2448d86b0d39d18e9ca5e6ac3a9aadadab159f9f867d4cf95df",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 10 28 MWK - Komme ditt rike V.mp3": {
+    "filename": "2012 10 28 MWK - Komme ditt rike V.mp3",
+    "length": 27677574,
+    "sha256": "a71be4e3d7fd447fcd948b5d8d63202542524a54584d280b7de12d20f37cd4ce",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 11 25 MWK - Komme ditt rike VI.mp3": {
+    "filename": "2012 11 25 MWK - Komme ditt rike VI.mp3",
+    "length": 29933533,
+    "sha256": "3e9310b1f745ac4bdc4c8b2b470777ebe73eebe728f973c1d6fb0729fb9b635a",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 12 02 MWK - Komme ditt rike - Digg dem.mp3": {
+    "filename": "2012 12 02 MWK - Komme ditt rike - Digg dem.mp3",
+    "length": 15587804,
+    "sha256": "55a4ff0bcd8cbcd22d66556202e45b00072afa2850f5ef06a42f63dddcdb109b",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2012 12 30 MWK - Elsk hverandre.mp3": {
+    "filename": "2012 12 30 MWK - Elsk hverandre.mp3",
+    "length": 18907156,
+    "sha256": "5cf118c9a3947f6f4f0de70e6b64f39bcd82bbf777fdaf8200968a651f716f95",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/201206_MWK.mp3": {
+    "filename": "201206_MWK.mp3",
+    "length": 15469467,
+    "sha256": "a38d95d9c087b381df6ffc01514ed727897575078eca1c277afe4df79de69c32",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/201213_MWK.mp3": {
+    "filename": "201213_MWK.mp3",
+    "length": 11854726,
+    "sha256": "c9d0d1b1f9df628b687221fd6c63b5cd064aa2c600c7c7eb6131571ed154546d",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/201220_BOM.mp3": {
+    "filename": "201220_BOM.mp3",
+    "length": 14801723,
+    "sha256": "26ddadc68fb24c637f14893387d8fafdd6713ba78541889e0b75a08abac81333",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2013 01 06 MWK - Menneskefisker.mp3": {
+    "filename": "2013 01 06 MWK - Menneskefisker.mp3",
+    "length": 24960028,
+    "sha256": "a190c967a15b32f9001dbf5c4ad783f2b332d5b3d852d4e950e49ba156592cdc",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2013 01 13 MWK - Fodt paa nytt.mp3": {
+    "filename": "2013 01 13 MWK - Fodt paa nytt.mp3",
+    "length": 26446132,
+    "sha256": "6dd5def7db06dceb57ff80e24f1d2dd9bf48b78243da8a2577e11533bd903101",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2013 01 20 BOM - Korset 64.mp3": {
+    "filename": "2013 01 20 BOM - Korset 64.mp3",
+    "length": 26258308,
+    "sha256": "20b5c0638ac2bd7d1cb14efb2c8523cdb9e41297ec06d4cf0f10e580536e1656",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2013 02 03 MWK - Forsoningens tjeneste.mp3": {
+    "filename": "2013 02 03 MWK - Forsoningens tjeneste.mp3",
+    "length": 27881279,
+    "sha256": "279c3303ce7b4229377018f1ae56f25716ba57659b7e4fb67705036667e3156e",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2013 02 17 MWK- Aa frelse seg selv og andre.mp3": {
+    "filename": "2013 02 17 MWK- Aa frelse seg selv og andre.mp3",
+    "length": 27224088,
+    "sha256": "793cd830f36cebe508cef79198e9c79624648d23336d2f7193fe970c7eab6e8f",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2013 02 24 MWK - Den smale veien.mp3": {
+    "filename": "2013 02 24 MWK - Den smale veien.mp3",
+    "length": 24492155,
+    "sha256": "e1755ee0f652602148138f120ff28021f1f6eb18e93db49eea31a4c08e985ec7",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2013 03 03 MWK - Bonn.mp3": {
+    "filename": "2013 03 03 MWK - Bonn.mp3",
+    "length": 23677112,
+    "sha256": "9a750bc6980c3bdf3a1f6677b717dd7de66781f3e70ff194c9e75b4ed5e67d27",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2013 03 10 BOM - Menighetes oppdrag.mp3": {
+    "filename": "2013 03 10 BOM - Menighetes oppdrag.mp3",
+    "length": 27980792,
+    "sha256": "615f6760e28517139e1406d8434cc4cb495f4d256155dc4d6d77bd13baa4112a",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2013 04 03 MWK - Venn med venner.mp3": {
+    "filename": "2013 04 03 MWK - Venn med venner.mp3",
+    "length": 27092109,
+    "sha256": "9794ab442ff1bbf7847f8bc5cdbd76b21162fe5334bb240deede6acedde81fd1",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2013 04 21 BOM - Menigheten.mp3": {
+    "filename": "2013 04 21 BOM - Menigheten.mp3",
+    "length": 28446807,
+    "sha256": "1bb028bba6417025232c0fdbe595f43c1d79489fcd59c54144c11dc83623d685",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2013 05 05 MWK - Venn med de andre.mp3": {
+    "filename": "2013 05 05 MWK - Venn med de andre.mp3",
+    "length": 21520193,
+    "sha256": "8808944db2da71f55a4fd3408d5d17e5c2ae97a7c38088f22774f64f0d0e928b",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2013 05 20 MWK - Venn med syndere.mp3": {
+    "filename": "2013 05 20 MWK - Venn med syndere.mp3",
+    "length": 24952415,
+    "sha256": "e57ef2df9df97e7da946c87dba6a61e20f02f353d3655f8b6a98f5456f2d9488",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2013 06 02 MWK - Venn med ektefellen 64.mp3": {
+    "filename": "2013 06 02 MWK - Venn med ektefellen 64.mp3",
+    "length": 28332868,
+    "sha256": "7de265aa9ee3a4f0701dd96fe18353e8373a51cc034fca5c2af5646b6af9af38",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2013 06 09 Bjorn Bjorne - utsendelse del II.mp3": {
+    "filename": "2013 06 09 Bjorn Bjorne - utsendelse del II.mp3",
+    "length": 15309388,
+    "sha256": "539e538dc062701dc4c2155b3d206e120378925a7e7a8a442c850ba70e8a56a5",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2013 06 09 Stig Hagen utsendelse del I.mp3": {
+    "filename": "2013 06 09 Stig Hagen utsendelse del I.mp3",
+    "length": 18056128,
+    "sha256": "250cb20705ea4c93dc6b01f6de478a078272472162fa71078a1c5f43bc04420d",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2013 07 14 MWK - Aa finne Gud paa reisen.mp3": {
+    "filename": "2013 07 14 MWK - Aa finne Gud paa reisen.mp3",
+    "length": 21341788,
+    "sha256": "d6e82013c0d38a5be487c7d4d7c216951e1dcf21c12e7d9403a5faf7a762d944",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2013 08 04 Erik Linja - Leve i det.mp3": {
+    "filename": "2013 08 04 Erik Linja - Leve i det.mp3",
+    "length": 20488060,
+    "sha256": "128603d1221bd0919625fdb9f87268d23e936c430cdd7f5f28836c742f61cb17",
+    "type": "audio/mpeg"
+  },
   "/images/stories/media/2013 08 11 Einar Myreng - Kristne og klaer.mp3": {
     "filename": "2013 08 11 Einar Myreng - Kristne og klaer.mp3",
     "length": 22114471,
@@ -431,10 +1271,46 @@
     "sha256": "5a5ab76811b63d9e6335f08cb0e217907dc48318245771a8ae69ab28f1235758",
     "type": "audio/mpeg"
   },
+  "/images/stories/media/2013 09 22 EM - Fortid er framtid.mp3": {
+    "filename": "2013 09 22 EM - Fortid er framtid.mp3",
+    "length": 19326936,
+    "sha256": "b3b35634a53006089e9806d6810c81038861fa901f09aa6f21de03084d68a492",
+    "type": "audio/mpeg"
+  },
   "/images/stories/media/2013 09 29 Oystein Gjerme - Visdom i forvaltning.mp3": {
     "filename": "2013 09 29 Oystein Gjerme - Visdom i forvaltning.mp3",
     "length": 31308802,
     "sha256": "c1450d77a9606197b2701e6b2043f9a2655123a1c0fa356640845959b292e4e5",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2013 10 06 Jay Reed - Who are you.mp3": {
+    "filename": "2013 10 06 Jay Reed - Who are you.mp3",
+    "length": 21197294,
+    "sha256": "7d8fd626ed431faac671aaf8891f7c04f6169ca515af8b7558e9930420654aab",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2013 10 13 David Flanders - The free will.mp3": {
+    "filename": "2013 10 13 David Flanders - The free will.mp3",
+    "length": 27098636,
+    "sha256": "a7266aae45e11387729c76f680a039f9362cc9be4a281050adf4150fd4d103f0",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2013 10 27 EM - Loping.mp3": {
+    "filename": "2013 10 27 EM - Loping.mp3",
+    "length": 23462113,
+    "sha256": "d55c83eda77ce0a76c5fece8f00a7512c25408eaa7677a8bfc7c1f812f3930d3",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2013 11 10 BOM PGronseth - Hjerte.mp3": {
+    "filename": "2013 11 10 BOM PGronseth - Hjerte.mp3",
+    "length": 20949728,
+    "sha256": "65f1babefc8164aa12b37316e23d1e84b647fa7025dc56a41e3508307d700ca1",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/2013 11 17 Kai Johansen - The Gospel.mp3": {
+    "filename": "2013 11 17 Kai Johansen - The Gospel.mp3",
+    "length": 25300874,
+    "sha256": "c23adc22ba9a4677d0c7a5266081838ca7cf824acbf43e336258d73cb7073121",
     "type": "audio/mpeg"
   },
   "/images/stories/media/2014 01 12 BOM - Gud og jeg.mp3": {
@@ -1089,6 +1965,858 @@
     "filename": "2017 02 12 BOM.mp3",
     "length": 24538009,
     "sha256": "7445be9826fea31def2d5d5b1326967db17600544cb0f39123f7446e5e6cfe45",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210103_BOM.mp3": {
+    "filename": "210103_BOM.mp3",
+    "length": 42407821,
+    "sha256": "5fd0f377f14f1ed085a90794ebc4d955c9311184619940970f1ca93c6a75f332",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210124_BOM.mp3": {
+    "filename": "210124_BOM.mp3",
+    "length": 9771993,
+    "sha256": "bc81cf7d5106bd2a9bd981a86bbb087909dc697e0de26c91538cc1fda6dcf412",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210131_BOM.mp3": {
+    "filename": "210131_BOM.mp3",
+    "length": 12168298,
+    "sha256": "643e96421091809b6e17b36d61adebc009b32dfb06efb5a9fe61bcae768776ad",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210207_BOM.mp3": {
+    "filename": "210207_BOM.mp3",
+    "length": 14752979,
+    "sha256": "f8b9a123ad99e83dc8b8b5ab772180c7fcebbb69451e3b31aab41345bcc638d4",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210214_MWK.mp3": {
+    "filename": "210214_MWK.mp3",
+    "length": 15535852,
+    "sha256": "8065ec650e37b87219727a39a5cbb033cb3ebc33cbcdc805add20f68ded5dfc0",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210221_MWK.mp3": {
+    "filename": "210221_MWK.mp3",
+    "length": 17956179,
+    "sha256": "ef873e806fdf8777bc9f77a8d625e7e5b8e4b26fb23d24d34eeb2598b9ab18ea",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210228_BOM.mp3": {
+    "filename": "210228_BOM.mp3",
+    "length": 21627127,
+    "sha256": "adfdce7a6e69d2c8fd9d3423179fef892e508d61d1ced641588cd0c933950393",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210307_MWK.mp3": {
+    "filename": "210307_MWK.mp3",
+    "length": 18352900,
+    "sha256": "f931c943fbb2d031d12d8ebb33560e12636d015da7e483953bd67f151825da04",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210314_BOM.mp3": {
+    "filename": "210314_BOM.mp3",
+    "length": 18341660,
+    "sha256": "22d4cb9ccb95ef7822efc009f1a5262bd0efeb9686062a2164dc24420608c209",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210321_GB.mp3": {
+    "filename": "210321_GB.mp3",
+    "length": 19285141,
+    "sha256": "2c11f3745f2030a7f89cedf2f6342b0f3829df712d8e02a449db5cf024b742bb",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210328_MWK.mp3": {
+    "filename": "210328_MWK.mp3",
+    "length": 15295756,
+    "sha256": "4b130efd2a8151639ce33feb31996c8966c136a869756b32ae4c84c28ba50360",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210404_BOM.mp3": {
+    "filename": "210404_BOM.mp3",
+    "length": 17503725,
+    "sha256": "924d15be5d69401074f083eb54e7c2045242bcc5ad4846dfa61ef537250cae06",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210411_AF.mp3": {
+    "filename": "210411_AF.mp3",
+    "length": 19966626,
+    "sha256": "634327e06324e688ecb579d090c25ea48aa36f2553e4c3ba55cfc8e1e6a4e77b",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210418_MA.mp3": {
+    "filename": "210418_MA.mp3",
+    "length": 16649521,
+    "sha256": "c4f9e24b3f376ced2d56289dc8d52e9c5933ece495e732764a07573fbd67e98f",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210425_ILH.mp3": {
+    "filename": "210425_ILH.mp3",
+    "length": 22108777,
+    "sha256": "659f64aa5a2546fc34fe0e3dae89f2024f2d519d1dfc70244c6409809f6b09cb",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210502_BOM.mp3": {
+    "filename": "210502_BOM.mp3",
+    "length": 16946056,
+    "sha256": "cde54414597a49da2e523ba3ff15bfad0e06d4584523f9e75d42e19d3867d393",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210509_ILH.mp3": {
+    "filename": "210509_ILH.mp3",
+    "length": 31056873,
+    "sha256": "ceb72d374be7b99e311e43144e9f2f95f4706001b821ad245eb84d085e3c53a4",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210516_BOM.mp3": {
+    "filename": "210516_BOM.mp3",
+    "length": 31671700,
+    "sha256": "12d53571d677054350be07f8f54358e864c91d049a0c843282a308798bf163ad",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210524_ILH.mp3": {
+    "filename": "210524_ILH.mp3",
+    "length": 32894177,
+    "sha256": "f0db10be2892c0d03c42695b3c16699963604e7c9dadf5fff076d8f74ebfcaa4",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210530_ GB.mp3": {
+    "filename": "210530_ GB.mp3",
+    "length": 34178280,
+    "sha256": "3d3e4b5a7fdc34543915a3771dec39c6c80e0914df04af902382b6b2eb1e9a27",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210606_AF_MA.mp3": {
+    "filename": "210606_AF_MA.mp3",
+    "length": 25229864,
+    "sha256": "704b71de79aa501b43857b917a84a03ff06bdbc9c33da5af878506d4dbe96704",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210613_MA.mp3": {
+    "filename": "210613_MA.mp3",
+    "length": 32821203,
+    "sha256": "2a7a8bb758e1274bc146124c5d7a49c0d0d28aa0924b74c5fb998ac383ec76a3",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210808_BOM.mp3": {
+    "filename": "210808_BOM.mp3",
+    "length": 35472948,
+    "sha256": "1cff91b564b9f855aad63b55d3f229f59d21ba9db043208e2818deea9cf87f55",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210815_BOM.mp3": {
+    "filename": "210815_BOM.mp3",
+    "length": 49744237,
+    "sha256": "a9c0ef1b793d36fd0d3d9462c0a681b53a8b769c9e58da7955649129998d4eb3",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210822_BOM.mp3": {
+    "filename": "210822_BOM.mp3",
+    "length": 47912771,
+    "sha256": "6aa821c4d208c92cf6546fc8c105a13705dd3aa4657ba78eec8f0f51d68fb789",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210829_MA.mp3": {
+    "filename": "210829_MA.mp3",
+    "length": 16233699,
+    "sha256": "bd242427e49c9fdf527002202c969e6eef75691d2e8f3f61dd21ead74bb714a0",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210912_ILH.mp3": {
+    "filename": "210912_ILH.mp3",
+    "length": 27831443,
+    "sha256": "6018ab59963fbd9ef6752737aebb33bf751f1a8dd5f43256ed35b132fed3cf88",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210919_BOM.mp3": {
+    "filename": "210919_BOM.mp3",
+    "length": 37339634,
+    "sha256": "4b1d6c25c7e10924c89a51e41750101f695fa2550aae31ad44a0581c0082b418",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/210926_MWK.mp3": {
+    "filename": "210926_MWK.mp3",
+    "length": 50920664,
+    "sha256": "016e06e9a736a119f6f889a2472e1434a9246f7417722e4ad12462e37b31b343",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/211003_MA.mp3": {
+    "filename": "211003_MA.mp3",
+    "length": 16836304,
+    "sha256": "75db68f7d559da9b09cc6a82b472505be0ab0bd6eb07496d939f490ab6e5fbf7",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/211017_BOM.mp3": {
+    "filename": "211017_BOM.mp3",
+    "length": 29433168,
+    "sha256": "bb8c3e9c7fa7ad5257af4488b82324c05767748825427a163ac2ff383db2ea54",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/211024_BOM.mp3": {
+    "filename": "211024_BOM.mp3",
+    "length": 36181573,
+    "sha256": "0795efbfee71281a983b2df8cb8c47fdd25da9d9a32b2846f4878d1fce626bd5",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/211031_BOM.mp3": {
+    "filename": "211031_BOM.mp3",
+    "length": 41300434,
+    "sha256": "f5040dcd3fbbdb46ebeaa6b76a4925a388d5bafe864a9c347f91ed73dc923968",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/211114_BOM.mp3": {
+    "filename": "211114_BOM.mp3",
+    "length": 39147115,
+    "sha256": "554f04cb979dd6939736f18f77ab6383a2c1060973a5868623d3b87b2260b4dc",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/211121_BOM.mp3": {
+    "filename": "211121_BOM.mp3",
+    "length": 43635140,
+    "sha256": "9dbae9ee7c2a7cc7e9ae55c7b38955d4f4dbc695a8c5ccfdc0985ac0d2a2d504",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/211128_MA.mp3": {
+    "filename": "211128_MA.mp3",
+    "length": 25544566,
+    "sha256": "189917f4d13bb8cd43b8c1d806f2729d49472b691afe5e4c71bcf5eb73e1b728",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/211212_BOM.mp3": {
+    "filename": "211212_BOM.mp3",
+    "length": 17679715,
+    "sha256": "474ddeb50cca8b24c197c444ab474bc5ca3ea31d0451b7daae3fd4d503f484b2",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/211219_MWK.mp3": {
+    "filename": "211219_MWK.mp3",
+    "length": 21266941,
+    "sha256": "19693ab93f90805d9cd25dee7d80821e2a0c45af562c27381fe05f62c2d2e88e",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220109_BOM.mp3": {
+    "filename": "220109_BOM.mp3",
+    "length": 41776145,
+    "sha256": "f255939739ad9fafacba5005bc3cb11dc8e849065442625aa47da09407badbda",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220116_BOM.mp3": {
+    "filename": "220116_BOM.mp3",
+    "length": 43803650,
+    "sha256": "5e2943c15b001183563d6b16d2d1d03ea440eb14b9458cd16ba8a884888bf40b",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220123_BOM.mp3": {
+    "filename": "220123_BOM.mp3",
+    "length": 35923121,
+    "sha256": "899e190c4f3388d451ba7b7db8f412c292a67b78405732274c6f2a6ec9ef01dd",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220130_BOM.mp3": {
+    "filename": "220130_BOM.mp3",
+    "length": 51441043,
+    "sha256": "5e16b456a6b1b8ba4da19d30a4c0ec00a6065090cd62c1a09210ac00c44107df",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220213_EM.mp3": {
+    "filename": "220213_EM.mp3",
+    "length": 35482342,
+    "sha256": "96894ef4763483bc941b5d6b11141512c23e4479ca31410ac0b43e55be785aac",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220220_MWK.mp3": {
+    "filename": "220220_MWK.mp3",
+    "length": 36213724,
+    "sha256": "5b4b66695820dea8b0332f261dbb19d5051d00d6bced278892ba8bf5586a8d56",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220227_BOM.mp3": {
+    "filename": "220227_BOM.mp3",
+    "length": 36690098,
+    "sha256": "57a35e887b009eb16aab05d1329b6fd8844266da4fc33d94397ce3a92a06ba0a",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220313_ILH.mp3": {
+    "filename": "220313_ILH.mp3",
+    "length": 26641382,
+    "sha256": "50f1ba536e494511f471d1224fbf70bd0e0d86f43727cdc40ef42a5f12454964",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220327_BOM.mp3": {
+    "filename": "220327_BOM.mp3",
+    "length": 30585765,
+    "sha256": "80ec9403151de449d07fe82a782d00fd1a6e9e1ad78c0dfc80b192f4222bfa9f",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220403_MWK.mp3": {
+    "filename": "220403_MWK.mp3",
+    "length": 28697670,
+    "sha256": "5da432e4ba20acbbeba2f3db629d0075a12710c1758f53e58fa7cfa9c9952efc",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220410_DH.mp3": {
+    "filename": "220410_DH.mp3",
+    "length": 27969034,
+    "sha256": "482a6f2dda0af6435721887b7245bda08f4e0f3a8cb1f65a4e842840de71035b",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220417_BOM.mp3": {
+    "filename": "220417_BOM.mp3",
+    "length": 28786664,
+    "sha256": "3a49449800ea7ab144331b03027c65a55f6aac55d8caf0082dee659ba775ff98",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220424_BOM.mp3": {
+    "filename": "220424_BOM.mp3",
+    "length": 14034917,
+    "sha256": "ca3d4d65c3b03ed659b21130b6ebffb4fdd525e06a58f088edcb92512c943ad5",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220501_BOM.mp3": {
+    "filename": "220501_BOM.mp3",
+    "length": 30342084,
+    "sha256": "1d63f818ce4d1f15dddc915043c1159bbbe529981104661edbd614b4f7d3b41e",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220508_BS.mp3": {
+    "filename": "220508_BS.mp3",
+    "length": 32329810,
+    "sha256": "ee2fd0cf424b976811c617c7ddf974b1efd5a79db33ffda785ee1001c0e99b61",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220515_MWK.mp3": {
+    "filename": "220515_MWK.mp3",
+    "length": 33005376,
+    "sha256": "148ac49319662dee6d36487127ee9bcd06fa386ed5da8364ae5a85bd6ec835e7",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220522_MWK.mp3": {
+    "filename": "220522_MWK.mp3",
+    "length": 30046765,
+    "sha256": "5f72ab57ac8806c51f7be4498c00f57137bdcc169f8ebad7f25e8562528a9043",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220606_TEL.mp3": {
+    "filename": "220606_TEL.mp3",
+    "length": 29099908,
+    "sha256": "e5ecb45ac3e0ec4d7cb83ed49e76d86a3aa953774bd79878ff978475030f9dea",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220612_HS.mp3": {
+    "filename": "220612_HS.mp3",
+    "length": 33356205,
+    "sha256": "9e754b9935621d57e14b8b13aab0029828824a76118abc83499ec067201568bc",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220807_TEL.mp3": {
+    "filename": "220807_TEL.mp3",
+    "length": 38086213,
+    "sha256": "53770cf0d9d7acc766c3d5b1c2ffb99be9208a47a3624d541a1211c4726a1496",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220814_BOM.mp3": {
+    "filename": "220814_BOM.mp3",
+    "length": 25704234,
+    "sha256": "2a8edd4cfd19ee620819d3168bd31d0f50f493db2e1e0f41619f6f55c541d307",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220821_BOM.mp3": {
+    "filename": "220821_BOM.mp3",
+    "length": 22210909,
+    "sha256": "6f508aec68814b262ea65ff4ac9e69f4089ee9f4e1fd65bed8ee8b7127b4ce8e",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220828_BOM.mp3": {
+    "filename": "220828_BOM.mp3",
+    "length": 24729591,
+    "sha256": "e959134b4c2dfb76b9e6d8603ffc18110844b09a11735a45101b096a6fe3674f",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220918_BOM.mp3": {
+    "filename": "220918_BOM.mp3",
+    "length": 44844456,
+    "sha256": "8178b84f75336ce067431b135b882d063dee5b4a2492333fdb9f1444cd41ba13",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/220925_EM.mp3": {
+    "filename": "220925_EM.mp3",
+    "length": 40916839,
+    "sha256": "b4df43fbcd48dfdf459e124f3e1fa6ba439d0e213b367887a50c8d54e66a7030",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/221002_BS.mp3": {
+    "filename": "221002_BS.mp3",
+    "length": 26373914,
+    "sha256": "0be0b44f3c2d3cecb366d3a8c3f812231154f9faa276e49090c8ecbd9624c7f7",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/221009_BOM.mp3": {
+    "filename": "221009_BOM.mp3",
+    "length": 27703856,
+    "sha256": "5cc6504d28ea30491c4f0ee4bf0b3be71d65ba66369488516462c1ec650606b2",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/221016_BOM.mp3": {
+    "filename": "221016_BOM.mp3",
+    "length": 36258056,
+    "sha256": "278e7662c5d4da74d0abcb2f691ea3047c9b8dff213bbfa13ae6cb8b39bee45f",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/221023_BS.mp3": {
+    "filename": "221023_BS.mp3",
+    "length": 16083688,
+    "sha256": "98b80a532601ebab021300899709aebb552b2ddeefbb87c1252677b341cd66b6",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/221030_DH.mp3": {
+    "filename": "221030_DH.mp3",
+    "length": 29457546,
+    "sha256": "4775f7e8b4ad4b06107f6de4b355b29a2320d4db4f1c911d44b0ca3e6f04cf9a",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/221113_BOM.mp3": {
+    "filename": "221113_BOM.mp3",
+    "length": 24743767,
+    "sha256": "88476c3ae756b2f12c7cf5595cae763df40155a123cfb1df862f1d67f7d9f738",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/221120_BS.mp3": {
+    "filename": "221120_BS.mp3",
+    "length": 24535671,
+    "sha256": "b55bd92a064d15a853dd2f8efd65a697a11bdb2fc3b2d2b19dd6d71a3391ec2a",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230108_BOM.mp3": {
+    "filename": "230108_BOM.mp3",
+    "length": 54283108,
+    "sha256": "b245cfb25b3a2e6b578cb23d5f23f7ccafe4f4e6870f6218fc2cd9e7918f126a",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230115_BOM.mp3": {
+    "filename": "230115_BOM.mp3",
+    "length": 48662943,
+    "sha256": "4e682aa79fe3052653c87f581b2ade8bb98f28813bf6792f1483ee6b0d1d1b1f",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230129_BOM.mp3": {
+    "filename": "230129_BOM.mp3",
+    "length": 23922616,
+    "sha256": "4fc6455970e6aea5124cdc360e607e1593ad309e024be23a6b61bcb97c6a4153",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230205_BS.mp3": {
+    "filename": "230205_BS.mp3",
+    "length": 38477230,
+    "sha256": "4cdf23162d46d20d4fad2f7382bf4f39dbfc0815669782357bc67528ea0fa2b0",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230219_TAA.mp3": {
+    "filename": "230219_TAA.mp3",
+    "length": 29679112,
+    "sha256": "7c9344ca889bbaa7796022f40eae0b0bc4ec3e2434f24aa981398b1674c8e507",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230226_EM.mp3": {
+    "filename": "230226_EM.mp3",
+    "length": 28198774,
+    "sha256": "feec4cb4844f38d035963103969a4a17322a7860d48bc584e5b82934a645f4a7",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230305_BS.mp3": {
+    "filename": "230305_BS.mp3",
+    "length": 29243098,
+    "sha256": "a352df22b7937e61afb67ce02ecc75b13af7f50e8bc10321fc5a89782efe78f2",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230312_DH.mp3": {
+    "filename": "230312_DH.mp3",
+    "length": 30408900,
+    "sha256": "ecc38669755fa5eafef72f75f54caf202075110d0453ad66fd953d43722df79e",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230319_MWK.mp3": {
+    "filename": "230319_MWK.mp3",
+    "length": 29698405,
+    "sha256": "6233b8c0a36c5eab0e6e2cc74a2d4c6853506df3d17a8612aef1693dfcb3391b",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230402_AE.mp3": {
+    "filename": "230402_AE.mp3",
+    "length": 18744020,
+    "sha256": "f0f7159e96afe412276f683eb2f56538702582b23873c4f05cff3fb215ca789a",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230409_BS.mp3": {
+    "filename": "230409_BS.mp3",
+    "length": 22786010,
+    "sha256": "01fc9944aa2b245b9dbb46f348cb2dc00788ad6fc56752ef55393551044c8670",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230416_BOM.mp3": {
+    "filename": "230416_BOM.mp3",
+    "length": 30401164,
+    "sha256": "9f097949533921ecd2714ae4ab3db3ecd4cea5782650e4a70857dbe094b223d9",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230423_TEL.mp3": {
+    "filename": "230423_TEL.mp3",
+    "length": 40714997,
+    "sha256": "b0a556fdd47dc605852216aeadf5a10def6a72aecf64b0568c32f1cf485b32f6",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230430_BOM.mp3": {
+    "filename": "230430_BOM.mp3",
+    "length": 18441119,
+    "sha256": "564356488b0a015c065f70d88bc0ed73d5fb1d8ede1a1359344af0839ca3ef2c",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230508_MWK.mp3": {
+    "filename": "230508_MWK.mp3",
+    "length": 43873901,
+    "sha256": "461db737c0721c7aa21852586997b3c97652edc0abb0f581528bfb92a7369768",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230514_TAA.mp3": {
+    "filename": "230514_TAA.mp3",
+    "length": 19881920,
+    "sha256": "3edc449f9e1105b9d90fe7fbc9ea85b6e58c9a318a2a8a6175d52d55c3cb1927",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230521_BOM.mp3": {
+    "filename": "230521_BOM.mp3",
+    "length": 33608787,
+    "sha256": "ca83701e58cdebc23fdcca2d50c6089f93e0fc1396044a8935c84f8132e36fcd",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230529_BOM.mp3": {
+    "filename": "230529_BOM.mp3",
+    "length": 33787319,
+    "sha256": "cf314f7439f67b93540283a03b12b52113853b21527823c2390c9decd23add79",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230604_DM.mp3": {
+    "filename": "230604_DM.mp3",
+    "length": 26514808,
+    "sha256": "c6a8bbde8ae2986525ce5fada1ac86864b09702bdbe999d6d1ae4c4e4944581a",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230611_DH.mp3": {
+    "filename": "230611_DH.mp3",
+    "length": 33350775,
+    "sha256": "19eca35ae221c0783c9b50526b80387dad871277655e54cfd9d26fb6b311ca22",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230618_AL.mp3": {
+    "filename": "230618_AL.mp3",
+    "length": 21772513,
+    "sha256": "140c17dd66362e5c603bb45bf783a715456abbd353ac6ca38f097e115ff7e56c",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230806_BS.mp3": {
+    "filename": "230806_BS.mp3",
+    "length": 20611820,
+    "sha256": "26312a8dc455a0c14b84664c018dea7d74d213ea850f7ce1bc740d0cf3793dd5",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230813_TEL.mp3": {
+    "filename": "230813_TEL.mp3",
+    "length": 42291837,
+    "sha256": "c0a39a22ab3d7ff22472a5f77dd5f0a7b90a742dc6bc43f0be985362338a884d",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230820_BOM.mp3": {
+    "filename": "230820_BOM.mp3",
+    "length": 37431444,
+    "sha256": "0d6b8ae5a5ce25f7d6a2dea080492521ae7c14a80e835135cf0fc56b375d85ea",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230827_AE&BOM.mp3": {
+    "filename": "230827_AE&BOM.mp3",
+    "length": 17868521,
+    "sha256": "05e3848201bcff1a562db3d7113a6679612a8edcb51cdd3963f74c8ccbf5940b",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230903_BOM.mp3": {
+    "filename": "230903_BOM.mp3",
+    "length": 46938869,
+    "sha256": "a17732a90c5b1a9211b5513e04b1fc175b137e976c5e8a1cd14691da134c37d4",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230910_BS.mp3": {
+    "filename": "230910_BS.mp3",
+    "length": 14507606,
+    "sha256": "567e2de8d475fc8e185e501773dbe1fd0b5ea987441cc7f6e502d1de72815879",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230917_BOM.mp3": {
+    "filename": "230917_BOM.mp3",
+    "length": 35373806,
+    "sha256": "de3d80cc9163a317527d21876990cd285348a90f2d18abf31e1e6a454d6de8c7",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/230924_DH.mp3": {
+    "filename": "230924_DH.mp3",
+    "length": 14824457,
+    "sha256": "1c6e84bce19e1d4c9786d720dc3a97c067cd01a401add419ac70a0403082167b",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/231001_BOM.mp3": {
+    "filename": "231001_BOM.mp3",
+    "length": 33350934,
+    "sha256": "fc7a86b7e0e53de17bac0b590a548e80bb0512d464af112d7b1549df9e10d313",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/231008_MWK.mp3": {
+    "filename": "231008_MWK.mp3",
+    "length": 31994915,
+    "sha256": "c1dfbd8cda3b3d42998bb25e550870b8da9f15c9c005a0d0f7609943d85c7c99",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/231015_AM.mp3": {
+    "filename": "231015_AM.mp3",
+    "length": 49234677,
+    "sha256": "cea8189a489cae4556ac0b342534a1b67c805d5f627906e2f25df83b8540cef3",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/231029_HS.mp3": {
+    "filename": "231029_HS.mp3",
+    "length": 36260759,
+    "sha256": "0af80e36f356248044a8bc253a39a3af4bccd0e36006a7d8c12dad8e38dad70e",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/231112_DF.mp3": {
+    "filename": "231112_DF.mp3",
+    "length": 40264369,
+    "sha256": "2d4f212b78d397ea024c698be0299b20a9b17386946789a44aa112168016b549",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/231119_BOM.mp3": {
+    "filename": "231119_BOM.mp3",
+    "length": 32410369,
+    "sha256": "0ef10e32f8e4dc680fec97a6508048d77c0b6eead0599c95a04f1b61261ebd92",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/231126_ILH.mp3": {
+    "filename": "231126_ILH.mp3",
+    "length": 32605115,
+    "sha256": "8abecbe6eaac10c19728f00b61288dcdd7c281350d16beab2862db0bb4562365",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240107_BS.mp3": {
+    "filename": "240107_BS.mp3",
+    "length": 14753786,
+    "sha256": "d6000deca815566b3cafa28127c9d71a68d075003094c7502cf98386bd888261",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240121_BOM.mp3": {
+    "filename": "240121_BOM.mp3",
+    "length": 37398722,
+    "sha256": "319d08535467c07ed208564aa29bf5cea258bc754ab1d0be0f12418e535c1a77",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240128_MA.mp3": {
+    "filename": "240128_MA.mp3",
+    "length": 28810356,
+    "sha256": "d2919e5b60751d3c9bb7da46eadf0978a169fc1685685729f563020a5bb4d207",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240204_ES.mp3": {
+    "filename": "240204_ES.mp3",
+    "length": 22396521,
+    "sha256": "b4c7b61bd6e9313c050839bf9aaef4a69bda5df8e681007f85c4c86f1b2294df",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240211_BOM.mp3": {
+    "filename": "240211_BOM.mp3",
+    "length": 33383716,
+    "sha256": "268bd32e31a41add0b36ed6ade02941c85361b8df01fd3b332df97ae68f6d8f0",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240218_ILH.mp3": {
+    "filename": "240218_ILH.mp3",
+    "length": 18163292,
+    "sha256": "b049d3b4a0bf05f6861a6eb24e9e51943cb7ec535541bc298d66d3c235205f49",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240225-BOM.mp3": {
+    "filename": "240225-BOM.mp3",
+    "length": 35205114,
+    "sha256": "1fb409e7a3caee1228300b20c5c56cec67cdf2272242a58823173df8fc47b5c9",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240303-IL.mp3": {
+    "filename": "240303-IL.mp3",
+    "length": 37737937,
+    "sha256": "886449f77c68d92e6b340b1a965ac2a7818828ab4e7b4b0d559070daf9a3d3e7",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240310-BOM.mp3": {
+    "filename": "240310-BOM.mp3",
+    "length": 30211509,
+    "sha256": "4f0ab2f49098262e30b4e89efea11b047bf9a14cff3212f4c7a54d301a9d1e0b",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240317-AE.mp3": {
+    "filename": "240317-AE.mp3",
+    "length": 14959444,
+    "sha256": "98c2790af9efe3575470dcf841db5fe09c5385f42f658ca5dd95ee60371f5470",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240324-BS.mp3": {
+    "filename": "240324-BS.mp3",
+    "length": 21715411,
+    "sha256": "266af31cfd9a2aea55e84025f56742d10f74011a1d74e3d889ce7fb2242e420f",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240331-BOM.mp3": {
+    "filename": "240331-BOM.mp3",
+    "length": 29866500,
+    "sha256": "8a373555a95d7754d4aa7570bf65719e203c6a8af40b046c2bb3141b822c7acf",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240407-BOM.mp3": {
+    "filename": "240407-BOM.mp3",
+    "length": 33277077,
+    "sha256": "d19edffb322cf7cbe69f7ed65086a1e75cd444fe24da26639868f45286fe78ff",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240414-BOM.mp3": {
+    "filename": "240414-BOM.mp3",
+    "length": 37385027,
+    "sha256": "8b77dc7cbc10a812d06aac56a860445bdce98c517e2aeb8d1afcedfebdb9b44a",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240421-BOM.mp3": {
+    "filename": "240421-BOM.mp3",
+    "length": 30542063,
+    "sha256": "4ca8342c636c8c9dd6c29dc9018366b795dcf5832adb62384b18530ac9604a10",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240428-BOM.mp3": {
+    "filename": "240428-BOM.mp3",
+    "length": 13725740,
+    "sha256": "d135ac49aa7e824dfb7b1e52da9ce028e701cb761a9fca58cd6077538676dab8",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240505-BOM.mp3": {
+    "filename": "240505-BOM.mp3",
+    "length": 44355628,
+    "sha256": "da70c59389cb9e52b24d629f0c722ca159b9e3b1c4459c88f1256fd991241389",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240512-MWK.mp3": {
+    "filename": "240512-MWK.mp3",
+    "length": 35201628,
+    "sha256": "313f3e552dcda0857378b21090e635afa6ade16a3021cb570b7edd8b7d333a03",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240520-BS.mp3": {
+    "filename": "240520-BS.mp3",
+    "length": 22834194,
+    "sha256": "d85895da6bd31255f6fdb77bf453be9706275642e976f2bb9e5559f6499dee70",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240526-AF.mp3": {
+    "filename": "240526-AF.mp3",
+    "length": 28176061,
+    "sha256": "95c260eb76bd185601eb5f27d8236d85f41cddd69dfc69b23679891edf8207ce",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240602-DH.mp3": {
+    "filename": "240602-DH.mp3",
+    "length": 28936034,
+    "sha256": "9f65d40e0689f34504e00486c108a41370ae859753d67422f21e069b048e11c9",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240609-TEL.mp3": {
+    "filename": "240609-TEL.mp3",
+    "length": 40574388,
+    "sha256": "abee7ad1859328ff5c6fdb7a2711ebd226628aeda8dec9104a76286406e72f45",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240616-MWK.mp3": {
+    "filename": "240616-MWK.mp3",
+    "length": 44868673,
+    "sha256": "7ef9a76d2c836ddbcd7b5023f014d2538e41e7afdb24e459cb60bdedc477dfd6",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240630-BS.mp3": {
+    "filename": "240630-BS.mp3",
+    "length": 21876910,
+    "sha256": "2f25aec05f5603bc2ce16fd544a3d66081e3c470b85102c2f29ed435f363179a",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240804-BS.mp3": {
+    "filename": "240804-BS.mp3",
+    "length": 18784178,
+    "sha256": "c2608dd096842a02684da7a108c17bc2ff8a7c707bcbeebabeecb16d1da21f5c",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240811-BOM.mp3": {
+    "filename": "240811-BOM.mp3",
+    "length": 38686221,
+    "sha256": "a5d3c2686034be3ac4d9a40863626a7d979bd56d913b364311ef3fbc73397243",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240818-AE.mp3": {
+    "filename": "240818-AE.mp3",
+    "length": 15603033,
+    "sha256": "42ac1b6776cbad1e6096216c2fc8f3663dd80d392eb716f6704c8d28e41c38e3",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240825_TEL.mp3": {
+    "filename": "240825_TEL.mp3",
+    "length": 43117108,
+    "sha256": "3677ed7bc584400f4b200bec52ff04494b024ea9a530788d6305c6936367a826",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240901-BOM.mp3": {
+    "filename": "240901-BOM.mp3",
+    "length": 36885173,
+    "sha256": "6306c0344cf8d1f843461714232dde41326657fe2df65017543332927fccfe4c",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240908-BOM.mp3": {
+    "filename": "240908-BOM.mp3",
+    "length": 36297641,
+    "sha256": "566420d562b217ba59caae3caec697b0910da1f5e0d395181f501cbae7129eca",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240915-ILH.mp3": {
+    "filename": "240915-ILH.mp3",
+    "length": 32581316,
+    "sha256": "12355ba4316436e63d50d14158ebe8b06ea0507786dba0ae7fdc84d95677c059",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240922-BOM.mp3": {
+    "filename": "240922-BOM.mp3",
+    "length": 41901513,
+    "sha256": "b23e4bf3d5af71fb8f144a8aa60755167612f07bf5b9a89259ae7ae9b8d14c67",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/240929-MWK.mp3": {
+    "filename": "240929-MWK.mp3",
+    "length": 29761343,
+    "sha256": "c155ad738c9217c2e20d97ffec104bdd371c8ec0c2e7bc94d989da4ce27664c7",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/241006-AF.mp3": {
+    "filename": "241006-AF.mp3",
+    "length": 33595459,
+    "sha256": "99449315344181a076b2545c4a52a4172b501a862ffcc814a077a7d7939701ea",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/241013-BS.mp3": {
+    "filename": "241013-BS.mp3",
+    "length": 25967618,
+    "sha256": "2c1b9859dd15fe7faef25abc0334f5cba65b75d5efed0a2e3ec15a24d7b6e2db",
+    "type": "audio/mpeg"
+  },
+  "/images/stories/media/241020-BOM.mp3": {
+    "filename": "241020-BOM.mp3",
+    "length": 43694386,
+    "sha256": "413d3157128c77e4b14bb47d0745a8a93d61640d629278256dd52bb5e72d814e",
     "type": "audio/mpeg"
   },
   "/images/stories/media/241027-GB.mp3": {

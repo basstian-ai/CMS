@@ -8,15 +8,30 @@ import hashlib
 import json
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit
-from urllib.request import Request, urlopen
+import subprocess
+import tempfile
+import time
 
 dest=Path(__file__).resolve().parents[1]/'.private/migration/feed-history'
 dest.mkdir(parents=True,exist_ok=True,mode=0o700)
 def fetch(url):
-    with urlopen(Request(url,headers={'User-Agent':'Bykirken archive migration (public RSS restoration)'}), timeout=25) as response:
-        data=response.read(8*1024*1024+1)
-    if len(data)>8*1024*1024:raise ValueError('For stor kilde')
-    return data
+    # Use the platform certificate store and leave compression as captured for CDX verification.
+    with tempfile.TemporaryDirectory() as tmp:
+        out=Path(tmp)/'response'
+        for _ in range(4):
+            parsed=urlsplit(url)
+            if parsed.scheme!='https' or parsed.hostname!='web.archive.org' or parsed.username or parsed.password:
+                raise ValueError('Ukjent arkivvert i omdirigering')
+            result=subprocess.run(['curl','--silent','--show-error','--max-time','25','--max-filesize','8388608','--proto','=https','-o',str(out),'-w','%{http_code} %{redirect_url}',url],capture_output=True,check=False)
+            status,_,location=result.stdout.decode().partition(' ')
+            if result.returncode:raise OSError('Nettarkivet er midlertidig utilgjengelig')
+            if status in ('301','302','307','308') and location:
+                url=location
+                continue
+            if status!='200':raise OSError('HTTP '+status)
+            return out.read_bytes()
+    raise ValueError('For mange omdirigeringer')
+
 
 def checksum(data):return base64.b32encode(hashlib.sha1(data).digest()).decode()
 
@@ -33,8 +48,10 @@ def store(row):
             if sha not in (checksum(data),checksum(inflated)):raise ValueError('Feil digest')
             if not target.is_file() or target.read_bytes()!=data:target.write_bytes(data)
             return True
-        except (ValueError,OSError):pass
-    print('Utilgjengelig versjon',ts,flush=True)
+        except (ValueError,OSError) as exc:
+            reason=str(exc)
+            if attempt<2:time.sleep(attempt+1)
+    print('Utilgjengelig versjon',ts,reason,flush=True)
     return False
 
 if __name__=='__main__':

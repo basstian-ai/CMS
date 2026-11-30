@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
-import { getSeedItems } from "../../../lib/seed";
+import { getBaseContent } from "../../../lib/base-content";
 import { getSite } from "../../../lib/site";
 import { requireEditor } from "../../../lib/cms/auth";
 import { getRevisions } from "../../../lib/cms/store";
@@ -15,7 +15,7 @@ export default async function EditPage({
     u = await requireEditor(site),
     { id } = await searchParams;
   if (id && !safeId(id)) notFound();
-  const seed = id ? getSeedItems(site).find((i) => i.id === id) : undefined;
+  const seed = id ? (await getBaseContent(site)).find((i) => i.id === id) : undefined;
   const history = id ? await getRevisions(site, id) : [];
   if (id && !seed && !history.length) notFound();
   return (

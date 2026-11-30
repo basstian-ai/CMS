@@ -60,6 +60,9 @@ export default async function Dashboard({
       <div className="bk-heading">
         <h1>Innhold</h1>
         <div className="bk-controls">
+          {site === "kirke" && (
+            <Link href="/admin/kalender">Kalenderimport</Link>
+          )}
           <Link href="/admin/filer">Mediebibliotek</Link>
           <Link className="bk-button" href="/admin/innhold">
             Opprett innhold
