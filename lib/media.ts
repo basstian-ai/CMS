@@ -2,6 +2,9 @@ import { getMap, getText, dbOp, key } from "./cms/persistence";
 import { head, del, BlobNotFoundError } from "@vercel/blob";
 import { fail } from "./cms/model";
 import type { ContentItem, Site } from "./types";
+export function privateBlobToken() {
+  return process.env.BK_PRIVATE_BLOB_TOKEN || process.env.BK_PRIVATE_BLOB_READ_WRITE_TOKEN;
+}
 export type MediaRecord = {
   path: string;
   author: string;
@@ -79,7 +82,7 @@ export async function advanceMedia(
 }
 export async function confirmUpload(site: Site, path: string, actor?: string) {
   if (!validMediaPath(site, path)) return fail(422, "Ugyldig filreferanse.");
-  const token = process.env.BK_PRIVATE_BLOB_TOKEN;
+  const token = privateBlobToken();
   if (!token) return fail(503, "Privat lager er ikke tilkoblet.");
   for (let i = 0; i < 3; i++) {
     const f = await getMedia(site, path);
@@ -154,7 +157,7 @@ export async function finishRetirement(
   // The paths are reconstructed from the reserved site + UUID. Each token is scoped to its own store.
   if (f.url || f.retiredUrl || f.operation)
     await remove(output, process.env.BLOB_READ_WRITE_TOKEN);
-  await remove(f.path, process.env.BK_PRIVATE_BLOB_TOKEN);
+  await remove(f.path, privateBlobToken());
   if ((f.leaseUntil ?? 0) > Date.now()) return false;
   return advanceMedia(site, f, {
     ...f,

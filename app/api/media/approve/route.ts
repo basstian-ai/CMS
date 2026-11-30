@@ -1,3 +1,4 @@
+import {privateBlobToken} from "../../../../lib/media";
 import sharp from "sharp";
 import { createHash, randomUUID } from "node:crypto";
 import { get, put } from "@vercel/blob";
@@ -34,7 +35,7 @@ export async function POST(req: Request) {
     )
       return fail(403, "En annen ansvarlig må bekrefte publiseringsretten");
     if (
-      !process.env.BK_PRIVATE_BLOB_TOKEN ||
+      !privateBlobToken() ||
       !process.env.BLOB_READ_WRITE_TOKEN
     )
       return fail(503, "Koble til begge medielagrene");
@@ -53,7 +54,7 @@ export async function POST(req: Request) {
           "Mediefilen ble endret. Kontroller status før nytt forsøk.",
         );
       const source = await get(path, {
-        token: process.env.BK_PRIVATE_BLOB_TOKEN,
+        token: privateBlobToken(),
         access: "private",
       });
       if (

@@ -1,3 +1,4 @@
+import {privateBlobToken} from "../../../../lib/media";
 import { get } from "@vercel/blob";
 import { getSite } from "../../../../lib/site";
 import { getMedia } from "../../../../lib/media";
@@ -8,11 +9,11 @@ export async function GET(req: Request) {
   if (!user) return new Response(null, { status: 403 });
   const path = new URL(req.url).searchParams.get("path") || "";
   const m = await getMedia(site, path);
-  if (!m || m.retiredBy || !process.env.BK_PRIVATE_BLOB_TOKEN)
+  if (!m || m.retiredBy || !privateBlobToken())
     return new Response(null, { status: 404 });
   const obj = await get(path, {
     access: "private",
-    token: process.env.BK_PRIVATE_BLOB_TOKEN,
+    token: privateBlobToken(),
   });
   if (!obj || obj.statusCode !== 200)
     return new Response(null, { status: 404 });

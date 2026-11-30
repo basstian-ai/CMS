@@ -1,3 +1,4 @@
+import {privateBlobToken} from "../../../lib/media";
 import Link from "next/link";
 import { getSite } from "../../../lib/site";
 import { mediaList } from "../../../lib/media";
@@ -15,7 +16,7 @@ export default async function Files() {
         Last opp til privat gjennomgang. En annen publiseringsansvarlig
         bekrefter rettighetene før en fil kan deles offentlig.
       </p>
-      {process.env.BK_PRIVATE_BLOB_TOKEN ? (
+      {privateBlobToken() ? (
         <Upload site={site} />
       ) : (
         <p>Koble til privat Vercel Blob-lager for å åpne opplasting.</p>

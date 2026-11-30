@@ -1,3 +1,4 @@
+import {privateBlobToken} from "../../../../lib/media";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { getSite } from "../../../../lib/site";
 import { currentEditor, requireOrigin } from "../../../../lib/cms/auth";
@@ -11,7 +12,7 @@ import {
 } from "../../../../lib/media";
 export async function POST(req: Request) {
   const site = getSite(),
-    token = process.env.BK_PRIVATE_BLOB_TOKEN;
+    token = privateBlobToken();
   if (!token)
     return Response.json(
       { error: "Privat medielager er ikke tilkoblet." },
