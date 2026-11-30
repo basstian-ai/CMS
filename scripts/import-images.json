@@ -1,0 +1,67 @@
+[
+  {
+    "source": "www/wp-content/uploads/2021/09/Tentro.png",
+    "target": "public/artikler/3318.webp",
+    "sha256": "0ca0904d378d6ee1e26387839280cdf40d6850329e6683b397bf6c26844f3fa9"
+  },
+  {
+    "source": "www/wp-content/uploads/2024/05/God-pinse.001-jpeg.webp",
+    "target": "public/artikler/3329.webp",
+    "sha256": "fc242dd0e3f1902e3336f72c09cc51a778479e4c2f3f1af8c3ea177b44aee5e0"
+  },
+  {
+    "source": "www/wp-content/uploads/2024/09/DNA-samlinger.png",
+    "target": "public/artikler/3435.webp",
+    "sha256": "b2a774e4ca6c42e2313aa26c9a1996dd34e199d822ed5436152a530611d2e813"
+  },
+  {
+    "source": "www/wp-content/uploads/2024/12/Gudstjeneste-mal-2024-Instagram-innlegg.png",
+    "target": "public/artikler/3715.webp",
+    "sha256": "3fc4fefefd73c29a6a22bc39ed5f14359bc9613c6fc1f29b386193be26f9adef"
+  },
+  {
+    "source": "www/wp-content/uploads/2024/11/Tentro-Facebookbanner-2-scaled-1-jpg.webp",
+    "target": "public/artikler/3805.webp",
+    "sha256": "32f37682e6765eab86711930062307d4e9e14a54fd628d6974a0f05c3796adb9"
+  },
+  {
+    "source": "www/wp-content/uploads/2026/01/Innlegg-BK-insta-14.png",
+    "target": "public/artikler/3860.webp",
+    "sha256": "5f848438f6ba57d8a1b82b656f81c93dbcc1aaafbbceda1cea868dce1ddfb90c"
+  },
+  {
+    "source": "www/wp-content/uploads/2025/10/Kopi-av-bibel.png",
+    "target": "public/artikler/3883.webp",
+    "sha256": "959fee039343665a46657e44bbee87975ae4faaa2aa71c477548053d51ea9af9"
+  },
+  {
+    "source": "www/wp-content/uploads/2025/12/tempFileForShare_20251231-114413.jpg",
+    "target": "public/artikler/3929.webp",
+    "sha256": "4612eab1ed12d9f49b8cb3c70d8f4db11c10d92dc9e792505dac83f9280a214e"
+  },
+  {
+    "source": "www/wp-content/uploads/2026/02/Skjermbilde-2026-02-27-kl.-09.32.02.png",
+    "target": "public/artikler/3956.webp",
+    "sha256": "9bd723d21ffb977b135b7da3f20f8252ccaa8af0e6ac853beedfd7f5d4eb43c5"
+  },
+  {
+    "source": "www/wp-content/uploads/2026/04/Skjermbilde-2026-04-16-kl.-11.40.22.png",
+    "target": "public/artikler/3971.webp",
+    "sha256": "17d3ad054e8525854ea8e95e782a88a816da304e6fce481e1b7f88296a705c36"
+  },
+  {
+    "source": "www/wp-content/uploads/2026/11/Julefred.jpg",
+    "target": "public/artikler/4151.webp",
+    "sha256": "0a67c6ab206d34138449f47275e6ad3270bc1d35b49267097e615aa914517057"
+  },
+  {
+    "source": "www/wp-content/uploads/2018/10/Skjermbilde-2018-10-12-10.12.23.png",
+    "target": "public/artikler/842.webp",
+    "sha256": "8d7112f4cf8b23e019ccb43e854a3cc4daa78d0cb9e970a888f12c0be1623c5a"
+  },
+  {
+    "source": "www/wp-content/uploads/2014/01/micmlogo.jpg",
+    "target": "public/wp-content/uploads/2014/01/micmlogo.jpg",
+    "sha256": "cbc6f8700f98aab5e8d0a9743640f70b068b988e2cf77a79976662521bf5e25e"
+  }
+]

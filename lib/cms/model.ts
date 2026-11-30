@@ -1,0 +1,239 @@
+import type { ContentItem, Site } from "../types";
+
+export type Role = "writer" | "publisher";
+export type Actor = { id: string; role: Role; client?: string };
+export type Change =
+  | "save"
+  | "submit"
+  | "return"
+  | "publish"
+  | "restore"
+  | "withdraw"
+  | "schedule";
+export type Stage =
+  "scheduled" | "draft" | "review" | "published" | "withdrawn";
+export type Revision = {
+  scheduledAt?: string;
+  number: number;
+  previous: number;
+  item: ContentItem;
+  actor: string;
+  source: string;
+  stage: Stage;
+  date: string;
+  reason: string;
+  publishedVersion: number | null;
+  reviewers: string[];
+};
+export type Audit = {
+  id: string;
+  version: number;
+  actor: string;
+  source: string;
+  action: Change;
+  date: string;
+};
+export class CmsError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+export const fail = (status: number, message: string): never => {
+  throw new CmsError(status, message);
+};
+export function safeId(value: unknown): value is string {
+  return typeof value === "string" && /^[\w.:-]{1,180}$/.test(value);
+}
+export function cleanText(
+  value: unknown,
+  max: number,
+  label: string,
+  required = false,
+): string {
+  if (
+    typeof value !== "string" ||
+    value.length > max ||
+    (required && !value.trim())
+  ) {
+    return fail(422, "Kontroller feltet «" + label + "».");
+  }
+  return value.trim();
+}
+function publicUrl(
+  input: unknown,
+  label: string,
+  link = false,
+): string | undefined {
+  if (!input) return undefined;
+  const value = cleanText(input, 2000, label);
+  if (
+    value.startsWith("/") &&
+    !value.startsWith("//") &&
+    !/[\\\s\x00-\x1f]/.test(value)
+  )
+    return value;
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:" && !url.username && !url.password)
+      return url.href;
+    if (
+      link &&
+      ["mailto:", "tel:"].includes(url.protocol) &&
+      !/[\r\n]/.test(value)
+    )
+      return value;
+  } catch {
+    /* Give the editor one actionable validation message. */
+  }
+  return fail(422, "Ugyldig adresse i «" + label + "».");
+}
+function timestamp(value: unknown, label: string) {
+  if (!value) return undefined;
+  const text = cleanText(value, 64, label);
+  if (!Number.isFinite(Date.parse(text)))
+    fail(422, "Ugyldig dato i «" + label + "».");
+  return text;
+}
+export function validateItem(
+  site: Site,
+  id: string,
+  raw: Partial<ContentItem>,
+): ContentItem {
+  if (!safeId(id)) fail(422, "Ugyldig innholds-ID.");
+  const kind = raw.kind;
+  if (!kind || !["page", "post", "sermon"].includes(kind))
+    return fail(422, "Arrangementer redigeres i Google Calendar.");
+  const path = cleanText(raw.path, 500, "Nettadresse", true);
+  if (
+    !/^\/(?:[\p{L}\p{N}_~.%+-]+\/)*[\p{L}\p{N}_~.%+-]*$/u.test(path) ||
+    /%(?:2e|2f|5c|00)|\.{2}|\/\./i.test(path) ||
+    /^\/(?:admin|login|api|en|_next|images|robots\.txt|sitemap\.xml)(?:\/|$)/i.test(
+      path,
+    ) ||
+    path === "/"
+  )
+    fail(422, "Velg en ledig innholdsadresse som begynner med /.");
+  if (raw.links && (!Array.isArray(raw.links) || raw.links.length > 100))
+    fail(422, "For mange lenker.");
+  return {
+    id,
+    site,
+    kind,
+    path,
+    title: cleanText(raw.title, 250, "Tittel", true),
+    summary: cleanText(raw.summary ?? "", 2000, "Ingress"),
+    body: cleanText(raw.body ?? "", 150000, "Tekst"),
+    date: timestamp(raw.date, "Dato"),
+    end: timestamp(raw.end, "Slutt"),
+    speaker: raw.speaker ? cleanText(raw.speaker, 200, "Taler") : undefined,
+    image: publicUrl(raw.image, "Bilde"),
+    audio: publicUrl(raw.audio, "Lyd"),
+    links: raw.links?.map((l) => ({
+      label: cleanText(l?.label, 200, "Lenketekst", true),
+      url:
+        publicUrl(l?.url, "Lenke", true) ??
+        fail(422, "Lenken mangler adresse."),
+    })),
+  };
+}
+export function canonicalPath(path: string) {
+  return path.replace(/\/+$/, "").toLowerCase().normalize("NFC");
+}
+export function nextRevision(args: {
+  current: Revision | null;
+  seed?: ContentItem;
+  actor: Actor;
+  action: Change;
+  expected: number;
+  value?: ContentItem;
+  historical?: ContentItem;
+  reason?: string;
+  scheduledAt?: string;
+}): Revision {
+  const { current, seed, actor, action, expected } = args;
+  if ((current?.number ?? 0) !== expected)
+    fail(
+      409,
+      "Noen har lagret en nyere versjon. Les endringene før du lagrer på nytt.",
+    );
+  if (actor.client && action !== "save")
+    fail(403, "Assistenten kan bare foreslå en endring.");
+  let item = current?.item ?? seed;
+  let published = current ? current.publishedVersion : seed ? 0 : null;
+  let reviewers = [...(current?.reviewers ?? [])];
+  let stage: Stage;
+  if (action === "save" || action === "restore") {
+    if (action === "restore" && !args.historical)
+      fail(404, "Versjonen finnes ikke.");
+    item = action === "restore" ? args.historical : args.value;
+    if (!item) return fail(422, "Forslaget mangler innhold.");
+    if (current?.stage !== "draft" && current?.stage !== "review")
+      reviewers = [];
+    reviewers = [...new Set([...reviewers, actor.id])];
+    stage = actor.client ? "review" : "draft";
+  } else if (action === "submit") {
+    if (current?.stage !== "draft")
+      fail(409, "Bare en lagret kladd kan sendes inn.");
+    stage = "review";
+  } else {
+    if (actor.role !== "publisher") fail(403, "Publiseringsrettighet kreves.");
+    if (action === "withdraw") {
+      if (published === null) fail(409, "Innholdet er allerede avpublisert.");
+      published = null;
+      stage = "withdrawn";
+    } else {
+      if (current?.stage === "scheduled" && action === "publish") {
+        if (
+          actor.id !== current.actor ||
+          !current.scheduledAt ||
+          Date.parse(current.scheduledAt) > Date.now()
+        )
+          fail(409, "Den planlagte publiseringen er ikke forfalt.");
+      } else if (
+        current?.stage !== "review" &&
+        !(current?.stage === "scheduled" && action === "return")
+      )
+        fail(409, "Forslaget må først sendes til godkjenning.");
+      if (action === "return") {
+        stage = "draft";
+      } else if (action === "publish" || action === "schedule") {
+        if (reviewers.includes(actor.id))
+          fail(403, "En annen person må godkjenne denne revisjonen.");
+        if (item?.kind === "sermon" && !item.audio)
+          fail(422, "Talen må ha en lydadresse.");
+        if (action === "schedule") {
+          if (
+            !args.scheduledAt ||
+            !Number.isFinite(Date.parse(args.scheduledAt)) ||
+            Date.parse(args.scheduledAt) <= Date.now()
+          )
+            fail(422, "Velg et tidspunkt frem i tid.");
+          stage = "scheduled";
+        } else {
+          stage = "published";
+          published = expected + 1;
+        }
+      } else return fail(422, "Ukjent handling.");
+    }
+  }
+  if (!item) return fail(404, "Innholdet finnes ikke.");
+  return {
+    scheduledAt:
+      stage === "scheduled"
+        ? new Date(args.scheduledAt!).toISOString()
+        : undefined,
+    number: expected + 1,
+    previous: expected,
+    item,
+    stage,
+    publishedVersion: published,
+    reviewers,
+    actor: actor.id,
+    source: actor.client ?? "cms",
+    date: new Date().toISOString(),
+    reason: cleanText(args.reason ?? "", 1000, "Kommentar"),
+  };
+}

@@ -1,0 +1,372 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import {
+  changeContent,
+  getPublishedItems,
+  getRevisions,
+} from "../lib/cms/store";
+import { nextRevision, validateItem } from "../lib/cms/model";
+import { verifyTotp } from "../lib/cms/auth";
+import { key } from "../lib/cms/persistence";
+const site = "kirke",
+  writer = { id: "skribent", role: "writer" } as const,
+  publisher = { id: "ansvarlig", role: "publisher" } as const;
+async function withTestDb(fn: () => Promise<void>) {
+  const vars = [
+    "BK_CMS_LOCAL_DIR",
+    "UPSTASH_REDIS_REST_URL",
+    "UPSTASH_REDIS_REST_TOKEN",
+    "BK_KIRKE_UPSTASH_REDIS_REST_URL",
+    "BK_KIRKE_UPSTASH_REDIS_REST_TOKEN",
+    "KV_REST_API_URL",
+    "KV_REST_API_TOKEN",
+    "VERCEL_ENV",
+    "VERCEL",
+    "BK_READONLY_PREVIEW",
+    "NODE_ENV",
+  ];
+  const env = Object.fromEntries(vars.map((k) => [k, process.env[k]]));
+  const dir = await mkdtemp(path.join(tmpdir(), "bk-cms-test-"));
+  for (const k of vars) delete process.env[k];
+  process.env.BK_CMS_LOCAL_DIR = dir;
+  try {
+    await fn();
+  } finally {
+    for (const k of vars) {
+      if (env[k] === undefined) delete process.env[k];
+      else process.env[k] = env[k];
+    }
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+test("samtidig lagring, personlig godkjenning, tilbakestilling og avpublisering", async () =>
+  withTestDb(async () => {
+    const item = {
+      id: "test-post",
+      site,
+      kind: "post",
+      path: "/test-nyhet",
+      title: "Test",
+      summary: "Ingress",
+      body: "Tekst",
+    } as const;
+    const first = {
+      action: "save",
+      id: item.id,
+      expected: 0,
+      requestId: "lagre",
+      value: item,
+    } as const;
+    assert.equal(await changeContent(site, writer, first), 1);
+    assert.equal(await changeContent(site, writer, first), 1);
+    await assert.rejects(
+      changeContent(site, writer, {
+        ...first,
+        value: { ...item, title: "Uventet" },
+      }),
+      /Forespørsels-ID/,
+    );
+    assert.equal(
+      (await getPublishedItems(site)).some((i) => i.id === item.id),
+      false,
+    );
+    const attempts = await Promise.allSettled(
+      ["a", "b"].map((ticket) =>
+        changeContent(site, writer, {
+          ...first,
+          expected: 1,
+          requestId: ticket,
+          value: { ...item, title: ticket },
+        }),
+      ),
+    );
+    assert.equal(attempts.filter((r) => r.status === "fulfilled").length, 1);
+    await changeContent(site, writer, {
+      action: "submit",
+      id: item.id,
+      expected: 2,
+      requestId: "send",
+    });
+    await assert.rejects(
+      changeContent(
+        site,
+        { ...publisher, id: writer.id },
+        { action: "publish", id: item.id, expected: 3, requestId: "self" },
+      ),
+      /annen person/,
+    );
+    assert.equal(
+      await changeContent(site, publisher, {
+        action: "publish",
+        id: item.id,
+        expected: 3,
+        requestId: "pub",
+      }),
+      4,
+    );
+    const live = (await getPublishedItems(site)).find((i) => i.id === item.id);
+    assert.ok(live);
+    await changeContent(site, writer, {
+      action: "restore",
+      id: item.id,
+      expected: 4,
+      target: 1,
+      requestId: "restore",
+    });
+    assert.equal(
+      (await getPublishedItems(site)).find((i) => i.id === item.id)?.title,
+      live.title,
+    );
+    await changeContent(site, publisher, {
+      action: "withdraw",
+      id: item.id,
+      expected: 5,
+      requestId: "withdraw",
+    });
+    assert.equal(
+      (await getPublishedItems(site)).some((i) => i.id === item.id),
+      false,
+    );
+    assert.equal((await getRevisions(site, item.id)).length, 6);
+    assert.equal((await getRevisions("skole", item.id)).length, 0);
+  }));
+test("personlig AI-forslag havner i kø og kan ikke godkjenne", async () =>
+  withTestDb(async () => {
+    const item = {
+      id: "ai-forslag",
+      site,
+      kind: "page",
+      path: "/forslag",
+      title: "Test",
+      summary: "",
+      body: "Tekst",
+    } as const;
+    const ai = { ...writer, client: "codex" };
+    await changeContent(site, ai, {
+      action: "save",
+      id: item.id,
+      expected: 0,
+      requestId: "forslag",
+      value: item,
+    });
+    assert.equal((await getRevisions(site, item.id))[0].stage, "review");
+    await assert.rejects(
+      changeContent(
+        site,
+        { ...publisher, client: "codex" },
+        { action: "publish", id: item.id, expected: 1, requestId: "bad" },
+      ),
+      /bare foreslå/,
+    );
+  }));
+test("planlegging er bundet til versjon og kan ikke åpne tidligere", () => {
+  const item = validateItem(site, "schedule", {
+    kind: "post",
+    path: "/tid",
+    title: "En samling",
+    summary: "",
+    body: "Beskrivelse",
+  });
+  const draft = nextRevision({
+    current: null,
+    actor: writer,
+    action: "save",
+    expected: 0,
+    value: item,
+  });
+  const review = nextRevision({
+    current: draft,
+    actor: writer,
+    action: "submit",
+    expected: 1,
+  });
+  const scheduled = nextRevision({
+    current: review,
+    actor: publisher,
+    action: "schedule",
+    expected: 2,
+    scheduledAt: new Date(Date.now() + 3600000).toISOString(),
+  });
+  assert.equal(scheduled.stage, "scheduled");
+  assert.equal(scheduled.publishedVersion, null);
+  assert.throws(
+    () =>
+      nextRevision({
+        current: scheduled,
+        actor: publisher,
+        action: "publish",
+        expected: 3,
+      }),
+    /ikke forfalt/,
+  );
+});
+test("TOTP verifiserer RFC 6238-vektoren og skiller miljøer", () => {
+  assert.equal(
+    verifyTotp("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", "287082", 59000),
+    1,
+  );
+  assert.equal(
+    verifyTotp("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", "111111", 59000),
+    null,
+  );
+  assert.ok(key("kirke", "heads").includes(":kirke:"));
+  assert.notEqual(key("kirke", "heads"), key("skole", "heads"));
+});
+test("uklare lenker og beskyttede stier avvises", () => {
+  const item = {
+    kind: "page" as const,
+    title: "Tittel",
+    body: "",
+    summary: "",
+  };
+  for (const path of [
+    "//example.org",
+    "/admin/side",
+    "/login/moterapport",
+    "/%2E%2E/a",
+    "/a?b",
+    "/",
+  ])
+    assert.throws(() => validateItem(site, "id", { ...item, path }));
+  assert.throws(() =>
+    validateItem(site, "id", {
+      ...item,
+      path: "/test",
+      audio: "javascript:test",
+    }),
+  );
+});
+
+test("skrivebeskyttet Git-preview uten Redis og ingen produksjonsfallback", async () =>
+  withTestDb(async () => {
+    const { readonlyPreview } = await import("../lib/cms/persistence");
+    process.env.VERCEL_ENV = "preview";
+    assert.equal(readonlyPreview(), true);
+    assert.ok((await getPublishedItems("kirke")).length > 0);
+    await assert.rejects(
+      changeContent(site, writer, {
+        action: "submit",
+        id: "test",
+        expected: 0,
+        requestId: "preview",
+      }),
+      /skrivebeskyttet/,
+    );
+    process.env.VERCEL_ENV = "production";
+    process.env.VERCEL = "1";
+    assert.equal(readonlyPreview(), false);
+    await assert.rejects(
+      getPublishedItems("kirke"),
+      /Databasen er ikke konfigurert/,
+    );
+  }));
+
+test("OAuth binder engangskode og roterende fornyelse til samtykke, klient, ressurs og PKCE", async () =>
+  withTestDb(async () => {
+    const { createHash, randomBytes } = await import("node:crypto");
+    const { exchange, authorization, issueCode, readAccess } =
+      await import("../lib/cms/oauth-local");
+    const vars = [
+      "BK_ASSISTANT_RESOURCE",
+      "BK_ASSISTANT_CLIENTS",
+      "BK_ASSISTANT_ISSUER",
+    ];
+    const old = Object.fromEntries(vars.map((k) => [k, process.env[k]]));
+    const resource = "https://test.example/api/assistant",
+      redirect = "https://app.example/callback",
+      secret = randomBytes(32).toString("hex"),
+      client_id = "test";
+    const verifier = randomBytes(36).toString("base64url"),
+      challenge = createHash("sha256").update(verifier).digest("base64url");
+    try {
+      delete process.env.BK_ASSISTANT_ISSUER;
+      process.env.BK_ASSISTANT_RESOURCE = resource;
+      process.env.BK_ASSISTANT_CLIENTS = JSON.stringify([
+        {
+          id: client_id,
+          name: "Test",
+          redirects: [redirect],
+          secretHash: createHash("sha256").update(secret).digest("hex"),
+        },
+      ]);
+      const params = {
+        client_id,
+        redirect_uri: redirect,
+        resource,
+        state: "test",
+        code_challenge: challenge,
+        code_challenge_method: "S256",
+        response_type: "code",
+      };
+      assert.throws(() =>
+        authorization(
+          new URLSearchParams({
+            ...params,
+            resource: "https://wrong.example/",
+          }),
+        ),
+      );
+      const grant = { id: "test-person", version: "test-v1" };
+      const binding = async () => grant;
+      const code = await issueCode(
+        site,
+        grant,
+        authorization(new URLSearchParams(params)),
+      );
+      const token = {
+        client_id,
+        client_secret: secret,
+        grant_type: "authorization_code",
+        code_verifier: verifier,
+        redirect_uri: redirect,
+        resource,
+        code,
+      };
+      await assert.rejects(
+        exchange(
+          site,
+          new URLSearchParams({ ...token, code_verifier: "X".repeat(48) }),
+          null,
+          binding,
+        ),
+        /PKCE/,
+      );
+      const access = await exchange(
+        site,
+        new URLSearchParams(token),
+        null,
+        binding,
+      );
+      assert.equal(
+        (await readAccess(site, access.access_token))?.user,
+        grant.id,
+      );
+      assert.equal(await readAccess("skole", access.access_token), null);
+      await assert.rejects(
+        exchange(site, new URLSearchParams(token), null, binding),
+      );
+      const refresh = new URLSearchParams({
+        client_id,
+        client_secret: secret,
+        grant_type: "refresh_token",
+        refresh_token: access.refresh_token,
+        resource,
+      });
+      await assert.rejects(
+        exchange(site, refresh, null, async () => null),
+        /tilbakekalt/,
+      );
+      assert.ok((await exchange(site, refresh, null, binding)).refresh_token);
+      await assert.rejects(exchange(site, refresh, null, binding));
+      process.env.BK_ASSISTANT_CLIENTS = "[]";
+      assert.equal(await readAccess(site, access.access_token), null);
+    } finally {
+      for (const k of vars) {
+        if (old[k] === undefined) delete process.env[k];
+        else process.env[k] = old[k];
+      }
+    }
+  }));

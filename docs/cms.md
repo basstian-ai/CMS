@@ -1,0 +1,57 @@
+# Bruk redaksjonen
+
+Åpne `/admin` på nettstedet du skal oppdatere. Logg inn med personlig brukernavn, passord og sekssifret kode fra autentiseringsappen. Oversikten kan filtreres på kladder og forslag til godkjenning. Google Calendar er redigeringsstedet for kalenderen.
+
+## Fra utkast til publisert side
+
+1. Velg **Opprett innhold** eller åpne en eksisterende side, nyhet eller tale. Skriv tittel, ingress og tekst. Avsnitt skilles med tom linje. For taler oppgir du også taler, dato og godkjent MP3-adresse fra **Mediebibliotek**. Behold publiserte nettadresser slik at gamle lenker fortsetter å virke.
+2. Velg **Lagre kladd** før du forlater siden. Forhåndsvisningen viser den valgte revisjonen i nettstedets artikkelmal. I endringslisten kan du lese aktuelle felt ved siden av tidligere publisert verdi.
+3. Velg **Send til godkjenning**. En annen bruker med rollen publiseringsansvarlig kan returnere revisjonen med kommentar, publisere straks eller velge dato og klokkeslett med **Godkjenn og planlegg**. Klokkeslettet tastes i nettleserens lokale tid. Godkjent tidspunkt vises i Oslo-tid. Nettstedet leser publisert versjon direkte. En ny endring blir en egen kladd.
+4. Bruk **Avpubliser** for å trekke innhold tilbake. For å gjenbruke en eldre versjon, velg **Bruk som ny kladd** i historikken og gå gjennom godkjenning på nytt. Varsle driftsansvarlig ved tilbaketrekking av en lydfil eller et bilde som også er tilgjengelig via en direkte filadresse.
+5. Ved konflikt, kopier egen tekst, last nyeste versjon og sammenlign. Nettverksfeil kan bety at lagringen allerede er gjennomført. Samme knapp med uendret innhold kan prøves igjen uten dobbelt publisering.
+
+En side på `/forside` kan brukes til velkomstteksten. På `/hovedmeny` styrer sidens lenker navigasjonen. Kulturskolens side `/pamelding` samler semesterets påmeldingsinformasjon. På beskyttede `/login/moterapport` kan en person i rapportgruppen lese siste interne rapport. Bare gruppe­medlemmer med publiseringsrett kan lagre rapporttekst her. Begrens personopplysninger til det behandleransvarlig har godkjent. Avtalt slettefrist gjelder også historikk og sikkerhetskopier.
+
+## Opprett personlige kontoer
+
+Kjør lokalt fra prosjektmappen med én kommando per **faktisk person**. Første godkjenning krever to ulike personer.
+
+```sh
+node scripts/cms-account.mjs skribent writer kirke
+node scripts/cms-account.mjs ansvarlig publisher kirke,skole
+node scripts/cms-account.mjs rapportleser reader kirke --reports
+```
+
+Kommandoen lager en tilfeldig passfrase, separat TOTP-nøkkel og en privat fil i `.bk-local/` for brukeren. Overlever opplysningene konfidensielt, registrer nøkkelen i autentiseringsappen og fjern klartekstfilen etter overleveringen. `--reports` kan også tildeles en publiseringsansvarlig som skal oppdatere rapporten. Ingen av kontoene er opprettet automatisk av programmet.
+
+I utvikling leses kontolisten fra `.bk-local/users.json`. I produksjon settes innholdet i dette JSON-dokumentet som en hemmelig **BK_CMS_USERS** i det aktuelle Vercel-miljøet. Listen har scrypt-hasher med individuelt salt, TOTP-nøkler og tilgang per domene. Oppbevar den som en hemmelighet. Kontoendring eller fjerning slår inn når den nye miljøkonfigurasjonen er utrullet. Verifiser den aktive produksjonsutgivelsen og begrens tilgangen til tidligere utgivelser. Ved akutt tilbakekalling kan driftsansvarlig også fjerne aktive sesjoner for personens ID i riktig database. Ved glemt innlogging opprettes nye personlige legitimasjonsopplysninger i den beskyttede kontolisten og gammel tilgang tilbakekalles. Det finnes ingen delt administratorkonto.
+
+## Lagring og miljø
+
+- **BK_SITE** velger `kirke` eller `skole`. For hvert miljø settes Upstash REST URL og token. `BK_KIRKE_UPSTASH_REDIS_REST_URL/TOKEN` eller `BK_SKOLE_UPSTASH_REDIS_REST_URL/TOKEN` har prioritet. `UPSTASH_REDIS_REST_URL/TOKEN` og `KV_REST_API_URL/TOKEN` støttes også. «URL/TOKEN» betyr to separate variabler. Tokenet må støtte serverkallene GET, SET, hashes, lister, TTL og EVAL. Ingen hemmelighet har NEXT_PUBLIC-prefiks.
+- Bruk separate databaser for Preview og Production. Nøkler inneholder i tillegg miljø og nettsted. Deaktiver eviction. I utvikling uten Upstash brukes en lokal fil med atomisk navnebytte og lås per nettsted. Ved uventet avsluttet lokal prosess kan en `.lock`-mappe bli liggende. Stopp lokale skrivere og fjern den tomme låsmappen før du prøver igjen.
+- En Vercel Preview uten noen Redis-tilkobling viser automatisk bare klarert grunninnhold og avviser skriving. For eksplisitt skrivebeskyttet Vercel Preview settes `BK_READONLY_PREVIEW=1`. Denne viser klarert grunninnhold uten databasen og avviser endring. For å prøve hele redaksjonen i Preview brukes separat testdatabase, separate syntetiske kontoer og skrivebeskyttet modus av. Aktivér Vercel Deployment Protection.
+- `CRON_SECRET` beskytter tidsstyringen. Kall `GET /api/editor/scheduled` med Bearer-header fra planlagt jobb. Jobben publiserer høyst 30 forfalte og fremdeles godkjente revisjoner per kjøring. Frekvens og Vercel-plan styrer forsinkelsen etter angitt tidspunkt. Ugyldig kilde eller tilbakekalt godkjenner gir 503 med antall saker som krever redaksjonell oppfølging.
+- Eksport/restore av Upstash skal omfatte hele nettstedets nøkkelsett. Ta også med klarert versjon av grunninnholdet og eget medielager. Gjenopprett i tom, isolert testdatabase, fjern sesjoner, engangskodehistorikk og planlagte jobber som ikke lenger er gyldige, sett aktuelle tilbakekallinger i kraft og sammenlign sist publiserte revisjoner mot journalen før åpning. Før rå gjenopprettingskopier utenfor Git.
+
+## Bruk Codex, ChatGPT og Claude
+
+Verktøyadressen er `https://<nettsted>/api/assistant`. Serveren tilbyr MCP over HTTP med JSON-svar. Meldinger sendes med metode POST. Vanlige skribent- og publiseringskontoer har ingen automatisk AI-tilgang. En personlig godkjenning avgrenses til nettstedene på kontoen, en navngitt klient og spesifikke **publiserte innholds-ID-er**. Private rapporter, skjema, upubliserte kildetekster, brukerlister og journal kan ikke hentes via verktøyet.
+
+**Personlig Bearer-token.** For klienter som støtter dette, opprett et eget token ved å kjøre eksempelvis `node scripts/cms-assistant.mjs skribent codex offentlig-innholds-id`. Installer tokenet gjennom klientens hemmelighetslager. Listen kan stå tom hvis brukeren bare skal foreslå nytt innhold. Samme prosess kan brukes med klientnavn `claude` eller `chatgpt` når tilkoblingsmåten støtter Bearer. Last opp den oppdaterte **BK_CMS_USERS**-listen og rull ut. Kopier aldri tokenet til chat eller et delt repo.
+
+**Innebygd OAuth for ChatGPT, Claude og Codex.** Den samme personlige CMS-innloggingen og engangskoden kan brukes til klientens MCP-tilkobling. Først opprettes personen med kontokommandoen ovenfor. I klientens oppsett velges OAuth med manuelt registrert klient. Kopier den eksakte HTTPS-returadressen klienten viser og kjør:
+
+```sh
+node scripts/cms-oauth-client.mjs skribent chatgpt 'https://<eksakt-returadresse-fra-klienten>' offentlig-innholds-id
+```
+
+Erstatt klientnavn og returadresse for Claude eller Codex. Sett **BK_ASSISTANT_RESOURCE** til nettstedets fullstendige HTTPS-adresse med stien `/api/assistant`. Sett **BK_ASSISTANT_CLIENTS** fra den private filen `.bk-local/oauth-clients.json` og oppdater **BK_CMS_USERS** fra `.bk-local/users.json` i riktig Vercel-miljø. Rull ut konfigurasjonen og sett klient-ID (f.eks. `bk-chatgpt`) og klienthemmelighet fra den lokale, private filen i klientens konfigurasjon. La **BK_ASSISTANT_ISSUER** være tom ved bruk av innebygd autorisering. Åpne tilkoblingen, logg inn i CMS og godkjenn klientens tilgang for riktig konto og nettsted. Serveren krever PKCE/S256 og eksakt forhåndsregistrert returadresse. Engangskoden varer tre minutter, tilgangstoken én time og roterende fornyelse maksimalt tolv timer per samtykke. Verktøyrettigheter kontrolleres på nytt ved hvert kall. Returadresser og personlige tildelinger kan oppdateres med samme kommando. Fjern en tildeling for å tilbakekalle tilgang. OAuth-koder og tokens er unntatt ordinær backup.
+
+**Eksisterende identitetsleverandør.** Alternativt kan organisasjonen bruke sin godkjente OAuth-leverandør. Registrer den aktuelle klientens faktiske returadresse og bruk Authorization Code med PKCE. Sett **BK_ASSISTANT_ISSUER** til den eksakte utstederen, **BK_ASSISTANT_JWKS_URL** til leverandørens HTTPS-nøkkelsett og **BK_ASSISTANT_RESOURCE** til MCP-endepunktets offentlige HTTPS-adresse. Tilbyderens tilgangstoken må være signert med RS256 og ha riktig utsteder, audience, utløp, scope `bk:propose`, stabil brukeridentitet i `sub` og klientidentitet i `client_id` eller `azp`. På brukeroppføringen angis `oauthSub` og en oppføring i `assistants` med `client`, `oauthClientId` og `shareIds`. Sett egne klientregistreringer, ressursadresser og tilganger per nettsted/miljø. Discovery finnes på `/.well-known/oauth-protected-resource/api/assistant`. Klientens plan og administrator kan kreve særskilt aktivering av egne MCP-integrasjoner. [MCP-autorisasjon](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization) · [HTTP-transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
+
+**Redaksjonell prøve.** Koble til med personlig tilgang og be om å korte ned ingressen på en frigitt nyhet. `search_content` finner den, `get_content` leverer publiserte felt og basisrevisjon, og `propose_change` sender foreslått dokument til godkjenningskøen. Bruk en stabil `requestId` ved gjentakelse. Svaret inneholder revisjonsnummer og adresse som åpnes etter personlig CMS-innlogging. `get_status` lar klienten følge sitt eget forslag. En annen person må godkjenne i CMS. En ren tekstklient kan levere et ufølsomt utkast som redaktøren limer i editoren, med klientens navn i kommentaren. Før godkjent klient brukes med reelle data, gjennomfør hele prøven med syntetiske data og kontroller datavilkår og logginnstillinger.
+
+## Kontroller i prosjektet
+
+`npm test` kontrollerer konflikt ved samtidige endringer, rollegrenser, revisjon, godkjenning, avpublisering, AI, tidsplan, TOTP og nettadresser med isolert testlager. Personlig innlogging og tilkobling i den enkelte AI-konto prøves i det valgte miljøet med egne personlige tillatelser. En som bare skal lese møterapporter logger inn via `/login/moterapport`.

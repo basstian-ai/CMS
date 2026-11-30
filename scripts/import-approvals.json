@@ -1,0 +1,338 @@
+{
+  "kirke": {
+    "1035": {
+      "body": "Ønsker du å støtte arbeidet i Bykirken? Du kan gi en enkeltgave via Vipps, opprette fast givertjeneste eller administrere en eksisterende avtale via Min side.\n\nHar du spørsmål om gaver eller skattefradrag, ta kontakt med regnskap@bykirken.no.",
+      "links": [
+        {
+          "label": "Gi med Vipps",
+          "url": "https://qr.vipps.no/donations/12127"
+        },
+        {
+          "label": "Opprett fast givertjeneste",
+          "url": "https://cornerstonemembership.cornersafe.net/47745/by-kirken/"
+        },
+        {
+          "label": "Min side",
+          "url": "https://bykirken-tonsberg.cornerstonemembership.no/_my"
+        }
+      ],
+      "path": "/gi-en-gave",
+      "sha256": "4e50bce8a18fabdec8eaa3be5a62b8e748fa6ef61b3216079a207a1753688309",
+      "title": "Gi en gave"
+    },
+    "1309": {
+      "links": [
+        {
+          "label": "Besøk kulturskolen",
+          "url": "https://www.bykirkenkulturskole.no/"
+        }
+      ],
+      "path": "/kulturskole",
+      "sha256": "76369893f80f1f8e06d99e9894ce7f1687921c11ff801111ea201dd5640ae154",
+      "title": "Bykirken Kulturskole"
+    },
+    "1410": {
+      "path": "/lifegrupper",
+      "sha256": "9fc7e4e77187fcdc24cbe72032302cbdf40b6bb13c2f4b238835a955a71572dc"
+    },
+    "1973": {
+      "body": "Bykirken støtter misjonsarbeidet Glocal, drevet av Salt Bergenskirken. Vi ønsker å ta ansvar for å nå flere mennesker med evangeliet og bidra til samfunnsutvikling gjennom utdanning og praktisk hjelp.",
+      "path": "/misjon-i-bykirken",
+      "sha256": "d2a5d58c2246facc3c717ccd4a77b091623b3e083f977cad2344219152f206c3"
+    },
+    "2261": {
+      "links": [
+        {
+          "label": "Ta kontakt",
+          "url": "mailto:post@bykirken.no"
+        },
+        {
+          "label": "Bli medlem",
+          "url": "https://bit.ly/3YjwsQX"
+        }
+      ],
+      "path": "/bidra",
+      "sha256": "ffbc06545e0980550656c10f33c390f70c107a2ca2f2fbaaaccb73e0f0b738ef"
+    },
+    "3071": {
+      "body": "Gudstjeneste søndag kl. 11 med tale, lovsang og egne aktiviteter for barna. Etter gudstjenesten samles vi i kafeen. Velkommen!",
+      "path": "/velkommen-til-bykirken",
+      "sha256": "ae5c527700b43a8e944215051b33cb299d7f28cb01b13707bacdcbbe8037d6e4"
+    },
+    "3252": {
+      "path": "/gudtjeneste-hver-sondag",
+      "sha256": "e7922fb084d3e2f891bfccd9271e144c8381eed053be871ba495edf3bab8ef45"
+    },
+    "3260": {
+      "path": "/gudstjeneste-hver-sondag",
+      "sha256": "5f29f8de1af90b094aef8b2a002afa5a7e5731a19a3b1f407e11e07ec12206e4"
+    },
+    "3269": {
+      "path": "/velkommen-pa-sondag",
+      "sha256": "c32d3008076375e7950285d6ffd3100587833bcb620cd917c22700a17c150f8a"
+    },
+    "3272": {
+      "path": "/gaten-om-korset-en-paskekonsert",
+      "sha256": "4254e031c9b392c5e54a437a1e94f81176077843af2b5d151154546588005c03"
+    },
+    "3290": {
+      "path": "/dna-kveld",
+      "sha256": "1cc3fdee8b2a825d7fa6af8b8dab700df25ef2e006d29eaed48a9af70dd5db2b"
+    },
+    "3298": {
+      "path": "/sammengudstjeneste-sondag-17-mars",
+      "sha256": "e1e357dfb52e7477cbb1edba1a002bdc90ae519fd46fc3bae44821a7acf4f6e8"
+    },
+    "3312": {
+      "path": "/misjonskveld-glocal",
+      "sha256": "655c1361249574f8d1c15a1d7177df682d3c3c4e1cef2ad3e8dcf832f1e80114"
+    },
+    "3318": {
+      "image": "/artikler/3318.webp",
+      "path": "/tentrogudstjeneste",
+      "sha256": "60658c7a63dffbb33d07c43b8cd2cff30b8a8dbb48748c2a45e47093171de889"
+    },
+    "3329": {
+      "image": "/artikler/3329.webp",
+      "path": "/pinsen-2024",
+      "sha256": "d4cd3d9c938b845cddb17bea027a528ab20384f673836072373d049dea48f49d"
+    },
+    "3378": {
+      "path": "/velkommen-tilbake-igjen",
+      "sha256": "8eabc99c6a083921ed8af015fa8fb5573aad465034e456b54f31387bf9dd2db9"
+    },
+    "3431": {
+      "path": "/kom-til-kirka",
+      "sha256": "2f01ab577ac8671e43f34558b4ddcc673d93dd62fceaa2609e52de3dbd2f7ea4"
+    },
+    "3435": {
+      "image": "/artikler/3435.webp",
+      "path": "/dna-kveld-2",
+      "sha256": "720d4e656f7a959d95a554e6445e7256a44abd29905f40382aded571516b3068"
+    },
+    "3709": {
+      "body": "Bykirken delte informasjon om julefeiringen i 2024.",
+      "path": "/julefred-2",
+      "sha256": "589a8172e36e7a14ffbb5bd75bb7c0c3ef048f7e0e9d5a333f1e16e2c0528801"
+    },
+    "3715": {
+      "body": "Bykirken inviterte til gudstjeneste på julaften i 2024.",
+      "image": "/artikler/3715.webp",
+      "path": "/julaften",
+      "sha256": "607b47b1cb1163950e6c7b4dc84d47bd1f5cf4c6fd0b3e89d9d497e045584775"
+    },
+    "3738": {
+      "path": "/forste-gudstjeneste-i-2025",
+      "sha256": "a04b1010407de7cf95e2e3d5e19ce3c7c72c1266b9978b17c7156b9926273b4e"
+    },
+    "3741": {
+      "path": "/bonneuka-2025",
+      "sha256": "182da75fdd6e4941001b6169bf9a370fa8515756c6bfb4adff20de77c240af91"
+    },
+    "3805": {
+      "image": "/artikler/3805.webp",
+      "path": "/tentro-2025-2026",
+      "sha256": "b991ff859a691a2cc60516c3f2f57bb3cbf87e8242e872351d7b390b89f0c556"
+    },
+    "3860": {
+      "image": "/artikler/3860.webp",
+      "path": "/hverdagsliv",
+      "sha256": "73c968779156d13b272e075b659785101272d5d0c249145569cee022ccf90d09"
+    },
+    "3866": {
+      "path": "/juniorleir",
+      "sha256": "8e8e216a544c56f070ae60f9cf4c8d609f4a6e6f0c8dda910a3183a8b4c6b49b"
+    },
+    "3883": {
+      "image": "/artikler/3883.webp",
+      "path": "/bibelkvelder-i-bykirken-%e2%9c%a8",
+      "sha256": "2ebc3d8adcf46ae664f682af69e2438a929d6c4e17b1a90a3c3efbb00d40336f"
+    },
+    "3929": {
+      "image": "/artikler/3929.webp",
+      "path": "/godt-nytt-ar",
+      "sha256": "babba65e8d3d36676e9698ff43f9dcd95e8e8a53794ca2014b0fa167e1cdb98a"
+    },
+    "3945": {
+      "path": "/dna-kveld-3",
+      "sha256": "b371c768829d53f98901f5eda42e26ba878317f88354c6a638c3d0384b4565cc"
+    },
+    "3956": {
+      "body": "Foreldre kan følge Bykirkens arbeid for barn og unge gjennom gruppene våre i Spond. Ta kontakt med kirken for å få riktig gruppelenke til aktiviteter, leirer og kontingent.",
+      "image": "/artikler/3956.webp",
+      "path": "/barn-og-unge-i-bykirken-hva-skjer",
+      "sha256": "f20c9e9e6d1edf81c82bc0749a8ecebe513ed6179c7b745e3ae95b8427c3f3b9"
+    },
+    "3971": {
+      "body": "Bykirken inviterte til bibelkvelder våren 2026. Se kalenderen for kommende samlinger.",
+      "image": "/artikler/3971.webp",
+      "path": "/bibelkvelder",
+      "sha256": "3d074585dc3ee9e3cb73917b6c19377d9810d9f0bfc446ecd45d8d84e5885cf3"
+    },
+    "4151": {
+      "image": "/artikler/4151.webp",
+      "path": "/julefredmiddag",
+      "sha256": "fab3b1ef52be6677fba1d5ac66558d6a1d9b5fda1000a436119bf8a2a8d51080"
+    },
+    "698": {
+      "body": "Lytt til talene fra Bykirken her på nettstedet, eller følg podkasten i Spotify og Apple Podcasts.",
+      "links": [
+        {
+          "label": "Spotify",
+          "url": "https://open.spotify.com/show/5WGV4jDUAeN4OI1VU9mjKL"
+        },
+        {
+          "label": "Apple Podcasts",
+          "url": "https://podcasts.apple.com/no/podcast/bykirken/id609077338"
+        }
+      ],
+      "path": "/taler",
+      "sha256": "86e9bc57f5e634d4e31746391a5915433f6e3027ca2977e45194d880d29e8034",
+      "title": "Taler fra Bykirken"
+    },
+    "700": {
+      "path": "/om-oss",
+      "sha256": "9fa09a17f9ada46e4a1dd28a36bc2dc48076ccf31af816daacc2ce3beb2cc5ba"
+    },
+    "842": {
+      "image": "/artikler/842.webp",
+      "path": "/input",
+      "sha256": "56789cf1630dc88ce32a5fef89e8fe321b456e60befdd301f379bdd5327d8f11"
+    },
+    "845": {
+      "links": [
+        {
+          "label": "PaCE på Instagram",
+          "url": "https://www.instagram.com/pacetonsberg/"
+        },
+        {
+          "label": "Se kalenderen",
+          "url": "/kalender"
+        }
+      ],
+      "path": "/ungdom",
+      "sha256": "20a23dcf1cbcd59f96937a3814ea61a62b917ac8e218e12f67a349ab89eaaa74",
+      "title": "Ungdom"
+    },
+    "86": {
+      "body": "Vi ser en kirke hvor alle er velkommen uansett. I Bykirken møtes flere generasjoner til gudstjeneste med lovsang, bønn og undervisning fra Bibelen. Barna har egne aktiviteter. Etter gudstjenesten er det åpen kafé.\n\nSmåfellesskapene samles i ukedagene. I kalenderen finner du tid og sted for gudstjenester, Hverdagsliv, bønnemøter og andre samlinger.\n\nDu finner oss i Træleborgveien 11, 3112 Tønsberg. E-post: post@bykirken.no. Telefon: 33 37 80 66.",
+      "links": [
+        {
+          "label": "Se kalenderen",
+          "url": "/kalender"
+        },
+        {
+          "label": "E-post til Bykirken",
+          "url": "mailto:post@bykirken.no"
+        }
+      ],
+      "path": "/contact",
+      "sha256": "5f37e6b6e4eb656da4c8cf04af31101904ee5500c0c789f95cd920a3d0c4d648",
+      "title": "Om oss og kontakt"
+    },
+    "880": {
+      "path": "/kalender",
+      "sha256": "2cd9cec7d1e6bfb3ac41865b5e6ce3ce729e2808ab9c6d7bb5d8c063977c85a7",
+      "title": "Kalender"
+    }
+  },
+  "skole": {
+    "163": {
+      "body": "Besøksadresse: Træleborgveien 11, 3112 Tønsberg.\n\nKontortid: 09.00–15.00. Du kan bruke kontaktskjemaet eller sende en e-post til kenneth@bykirken.no.",
+      "links": [
+        {
+          "label": "Send e-post",
+          "url": "mailto:kenneth@bykirken.no"
+        }
+      ],
+      "path": "/kontakt-oss",
+      "sha256": "7b5bf6e64411054f190ecbc4901982db8413ae5cdda33fa626294af829cee2e1"
+    },
+    "25": {
+      "path": "/priser",
+      "sha256": "f3b5bd597d2c22cadf9d82174ac434e34445177213fcef951c3e9d2c9cd14c7f"
+    },
+    "27": {
+      "path": "/vare-laerere",
+      "sha256": "e65b0714c19f965d113dddc9f2ae54d6c2200e68151002db49ec300c2ca5d72d"
+    },
+    "45": {
+      "links": [
+        {
+          "label": "Individuell undervisning",
+          "url": "/kurstilbud/instrument-individuell"
+        },
+        {
+          "label": "Gruppeundervisning",
+          "url": "/kurstilbud/instrument-gruppe"
+        },
+        {
+          "label": "Samspill",
+          "url": "/kurstilbud/samspill"
+        },
+        {
+          "label": "Musikkproduksjon",
+          "url": "/kurstilbud/musikkproduksjon-innforinskurs"
+        }
+      ],
+      "path": "/kurstilbud",
+      "sha256": "8f4dd910f731207d48073167d4780fb01e8025a890f752520fd4c886767d0f38"
+    },
+    "47": {
+      "path": "/kurstilbud/instrument-individuell",
+      "sha256": "df7eca77aa333a33a8213e9638a4b5417a7fd09d5312ab017bbbed6ac78b6bf3"
+    },
+    "50": {
+      "path": "/kurstilbud/instrument-gruppe",
+      "sha256": "63565c085635d9fb8c88db1fe4e82546ce684d725aac23d65a42cb8df72195f2"
+    },
+    "52": {
+      "path": "/kurstilbud/samspill",
+      "sha256": "bcf30a5370e3f3df538f018a98c2be7cf265e6800a8b8500fa44453ba00c5695"
+    },
+    "54": {
+      "path": "/kurstilbud/musikkproduksjon-innforinskurs",
+      "sha256": "3d13386786f3154950d9c61d09b068520185ed48edd681c6c8a18d7a8edaabd3"
+    },
+    "712": {
+      "body": "Bykirken Kulturskole søkte lærere i januar 2024. Ta kontakt med skolen for informasjon om aktuelle muligheter.",
+      "path": "/2024/01/30/bykirken-kulturskole-soker-laerere",
+      "sha256": "c05e1d00002650ae0bb41a8738f0408b416bd281de5c757ee11ee9a2c9b980ae"
+    },
+    "718": {
+      "body": "Skolen åpnet for søknader for høsten 2024 med undervisning i bass, gitar, sang, fiolin, piano og trommer for alle aldre.",
+      "image": "/brand/kulturskolen.webp",
+      "path": "/2024/05/28/vi-apner-na-for-nye-sokere-for-hosten-2024-sok-i-dag",
+      "sha256": "c2297f6ea1b0739df5321dcf3545297e5c59c38ce4f677075a52ddb130cd97bb"
+    },
+    "727": {
+      "path": "/2024/08/06/ny-vokal-laerer-pa-bykirken-kulturskole-vi-apner-na-for-enda-flere-kulturskoleplasser-med-sangundervisning-vi-onsker-ragnhild-sophie-borjesson-brinkmann-hjertelig-velkommen",
+      "sha256": "a19ec7bddfb2a680888e380f479f6b487cceb3a4e5b484b4656914dcc6e0ac39"
+    },
+    "743": {
+      "body": "Bykirken Kulturskole åpnet for søknader for høstsemesteret 2025.",
+      "path": "/2025/06/02/na-apner-vi-for-nye-sokere-pa-bykirken-kulturskole-for-hosten-2025",
+      "sha256": "3a5fc41537cd96740d60ed5b1b0bba05fc183a0a81a3a21deab48d1702ce9766"
+    },
+    "759": {
+      "body": "Bykirken Kulturskole kunngjorde opptaket for vårsemesteret 2026.",
+      "path": "/2025/12/14/na-apner-vi-for-nye-sokere-pa-bykirken-kulturskole-for-varen-2026",
+      "sha256": "e2e5a9b6a73157045e737274f40ca2c37de14605150c5063a6464726e0585816"
+    },
+    "76": {
+      "links": [
+        {
+          "label": "Skolerute høsten 2026",
+          "url": "https://canva.link/nlbtkxevxpiflpo"
+        }
+      ],
+      "path": "/vilkar",
+      "sha256": "d39a41cefb82dcd43be4a244fffced3ae083378b0c59bdf4dd4ae28484fb0855"
+    },
+    "762": {
+      "body": "Bykirken Kulturskole åpnet for søknader til undervisning i høstsemesteret 2026.",
+      "path": "/2026/05/15/na-apner-vi-for-nye-sokere-pa-bykirken-kulturskole-for-hosten-2026",
+      "sha256": "681fd129e357aed2f7f738a41c051784530a09a8c21524626d303ccca2511648"
+    }
+  }
+}

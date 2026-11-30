@@ -1,0 +1,12 @@
+.git
+.private
+.bk-local
+.env*
+node_modules
+.next
+docs
+test-results
+
+.next-skole/
+__pycache__/
+*.pyc

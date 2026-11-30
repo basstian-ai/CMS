@@ -1,0 +1,221 @@
+import { Arrow } from "./frame";
+import { redisConfig } from "@/lib/redis";
+import { ContactForm } from "./contact-form";
+import { AudioPlayer } from "./audio-player";
+import {
+  CONTACT,
+  dated,
+  eventWhen,
+  localUrl,
+  mediaUrl,
+  normalized,
+  publicImage,
+  safeUrl,
+  type Locale,
+  type PublicData,
+  type PublicItem,
+} from "./content";
+
+export function Privacy({
+  data,
+  locale,
+}: {
+  data: PublicData;
+  locale: Locale;
+}) {
+  const en = locale === "en",
+    school = data.site === "skole";
+  return (
+    <div className="bk-shell bk-inner-page">
+      <div className="bk-crumb">
+        <a href={localUrl("/", locale)}>{en ? "Home" : "Forsiden"}</a> /{" "}
+        {en ? "Privacy" : "Personvern"}
+      </div>
+      <h1>{en ? "Privacy" : "Personvern"}</h1>
+      <div className="bk-prose">
+        <h2>{en ? "When you visit" : "Når du besøker nettstedet"}</h2>
+        <p>
+          {en
+            ? "You can read pages and search without signing in. We use no Google Analytics or Google Tag Manager. The services that host the website process technical request information to deliver pages and keep the service running."
+            : "Du kan lese sidene og søke uten å logge inn. Vi bruker ingen Google Analytics eller Google Tag Manager. Leverandørene som drifter nettstedet, behandler tekniske opplysninger om forespørselen for å levere sidene og holde tjenesten i drift."}
+        </p>
+        <h2>{en ? "Links and media" : "Lenker og medier"}</h2>
+        <p>
+          {en
+            ? "External links open the provider’s website. When you play audio, your browser connects to the server that delivers the recording."
+            : "Eksterne lenker åpner leverandørens nettsted. Når du spiller av lyd, kobler nettleseren seg til serveren som leverer opptaket."}
+        </p>
+        {
+          <>
+            <h2>{en ? "Contact and enrolment" : "Kontakt og påmelding"}</h2>
+            <p>
+              {en
+                ? "Only include information needed to answer your enquiry. Email drafts stay in your browser until you open your email app."
+                : "Ta bare med opplysningene vi trenger for å svare. E-postutkastet blir i nettleseren til du velger å åpne e-postprogrammet."}
+            </p>
+            {school && (
+              <p>
+                {en
+                  ? "Registration is handled by Checkin when you follow an enrolment link."
+                  : "Når du følger en påmeldingslenke, håndteres registreringen av Checkin."}
+              </p>
+            )}
+          </>
+        }
+        <h2>{en ? "Questions and requests" : "Spørsmål og innsyn"}</h2>
+        <p>
+          {en
+            ? "Contact us if you have questions about our use of your information or wish to request access, correction or deletion."
+            : "Du kan kontakte oss hvis du har spørsmål om personopplysninger eller ønsker innsyn, retting eller sletting."}{" "}
+          <a href={localUrl(CONTACT[data.site], locale)}>
+            {en ? "Contact details" : "Kontaktopplysninger"}
+          </a>
+          .
+        </p>
+      </div>
+    </div>
+  );
+}
+export function Article({
+  data,
+  item,
+  locale,
+  contentLocale = "nb",
+}: {
+  data: PublicData;
+  item: PublicItem;
+  locale: Locale;
+  contentLocale?: Locale;
+}) {
+  const en = locale === "en",
+    school = data.site === "skole";
+  const parent =
+    item.kind === "sermon"
+      ? ["/taler/", en ? "Sermons" : "Taler"]
+      : item.kind === "post"
+        ? ["/nyheter/", en ? "News" : "Nyheter"]
+        : item.kind === "event"
+          ? ["/kalender/", en ? "Calendar" : "Kalender"]
+          : null;
+  const body = item.body
+    .trim()
+    .split(/\n\s*\n|\n/)
+    .map((text) => text.trim())
+    .filter(Boolean);
+  const contact = normalized(item.path) === normalized(CONTACT[data.site]);
+  const directMail =
+    item.links?.find((l) => l.url.startsWith("mailto:"))?.url ||
+    (school ? "mailto:kenneth@bykirken.no" : "mailto:post@bykirken.no");
+  const deliveryEnabled = !!(
+    contact &&
+    process.env.BK_CONTACT_TO &&
+    process.env.BK_CONTACT_FROM &&
+    process.env.RESEND_API_KEY &&
+    process.env.BK_CONTACT_SALT &&
+    process.env.BK_READONLY_PREVIEW !== "1" &&
+    redisConfig()
+  );
+  const links = (item.links || []).flatMap((l) => (safeUrl(l.url) ? [l] : []));
+  const children = data.items.filter(
+    (x) =>
+      !links.some((l) => normalized(l.url) === normalized(x.path)) &&
+      x.kind === "page" &&
+      normalized(x.path).slice(0, normalized(x.path).lastIndexOf("/")) ===
+        normalized(item.path),
+  );
+  const audio = mediaUrl(item.audio);
+  return (
+    <article className="bk-shell bk-inner-page">
+      <nav className="bk-crumb" aria-label={en ? "Breadcrumb" : "Brødsmuler"}>
+        <a href={localUrl("/", locale)}>{en ? "Home" : "Forsiden"}</a>{" "}
+        {parent && (
+          <>
+            {" "}
+            / <a href={localUrl(parent[0], locale)}>{parent[1]}</a>
+          </>
+        )}{" "}
+        / <span lang={contentLocale}>{item.title}</span>
+      </nav>
+      <div className="bk-story">
+        <h1 lang={contentLocale}>{item.title}</h1>
+        {en && contentLocale === "nb" && (
+          <p className="bk-count">This content is available in Norwegian.</p>
+        )}
+        {(item.kind !== "page" || item.speaker) && (
+          <div className="bk-entry-meta">
+            {item.date && (
+              <time dateTime={item.date}>
+                {item.kind === "event"
+                  ? eventWhen(item, locale)
+                  : dated(item.date, locale)}
+              </time>
+            )}
+            {item.speaker && <span>{item.speaker}</span>}
+          </div>
+        )}
+        {item.summary &&
+          item.summary.toLocaleLowerCase() !==
+            item.title.toLocaleLowerCase() && (
+            <p className="bk-lead" lang={contentLocale}>
+              {item.summary}
+            </p>
+          )}
+        {audio && (
+          <div className="bk-full-player">
+            <AudioPlayer title={item.title} url={audio} english={en} />
+            <a href={audio}>
+              {en ? "Open audio file" : "Åpne lydfil"} <Arrow />
+            </a>
+          </div>
+        )}
+        {publicImage(item) && (
+          <img className="bk-article-image" src={publicImage(item)} alt="" />
+        )}
+        <div className="bk-prose" lang={contentLocale}>
+          {body
+            .filter(
+              (p) =>
+                p !== item.summary &&
+                p.toLocaleLowerCase() !== item.title.toLocaleLowerCase(),
+            )
+            .map((p, n) =>
+              normalized(item.path) === "/vare-laerere" && p.includes(" | ") ? (
+                <h2 key={n}>{p}</h2>
+              ) : (
+                <p key={n}>{p}</p>
+              ),
+            )}
+        </div>
+        {!!links.length && (
+          <nav
+            className="bk-related"
+            aria-label={en ? "Article links" : "Lenker i artikkelen"}
+          >
+            {links.map((l, n) => (
+              <a key={n} href={localUrl(l.url, locale)}>
+                {l.label || l.url} <Arrow diagonal={!l.url.startsWith("/")} />
+              </a>
+            ))}
+          </nav>
+        )}
+        {!!children.length && (
+          <div className="bk-course-links">
+            {children.map((i) => (
+              <a key={i.id} href={localUrl(i.path, locale)}>
+                {i.title}
+                <Arrow />
+              </a>
+            ))}
+          </div>
+        )}
+        {contact && (
+          <ContactForm
+            english={en}
+            fallback={directMail}
+            deliveryEnabled={deliveryEnabled}
+          />
+        )}
+      </div>
+    </article>
+  );
+}
