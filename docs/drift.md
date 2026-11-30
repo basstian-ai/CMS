@@ -2,6 +2,20 @@
 
 Stian forvalter Vercel-prosjektet `cms` og databasen. En Vercel Preview kan brukes uten domenebytte. Beskytt miljøet med Vercel Authentication. Hvert nettsted får en fast `BK_SITE` og egne produksjonsressurser. Skolens produksjonsutgivelse besluttes separat. Lokale prøvepassord gjelder bare lokalt.
 
+## Klargjøringen 30. november 2026
+
+Begge forhåndsvisningene i Vercel-prosjektet `cms` har Vercel-innlogging og bruker den separate Upstash-databasen `bykirken-cms-preview` i Frankfurt. Kirke og skole bruker hvert sitt nøkkelrom. Automatisk oppgradering og utkastelse av data er slått av på testdatabasen. Prøveidentitetene er knyttet til utviklingsgrenen og skal utløpe ved avsluttet akseptansetest. Fjern prøvevariablene og redaktørtilgangen når miljøet avvikles.
+
+| Kontrollert i testmiljø | Resultat |
+|---|---|
+| Basisinnhold installert og kontrollert ved ny kjøring | 583 oppføringer for kirken og 15 for skolen |
+| Publisering gjennom begge nettsteder | Personlige engangskoder, to ulike redaksjonsroller, forhåndsvisning, publisering og tilbaketrekking er prøvd. Den andre siden fikk aldri artikkelen. |
+| Kalender | Publisisten hentet den offentlige Google-kalenderen fra CMS-et i Vercel. |
+| Sikkerhetskopi | Begge nettstedene i den faktiske Upstash-testdatabasen ble eksportert, kryptert og lest tilbake med integritetskontroll. Gjenoppbygging av en tom database er i tillegg prøvd isolert med testdata. |
+| Podkast | Offentlig kildegrunnlag gir 546 talesider. Alle 75 GUID-er i abonnentfeeden er kontrollert i Vercel. 545 lokale lydfiler på til sammen 14,59 GB er dekodet og sjekksummene verifisert på Mac-en. Ett arkivopptak mangler. Den historiske lydverten svarte HTTP 401. |
+
+For å prøve redigering, åpne `/admin` på ønsket Vercel-forhåndsvisning. Logg først inn hos Vercel med tilgang til prosjektet. Prøveskribenten og prøveredaktøren har separate innloggingsark på prosjektets Mac under `.private/preview-accounts/`. Bruk hvert sitt nettleserprofilvindu. Skjermet kildeinventar og de 34 unike opptakene som trenger avklaring, ligger lokalt under `.private/migration/`.
+
 ## Oppsett per nettsted og miljø
 
 | Område | Konfigurasjon og prøve |

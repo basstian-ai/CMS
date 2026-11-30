@@ -108,6 +108,23 @@ def reconcile(history, inventory, episodes, aliases):
         aliases[route]={'filename':Path(f['file']).name,'length':f['bytes'],'type':'audio/mpeg','sha256':f['sha256']}
         f.update({'episode':id_,'decision':'archived-feed'})
         match.update({'decision':'linked','episode':id_})
+    # Some historic enclosures contain a typo that was corrected without changing the GUID.
+    # Resolve only where identity, title and declared byte count point to one verified file.
+    conclusive=defaultdict(set)
+    for ep in history['records']:
+        path=unquote(urlsplit(ep['enclosure']).path)
+        f=files.get('www'+path)
+        if f and f.get('episode') and f['bytes']==ep['length'] and path in aliases and ep['guid']:
+            conclusive[(ep['guid'],ep['title'],ep['length'])].add(path)
+    original_by_guid_path={(e['guid'],unquote(urlsplit(e['enclosure']).path)):e for e in history['records']}
+    for m in outcomes:
+        if m['decision']!='missing-audio':continue
+        old=original_by_guid_path[(m['guid'],m['path'])]
+        candidates=conclusive.get((old['guid'],old['title'],old['length']),set())
+        if len(candidates)==1 and m['path'] not in aliases:
+            actual=next(iter(candidates))
+            aliases[m['path']]=aliases[actual]
+            m.update({'decision':'linked','historicalAlias':True,'episode':files['www'+actual]['episode']})
     available={m['guid'] for m in outcomes if m['decision']=='linked'}
     for identity,ep in unavailable.items():
         if identity in available:continue

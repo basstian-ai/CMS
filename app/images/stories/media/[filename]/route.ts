@@ -28,7 +28,7 @@ async function serve(
       i.kind === "sermon" &&
       i.audio &&
       decodeURI(new URL(i.audio, "https://www.bykirken.no").pathname) ===
-        pathname,
+        "/images/stories/media/" + file.filename,
   );
   if (!published) return new Response(null, { status: 404 });
   if (!process.env.VERCEL && process.env.BK_LOCAL_AUDIO_DIR) {
@@ -92,7 +92,7 @@ async function serve(
       : "");
   if (!base)
     return new Response("Lydkilde er ikke konfigurert", { status: 503 });
-  const dest = new URL(encodeURIComponent(filename), base.replace(/\/?$/, "/"));
+  const dest = new URL(encodeURIComponent(file.filename), base.replace(/\/?$/, "/"));
   if (
     dest.protocol !== "https:" ||
     dest.username ||

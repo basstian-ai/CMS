@@ -18,14 +18,15 @@ De publiserte taleobjektene fra SQL må ha publisert status, ingen sperre/passor
 
 ## Historiske RSS-versjoner
 
-Tidligere utgaver av Bykirkens offentlige feed er hentet fra [Internet Archives register over feedadressen](https://web.archive.org/web/*/http://www.bykirken.no/images/stories/media/bykirken.xml). Hver brukt arkivfil er verifisert mot CDX-digest før normalisering. Filer som bare finnes i den lokale hotellkopien er holdt tilbake. De offentlig dokumenterte talene kommer fra dagens RSS (75), gamle WordPress-objekter (182) og tidligere feedversjoner (288 ytterligere taler med lyd og én til uten lyd).
+Tidligere utgaver av Bykirkens offentlige feed er hentet fra [Internet Archives register over feedadressen](https://web.archive.org/web/*/http://www.bykirken.no/images/stories/media/bykirken.xml). Ved kjøringen 30. november 2026 ble 83 av registerets 88 versjoner verifisert mot CDX-digest før normalisering. Fem nyere versjoner kunne ikke verifiseres etter gjentatte oppslag. De 83 versjonene inneholdt 542 unike historiske kombinasjoner av GUID, enclosure og lengde. Filer som bare finnes i den lokale hotellkopien er holdt tilbake. De offentlig dokumenterte talene kommer fra dagens RSS (75), gamle WordPress-objekter (182) og tidligere feedversjoner (288 ytterligere taler med lyd og én til uten lyd).
 
 «data/podcast-history.json» inneholder kun offentlig kanalhistorikk for episoder, gamle GUID-er, innholdsadresser, deklarerte lengder og kildeversjoner. Den brukes ved ny import og gjør omkjøring mulig uten nettilgang. «data/podcast.json» bevarer dagens abonnentutvalg. Tillatte MP3-adresser og faktiske lokale lengder ligger i «data/audio-aliases.json».
 
-Tre avvik viser hvorfor en episode og en lydfil registreres hver for seg.
+Fire avvik viser hvorfor en episode og en lydfil registreres hver for seg.
 
 - Den arkiverte RSS-posten for «Å frelse seg selv og andre» fra 2013 har en annen deklarert lengde enn lokal MP3. Adresse, dato, taler, tittel og serienummer samsvarer. Importen godtar bare den kontrollerte lokale filens eksakte SHA-256 og fører begge lengder i arbeidsinventaret.
 - «Sola Fide» del VII og VIII hadde ulike titler, datoer og GUID-er, men samme enclosure for del VIII. Riktig del VII finnes blant de lokale filene, med entydig dato, taler, delnummer og kapittel i filnavn og ID3. Begge oppføringer finnes i nettarkivet med hver sin verifiserte fil og original identitet i kilderegisteret.
+- «Noe nytt» hadde en eldre enclosure med et uriktig siffer i filnavnet. Senere versjoner har samme GUID, tittel og byteantall og en eksisterende lokal fil. Den gamle stien er registrert som alias til riktig opptak.
 - «Vi har evangeliet» fra 29. mai 2022 mangler lokal fil. Siden har historisk tittel og dato og viser tydelig at lydopptaket er utilgjengelig. Ved funn av en ny kildekopi må opptak og rettigheter avstemmes før lyden åpnes.
 
 Ved utvidelse eller fornyelse av historikkgrunnlaget brukes «scripts/import-fetch-history.py» for å hente offentlige snapshots til privat arbeidsmappe. «scripts/import-content.py --rebuild-history --apply» oppdaterer den normaliserte historikken. Normal import bygger fra allerede verifisert katalog.
@@ -57,4 +58,4 @@ Standardkilder er de to WXR-filene, hovedsidens SQL-uttrekk og filkopien «Bykir
 
 Beslutningsfilen binder utvalget til hele manifestet og til SHA-256 for hvert valgt opptak. Hvis en fil erstattes eller kildegrunnlaget endres må ansvarlig ta stilling til en ny gjennomgang. Et gammelt valg kan ikke publisere nye filer som bare tilfeldigvis har samme navn.
 
-**Begrensninger.** Selve importen sjekker hele filens byteinnhold og RSS-lengde. `python3 -B scripts/import-check-audio.py --decoder /sti/til/ffmpeg` dekoder hele det offentlige lydutvalget lokalt og lager resultat per sjekksum i «.private/migration/decode-complete.json». Den bekrefter ikke at talen kan lyttes til fra start til slutt i en ekstern podcastklient. Sider og skjema med usikkert formål ligger i det private inventaret. Bilder, prisinformasjon, semesterlenker og kontaktmottak må vedlikeholdes av eier. Kalenderen importeres separat fra Google Calendar.
+**Begrensninger.** Selve importen sjekker hele filens byteinnhold og RSS-lengde. `python3 -B scripts/import-check-audio.py --decoder /sti/til/ffmpeg` dekoder hele det offentlige lydutvalget lokalt og lager resultat per sjekksum i «.private/migration/decode-complete.json». Alle 545 tilgjengelige opptak er fullstendig dekodet lokalt i denne leveransen. Avspilling fra den valgte produksjonskilden må kontrolleres i en ekstern podcastklient. Sider og skjema med usikkert formål ligger i det private inventaret. Bilder, prisinformasjon, semesterlenker og kontaktmottak må vedlikeholdes av eier. Kalenderen importeres separat fra Google Calendar.

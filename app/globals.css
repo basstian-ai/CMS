@@ -764,3 +764,29 @@ body {
     scroll-behavior: auto;
   }
 }
+
+.bk-admission-note {
+  border-inline-start: 3px solid var(--bk-dark);
+  margin-block: 16px 24px;
+  padding: 10px 16px;
+  background: #f4eae4;
+  font-size: 0.94rem;
+}
+
+.bk-player-error {
+  margin-block: 8px;
+}
+.bk-player-error button {
+  min-height: 42px;
+  background: transparent;
+  border: 1px solid var(--bk-line);
+  border-radius: 4px;
+  color: var(--bk-ink);
+  cursor: pointer;
+  padding: 6px 12px;
+  margin: 7px 12px 0 0;
+}
+.bk-directory article > .bk-audio:has(.bk-play),
+.bk-episode > .bk-audio:has(.bk-play) {
+  flex: 0 0 42px;
+}

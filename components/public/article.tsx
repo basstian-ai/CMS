@@ -124,6 +124,12 @@ export function Article({
         normalized(item.path),
   );
   const audio = mediaUrl(item.audio);
+  const enrolmentNews =
+    school &&
+    item.kind === "post" &&
+    /søkere|søk (?:nå|i ?dag)|påmelding|søknader|kulturskoleplasser/i.test(
+      item.title,
+    );
   return (
     <article className="bk-shell bk-inner-page">
       <nav className="bk-crumb" aria-label={en ? "Breadcrumb" : "Brødsmuler"}>
@@ -152,6 +158,17 @@ export function Article({
             )}
             {item.speaker && <span>{item.speaker}</span>}
           </div>
+        )}
+        {enrolmentNews && (
+          <aside className="bk-admission-note">
+            {en
+              ? "This dated news item describes an earlier announcement."
+              : "Denne nyheten gjelder opptaket som ble omtalt på publiseringsdatoen."}{" "}
+            <a href={localUrl("/pamelding/", locale)}>
+              {en ? "Current enrolment information" : "Se gjeldende påmelding"}{" "}
+              <Arrow />
+            </a>
+          </aside>
         )}
         {item.summary &&
           item.summary.toLocaleLowerCase() !==

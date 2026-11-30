@@ -38,9 +38,16 @@ function open(data) {
     Buffer.concat([d.update(data.subarray(32)), d.final()]).toString(),
   );
 }
-const creds = mode === "restore" ? "BK_RESTORE_" : "";
-const url = process.env[creds + "UPSTASH_REDIS_REST_URL"],
-  token = process.env[creds + "UPSTASH_REDIS_REST_TOKEN"];
+function redisCredential(field) {
+  if (mode === "restore")
+    return process.env["BK_RESTORE_UPSTASH_REDIS_REST_" + field];
+  return (
+    process.env["BK_" + site.toUpperCase() + "_UPSTASH_REDIS_REST_" + field] ||
+    process.env["UPSTASH_REDIS_REST_" + field] ||
+    process.env["KV_REST_API_" + field]
+  );
+}
+const url = redisCredential("URL"), token = redisCredential("TOKEN");
 async function cmd(...args) {
   if (!url?.startsWith("https://") || !token)
     throw Error("Mangler dedikert Redis-tilkobling");

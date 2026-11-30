@@ -15,6 +15,18 @@ export function AudioPlayer({
   const audio = useRef<HTMLAudioElement>(null);
   const [open, setOpen] = useState(!compact);
   const [failed, setFailed] = useState(false);
+  function play() {
+    const player = audio.current;
+    if (!player) return;
+    setOpen(true);
+    if (failed) player.load();
+    setFailed(false);
+    void player.play().catch((error: unknown) => {
+      // A listener can pause while the request is still in flight.
+      if (!(error instanceof DOMException && error.name === "AbortError"))
+        setFailed(true);
+    });
+  }
   return (
     <div className={"bk-audio" + (compact ? " compact" : "")}>
       {!open && (
@@ -22,10 +34,7 @@ export function AudioPlayer({
           type="button"
           className="bk-play"
           aria-label={(english ? "Play " : "Spill av ") + title}
-          onClick={() => {
-            setOpen(true);
-            void audio.current?.play().catch(() => setFailed(true));
-          }}
+          onClick={play}
         >
           <svg
             width="16"
@@ -48,10 +57,19 @@ export function AudioPlayer({
         onError={() => setFailed(true)}
       />
       {failed && (
-        <p role="status">
-          {english ? "Unable to play here." : "Kunne ikke spille av her."}{" "}
-          <a href={url}>{english ? "Open audio file" : "Åpne lydfilen"}</a>
-        </p>
+        <div className="bk-player-error">
+          <p role="status">
+            {english
+              ? "The recording could not be loaded. Please try again later if the audio server is unavailable."
+              : "Lydopptaket kunne ikke lastes. Hvis lydserveren er utilgjengelig, kan du prøve igjen senere."}
+          </p>
+          <button type="button" onClick={play}>
+            {english ? "Try again" : "Prøv igjen"}
+          </button>
+          {compact && (
+            <a href={url}>{english ? "Open audio file" : "Åpne lydfilen"}</a>
+          )}
+        </div>
       )}
     </div>
   );

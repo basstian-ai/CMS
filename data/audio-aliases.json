@@ -3269,6 +3269,12 @@
     "sha256": "ef2af060e5737397d8aa33433a70c106db8bf53bbbba0ec44c498ea252618b07",
     "type": "audio/mpeg"
   },
+  "/images/stories/media/290816-BOM.mp3": {
+    "filename": "260816-BOM.mp3",
+    "length": 27358156,
+    "sha256": "fa70f9ffa2b7e78ab2ebe761e2e6d1094a07be8908474e04d0c616d32ebb5659",
+    "type": "audio/mpeg"
+  },
   "/wp-content/uploads/2012/10/2013-08-11-Einar-Myreng-Kristne-og-klaer.mp3": {
     "filename": "2013 08 11 Einar Myreng - Kristne og klaer.mp3",
     "length": 22114471,
