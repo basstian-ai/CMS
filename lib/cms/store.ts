@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { ContentItem, Site } from "../types";
-import { mediaList } from "../media";
+import { mediaList, managedMediaReferences, hideRetiredMedia } from "../media";
 import { getBaseContent } from "../base-content";
 import {
   canonicalPath,
@@ -16,14 +16,17 @@ import {
 import { dbOp, getMap, getText, key, readonlyPreview } from "./persistence";
 
 export async function getPublishedItems(site: Site): Promise<ContentItem[]> {
-  const base = new Map((await getBaseContent(site)).map((item) => [item.id, item]));
+  const base = new Map(
+    (await getBaseContent(site)).map((item) => [item.id, item]),
+  );
   if (!readonlyPreview()) {
     for (const [id, value] of Object.entries(await getMap(site, "published"))) {
       if (value === "null") base.delete(id);
       else base.set(id, JSON.parse(value));
     }
   }
-  return Array.from(base.values());
+  const items = Array.from(base.values());
+  return readonlyPreview() ? items : hideRetiredMedia(site, items);
 }
 export async function getRevisions(
   site: Site,
@@ -52,6 +55,13 @@ const commit = `
 local receipt=redis.call('GET',KEYS[6]); if receipt then return receipt end
 local current=redis.call('HGET',KEYS[1],ARGV[1])
 if (current and cjson.decode(current).number or 0)~=tonumber(ARGV[2]) then return 'conflict' end
+local media=cjson.decode(ARGV[10])
+for _,ref in ipairs(media) do
+ local raw=redis.call('HGET',KEYS[8],ref.path)
+ if not raw then return 'retired' end
+ local f=cjson.decode(raw)
+ if f.retiredBy or f.url~=ref.url or not f.approvedBy then return 'retired' end
+end
 if ARGV[6]~='' then
  local owner=redis.call('HGET',KEYS[5],ARGV[6])
  if owner and owner~=ARGV[1] then return 'occupied' end
@@ -109,6 +119,11 @@ export async function changeContent(
   function result(encoded: string): number {
     if (encoded === "conflict")
       return fail(409, "En nyere revisjon finnes. Åpne innholdet på nytt.");
+    if (encoded === "retired")
+      return fail(
+        422,
+        "En fil har mistet publiseringsretten. Velg en godkjent fil i mediebiblioteket.",
+      );
     if (encoded === "occupied")
       return fail(409, "Nettadressen er allerede i bruk.");
     const receipt = JSON.parse(encoded);
@@ -168,7 +183,8 @@ export async function changeContent(
           f.url === next.item.audio &&
           f.type === "audio/mpeg" &&
           f.size > 0 &&
-          f.approvedBy,
+          f.approvedBy &&
+          !f.retiredBy,
       )
     )
       fail(422, "Velg en godkjent MP3 fra mediebiblioteket før publisering.");
@@ -219,6 +235,10 @@ export async function changeContent(
         date: next.scheduledAt,
       })
     : "";
+  const mediaRefs =
+    action === "publish" || action === "schedule"
+      ? managedMediaReferences(site, next.item)
+      : [];
   const keys = [
     "heads",
     "history:" + id,
@@ -227,6 +247,7 @@ export async function changeContent(
     "routes",
     rkey,
     "scheduled",
+    "files",
   ].map((k) => key(site, k));
   const outcome = await dbOp<string>(
     site,
@@ -244,12 +265,18 @@ export async function changeContent(
       published,
       receipt,
       plan,
+      JSON.stringify(mediaRefs),
     ],
     true,
     (db) => {
       if (db[rkey]) return db[rkey];
       if ((JSON.parse(db["heads/" + id] ?? "null")?.number ?? 0) !== expected)
         return "conflict";
+      for (const ref of mediaRefs) {
+        const f = JSON.parse(db["files/" + ref.path] ?? "null");
+        if (!f?.approvedBy || f.retiredBy || f.url !== ref.url)
+          return "retired";
+      }
       if (route && db["routes/" + route] && db["routes/" + route] !== id)
         return "occupied";
       db["heads/" + id] = revision;

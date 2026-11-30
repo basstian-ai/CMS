@@ -23,7 +23,22 @@ export default async function Files() {
       {media.map((m) => (
         <section key={m.path}>
           <h2>{m.label}</h2>
-          {m.url ? (
+          {m.retiredBy ? (
+            <>
+              <p>
+                {m.phase === "retired"
+                  ? "Trukket tilbake"
+                  : "Tilbaketrekking pågår"}
+                . Registrert av {m.retiredBy}{" "}
+                {m.retiredAt &&
+                  new Date(m.retiredAt).toLocaleString("nb-NO", {
+                    timeZone: "Europe/Oslo",
+                  })}
+                .
+              </p>
+              <p>{m.retiredReason}</p>
+            </>
+          ) : m.url ? (
             <>
               <p>
                 Godkjent av {m.approvedBy}. Bruk denne adressen i bilde- eller
@@ -33,7 +48,10 @@ export default async function Files() {
             </>
           ) : (
             <>
-              <p>Privat fil fra {m.author}</p>
+              <p>
+                {m.phase === "approving" ? "Godkjenning pågår" : "Privat fil"}{" "}
+                fra {m.author}
+              </p>
               <a
                 href={"/api/media/review?path=" + encodeURIComponent(m.path)}
                 target="_blank"
@@ -52,6 +70,41 @@ export default async function Files() {
                 </form>
               )}
             </>
+          )}
+          {user.role === "publisher" && m.phase !== "retired" && (
+            <details>
+              <summary>
+                {m.phase === "retiring"
+                  ? "Fullfør tilbaketrekking"
+                  : "Trekk filen tilbake"}
+              </summary>
+              <form
+                action="/api/media/retire"
+                method="post"
+                className="bk-form"
+              >
+                <input type="hidden" name="path" value={m.path} />
+                <label>
+                  Begrunnelse
+                  <input
+                    name="reason"
+                    required
+                    maxLength={500}
+                    defaultValue={m.retiredReason ?? ""}
+                  />
+                </label>
+                <label>
+                  <input type="checkbox" name="confirm" required />
+                  Jeg bekrefter at filen skal sperres og slettes fra
+                  medielagrene.
+                </label>
+                <button>
+                  {m.phase === "retiring"
+                    ? "Prøv sletting igjen"
+                    : "Trekk tilbake og slett filen"}
+                </button>
+              </form>
+            </details>
           )}
         </section>
       ))}

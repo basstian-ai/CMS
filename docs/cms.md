@@ -12,6 +12,12 @@
 
 En side på `/forside` kan brukes til velkomstteksten. På `/hovedmeny` styrer sidens lenker navigasjonen. Kulturskolens side `/pamelding` samler semesterets påmeldingsinformasjon. På beskyttede `/login/moterapport` kan en person i rapportgruppen lese siste interne rapport. Bare gruppe­medlemmer med publiseringsrett kan lagre rapporttekst her. Begrens personopplysninger til det behandleransvarlig har godkjent. Avtalt slettefrist gjelder også historikk og sikkerhetskopier.
 
+## Opplasting og tilbaketrekking
+
+Opplasteren registrerer filnavn, type og forventet størrelse før filen går til privat Blob-lager. Etter opplasting bekrefter en innlogget nettleser at det reserverte objektet finnes med riktig sti, filtype og byteantall. «Kontroller mottatt fil på nytt» gjenopptar dette ved nettverksfeil. Beskyttet Preview kan dermed gjøre ferdig opplastingen selv når Blob sin servermelding blir stanset. En annen publiseringsansvarlig kontrollerer filen før den offentlige kopien opprettes.
+
+Ved bortfall av rettighet velger en publiseringsansvarlig **Trekk filen tilbake**, angir begrunnelse og bekrefter. Filen sperres i det samme registeret som håndhever publisering. Eksisterende offentlige sider utelater bildet, spilleren og lenkene til filen. Offentlig kopi og privat original slettes ved deres reserverte stier i riktig lager. Hvem, når og hvorfor bevares med medieposten. En pågående godkjenning eller midlertidig slettingsfeil kan vise **Tilbaketrekking pågår**. Fullfør fra mediebiblioteket eller via den tidsstyrte vedlikeholdsjobben. Verifiser direkteadressen etter Blob/CDN-invalideringen. Tidligere nedlastede kopier må håndteres separat ved behov.
+
 ## Opprett personlige kontoer
 
 Kjør lokalt fra prosjektmappen med én kommando per **faktisk person**. Første godkjenning krever to ulike personer.

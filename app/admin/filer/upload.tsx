@@ -4,7 +4,17 @@ import { upload } from "@vercel/blob/client";
 import type { Site } from "../../../lib/types";
 export default function Upload({ site }: { site: Site }) {
   const [message, set] = useState(""),
-    [busy, working] = useState(false);
+    [busy, working] = useState(false),
+    [pending, remember] = useState("");
+  async function complete(path: string) {
+    const r = await fetch("/api/media/complete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path }),
+    });
+    if (!r.ok) throw new Error("Mottak kunne ikke bekreftes.");
+    location.assign("/admin/filer");
+  }
   return (
     <form
       onSubmit={async (e) => {
@@ -26,14 +36,17 @@ export default function Upload({ site }: { site: Site }) {
         working(true);
         set("Laster opp …");
         try {
-          await upload(site + "/" + crypto.randomUUID() + "." + ext, file, {
+          const path = site + "/" + crypto.randomUUID() + "." + ext;
+          await upload(path, file, {
             access: "private",
             contentType: types[ext],
             multipart: file.size > 4_000_000,
             handleUploadUrl: "/api/media/token",
-            clientPayload: file.name,
+            clientPayload: JSON.stringify({ name: file.name, size: file.size }),
           });
-          set("Lastet opp privat. Oppdater siden for å se godkjenningskøen.");
+          remember(path);
+          set("Kontrollerer mottatt fil …");
+          await complete(path);
         } catch {
           set("Opplastingen mislyktes. Kontroller tilkobling og prøv igjen.");
         } finally {
@@ -51,6 +64,24 @@ export default function Upload({ site }: { site: Site }) {
         />
       </label>{" "}
       <button disabled={busy}>Last opp privat</button>
+      {pending && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={async () => {
+            working(true);
+            try {
+              await complete(pending);
+            } catch {
+              set("Mottaket kunne ikke bekreftes. Prøv igjen.");
+            } finally {
+              working(false);
+            }
+          }}
+        >
+          Kontroller mottatt fil på nytt
+        </button>
+      )}
       <p role="status">{message}</p>
     </form>
   );

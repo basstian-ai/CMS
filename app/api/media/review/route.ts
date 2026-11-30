@@ -8,7 +8,7 @@ export async function GET(req: Request) {
   if (!user) return new Response(null, { status: 403 });
   const path = new URL(req.url).searchParams.get("path") || "";
   const m = await getMedia(site, path);
-  if (!m || !process.env.BK_PRIVATE_BLOB_TOKEN)
+  if (!m || m.retiredBy || !process.env.BK_PRIVATE_BLOB_TOKEN)
     return new Response(null, { status: 404 });
   const obj = await get(path, {
     access: "private",

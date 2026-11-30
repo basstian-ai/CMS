@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { retryRetirements } from "../../../../lib/media";
 import { getSite } from "../../../../lib/site";
 import { runDuePublications } from "../../../../lib/cms/schedule";
 import { json, errorResponse } from "../../../../lib/cms/http";
@@ -19,7 +20,8 @@ export async function GET(req: Request) {
     return json({ error: "Skrivebeskyttet forhåndsvisning." }, 403);
   try {
     const result = await runDuePublications(getSite());
-    return json(result, result.requiresReview ? 503 : 200);
+    const mediaRetries = await retryRetirements(getSite());
+    return json({ ...result, mediaRetries }, result.requiresReview ? 503 : 200);
   } catch (e) {
     return errorResponse(e);
   }

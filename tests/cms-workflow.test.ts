@@ -370,3 +370,103 @@ test("OAuth binder engangskode og roterende fornyelse til samtykke, klient, ress
       }
     }
   }));
+
+test("tilbaketrukket medium sperres atomisk ved publisering og fjernes fra synlige sider", async () =>
+  withTestDb(async () => {
+    const {
+      reserveMedia,
+      advanceMedia,
+      getMedia,
+      finishRetirement,
+      hideRetiredMedia,
+    } = await import("../lib/media");
+    const p = "kirke/cc751ca6-9012-4cc1-88aa-14fd37d3edd3.png",
+      url = "https://qa.public.blob.vercel-storage.com/approved/" + p;
+    const base = {
+      path: p,
+      author: "skribent",
+      label: "prøve",
+      size: 22,
+      type: "image/png",
+      expectedSize: 22,
+      phase: "private" as const,
+    };
+    await reserveMedia(site, base);
+    const approving = {
+      ...base,
+      phase: "approving" as const,
+      operation: "én",
+      leaseUntil: Date.now() + 300000,
+    };
+    assert.equal(await advanceMedia(site, base, approving), true);
+    const approved = {
+      ...base,
+      phase: "approved" as const,
+      url,
+      approvedBy: "ansvarlig",
+    };
+    assert.equal(await advanceMedia(site, approving, approved), true);
+    const id = "bilde-test",
+      value = {
+        id,
+        site,
+        kind: "post",
+        path: "/medieproeve",
+        title: "Bildetest",
+        body: "",
+        summary: "",
+        image: url,
+        links: [{ url, label: "Fil" }],
+      } as const;
+    const proposed = { ...value, links: [...value.links] };
+    await changeContent(site, writer, {
+      action: "save",
+      id,
+      expected: 0,
+      requestId: "m1",
+      value: proposed,
+    });
+    await changeContent(site, writer, {
+      action: "submit",
+      id,
+      expected: 1,
+      requestId: "m2",
+    });
+    const retired = {
+      ...approved,
+      url: undefined,
+      retiredUrl: url,
+      phase: "retiring" as const,
+      retiredBy: "ansvarlig",
+      retiredAt: new Date().toISOString(),
+      retiredReason: "Tillatelse trukket tilbake",
+    };
+    assert.equal(await advanceMedia(site, approved, retired), true);
+    assert.equal(await advanceMedia(site, approving, approved), false);
+    await assert.rejects(
+      changeContent(site, publisher, {
+        action: "publish",
+        id,
+        expected: 2,
+        requestId: "m3",
+      }),
+      /mistet publiseringsretten/,
+    );
+    assert.deepEqual((await hideRetiredMedia(site, [proposed]))[0].links, []);
+    const removed: string[] = [];
+    assert.equal(
+      await finishRetirement(site, retired, async (path) => {
+        removed.push(path);
+      }),
+      true,
+    );
+    assert.deepEqual(removed, ["approved/" + p, p]);
+    const latest = await getMedia(site, p);
+    assert.equal(latest?.phase, "retired");
+    assert.equal(
+      await finishRetirement(site, latest!, async () => {
+        throw new Error("andre sletting");
+      }),
+      true,
+    );
+  }));
