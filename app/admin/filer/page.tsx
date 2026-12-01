@@ -8,7 +8,7 @@ export default async function Files() {
     user = await requireEditor(site),
     media = await mediaList(site);
   return (
-    <main style={{ maxWidth: 850, margin: "3rem auto", padding: 24 }}>
+    <div className="bk-media-library">
       <Link href="/admin">← Redaksjonen</Link>
       <h1>Mediebibliotek</h1>
       <p>
@@ -22,7 +22,7 @@ export default async function Files() {
         <p>Koble til privat Vercel Blob-lager for å åpne opplasting.</p>
       )}
       {media.map((m) => (
-        <section key={m.path}>
+        <section className="bk-panel" key={m.path}>
           <h2>{m.label}</h2>
           {m.retiredBy ? (
             <>
@@ -42,8 +42,7 @@ export default async function Files() {
           ) : m.url ? (
             <>
               <p>
-                Godkjent av {m.approvedBy}. Bruk denne adressen i bilde- eller
-                lydfeltet.
+                Godkjent av {m.approvedBy}. Du kan velge filen direkte når du redigerer innhold.
               </p>
               <input aria-label="Offentlig filadresse" readOnly value={m.url} />
             </>
@@ -109,6 +108,6 @@ export default async function Files() {
           )}
         </section>
       ))}
-    </main>
+    </div>
   );
 }

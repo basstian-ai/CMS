@@ -1,11 +1,17 @@
-import { Article } from "../../../components/public/article";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SitePage } from "../../../components/public/page-content";
+import { normalized } from "../../../components/public/content";
+import { publicDestination } from "../../../lib/cms/addresses";
 import { getSite } from "../../../lib/site";
 import { requireEditor } from "../../../lib/cms/auth";
 import { getRevisions } from "../../../lib/cms/store";
 import { safeId } from "../../../lib/cms/model";
+import { hideRetiredMedia } from "../../../lib/media";
+import { getPublicContent } from "../../../lib/public-data";
 import { statusLabels } from "../labels";
+import "./preview.css";
+
 export default async function Preview({
   searchParams,
 }: {
@@ -19,21 +25,38 @@ export default async function Preview({
     (r) => r.number === Number(v),
   );
   if (!version) notFound();
-  const i = version.item;
+
+  const [published, [draft]] = await Promise.all([
+    getPublicContent(),
+    hideRetiredMedia(site, [version.item]),
+  ]);
+  const path = publicDestination(draft.path);
+  const available = {
+    ...published,
+    items: [
+      draft,
+      ...published.items.filter(
+        (i) =>
+          i.id !== draft.id && normalized(i.path) !== normalized(draft.path),
+      ),
+    ],
+  };
   return (
     <>
-      <Link
-        className="bk-back"
-        href={"/admin/innhold?id=" + encodeURIComponent(id)}
-      >
-        ← Til redigering
-      </Link>
-      <p>
-        Forhåndsvisning · {statusLabels[version.stage]} · versjon {v}
-      </p>
-      <div className="bk-site">
-        <Article data={{ site, items: [i] }} item={i} locale="nb" />
-      </div>
+      <aside className="bk-revision-bar" aria-label="Forhåndsvisning">
+        <div className="bk-shell">
+          <div>
+            <strong>Forhåndsvisning</strong>
+            <span>
+              {statusLabels[version.stage]} · Versjon {version.number}
+            </span>
+          </div>
+          <Link href={"/admin/innhold?id=" + encodeURIComponent(id)}>
+            ← Til redigering
+          </Link>
+        </div>
+      </aside>
+      <SitePage available={available} path={path} query={{}} preview />
     </>
   );
 }

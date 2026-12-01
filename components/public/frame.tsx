@@ -1,3 +1,4 @@
+import { defaultMenuFor } from "../../lib/site-sections";
 import type { ReactNode } from "react";
 import {
   CONTACT,
@@ -11,21 +12,6 @@ import {
   type Query,
   type Site,
 } from "./content";
-
-const churchMenu = [
-  [CONTACT.kirke, "Om oss", "About"],
-  ["/bidra/", "Bli med", "Get involved"],
-  ["/kalender/", "Kalender", "Calendar"],
-  ["/taler/", "Taler", "Sermons"],
-  ["/gi-en-gave/", "Gi", "Give"],
-];
-const schoolMenu = [
-  ["/kurstilbud/", "Kurstilbud", "Lessons"],
-  ["/vare-laerere/", "Lærere", "Teachers"],
-  ["/priser/", "Priser", "Fees"],
-  ["/pamelding/", "Påmelding", "Enrolment"],
-  ["/kontakt-oss/", "Kontakt", "Contact"],
-];
 
 export function Arrow({ diagonal = false }: { diagonal?: boolean }) {
   return (
@@ -118,7 +104,7 @@ export function Frame({
 }) {
   const school = data.site === "skole";
   const en = locale === "en";
-  const defaultMenu = school ? schoolMenu : churchMenu;
+  const defaultMenu = defaultMenuFor(data.site);
   const customMenu = data.items.find(
     (i) => i.kind === "page" && normalized(i.path) === "/hovedmeny",
   )?.links;

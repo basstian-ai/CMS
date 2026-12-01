@@ -50,3 +50,40 @@ test("Norsk søk, språklenker og tillatte medier", () => {
     "/images/stories/media/test.mp3",
   );
 });
+
+test("datovelgeren viser samme Oslo-dag som nyheten", async () => {
+  const { editorDate } = await import("../app/admin/labels");
+  assert.equal(editorDate("2026-05-14T22:30:00Z"), "2026-05-15");
+  assert.equal(editorDate("2026-05-14"), "2026-05-14");
+  assert.equal(editorDate(), "");
+});
+
+test("Om oss viser portretter fra tillatte bildekilder", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { AboutDetails } = await import("../components/public/about");
+  const markup = renderToStaticMarkup(createElement(AboutDetails, {
+    locale: "nb",
+    email: "mailto:test@example.invalid",
+    people: [
+      { group: "Stab", name: "Kari", role: "Redaktør", photo: "/om-oss/kari.webp" },
+      { group: "Stab", name: "Ola", role: "Leder", photo: "https://qa.public.blob.vercel-storage.com/approved/ola.webp" },
+      { group: "Stab", name: "Per", role: "Frivillig", photo: "https://outside.example.invalid/portrait.webp" },
+    ],
+  }));
+  assert.match(markup, /src="\/om-oss\/kari\.webp"/);
+  assert.match(markup, /src="https:\/\/qa\.public\.blob\.vercel-storage\.com\/approved\/ola\.webp"/);
+  assert.doesNotMatch(markup, /outside\.example\.invalid/);
+  assert.match(markup, /<h3>Per<\/h3>/);
+});
+
+test("redaktørens mellomtitler, punktlister og tekstlenker blir publisert i artikkelen", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { ArticleText } = await import("../components/public/article-text");
+  const item = { ...allDay, body: "## Program\n- Musikk\n- Kafé\nLes [mer om oss](/om-oss)." };
+  const markup = renderToStaticMarkup(createElement(ArticleText, { item, locale: "nb" }));
+  assert.match(markup, /<h2>Program<\/h2>/);
+  assert.match(markup, /<ul><li>Musikk<\/li><li>Kafé<\/li><\/ul>/);
+  assert.match(markup, /<a href="\/om-oss">mer om oss<\/a>/);
+});

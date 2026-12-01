@@ -4,6 +4,9 @@ import { getMap } from "./persistence";
 import { activePublisher } from "./auth";
 import { changeContent } from "./store";
 import { CmsError } from "./model";
+
+const publicationLimit = 30;
+
 export async function runDuePublications(site: Site) {
   const pending = Object.values(await getMap(site, "scheduled")).map(
     (s) =>
@@ -15,11 +18,18 @@ export async function runDuePublications(site: Site) {
       },
   );
   const result = { published: 0, conflicts: 0, requiresReview: 0 };
-  for (const job of pending
-    .filter((v) => Date.parse(v.date) <= Date.now())
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, 30)) {
-    if (!(await activePublisher(site, job.actor))) {
+  const now = Date.now();
+  const inactivePublishers = new Set<string>();
+  const due = pending
+    .filter((job) => Date.parse(job.date) <= now)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  for (const job of due) {
+    if (result.published === publicationLimit) break;
+    if (
+      inactivePublishers.has(job.actor) ||
+      !(await activePublisher(site, job.actor))
+    ) {
+      inactivePublishers.add(job.actor);
       result.requiresReview++;
       continue;
     }

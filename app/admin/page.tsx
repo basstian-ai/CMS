@@ -3,153 +3,168 @@ import { getSite } from "../../lib/site";
 import { requireEditor } from "../../lib/cms/auth";
 import { auditTrail, getHeads, getPublishedItems } from "../../lib/cms/store";
 import { statusLabels, kindLabels, shownTime } from "./labels";
+
+const pageSize = 30;
+const day = new Intl.DateTimeFormat("nb-NO", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Oslo",
+});
+
+function listUrl(q: string, type: string, status: string, page = 1) {
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (type) params.set("type", type);
+  if (status) params.set("status", status);
+  if (page > 1) params.set("page", String(page));
+  return params.size ? "/admin?" + params : "/admin";
+}
+
 export default async function Dashboard({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const site = getSite(),
-    u = await requireEditor(site),
-    params = await searchParams;
-  const [heads, pub, audit] = await Promise.all([
-    getHeads(site),
-    getPublishedItems(site),
-    auditTrail(site),
+  const site = getSite();
+  const user = await requireEditor(site);
+  const params = await searchParams;
+  const [heads, published, audit] = await Promise.all([
+    getHeads(site), getPublishedItems(site), auditTrail(site),
   ]);
   const rows = new Map(
-    pub
-      .filter((x) => x.kind !== "event")
-      .map((i) => [i.id, { item: i, stage: "published", date: i.date ?? "" }]),
+    published.filter(i => i.kind !== "event")
+      .map(item => [item.id, { item, stage: "published", date: item.date ?? "" }]),
   );
-  for (const h of heads) {
-    if (h.stage !== "discarded") rows.set(h.item.id, h);
+  for (const head of heads) {
+    if (head.stage !== "discarded") rows.set(head.item.id, head);
   }
-  const q = String(params.q ?? "")
-      .trim()
-      .toLocaleLowerCase("nb"),
-    status = String(params.status ?? "");
-  const matches = Array.from(rows.values())
-    .filter(
-      (r) =>
-        (!q ||
-          (r.item.title + " " + r.item.path)
-            .toLocaleLowerCase("nb")
-            .includes(q)) &&
-        (!status || r.stage === status),
-    )
-    .sort(
-      (a, b) =>
-        b.date.localeCompare(a.date) ||
-        a.item.title.localeCompare(b.item.title, "nb"),
-    );
-  const page = Math.min(
-    Math.ceil(matches.length / 30) || 1,
-    Math.max(1, Number(params.page) || 1),
+
+  const q = String(params.q ?? "").trim();
+  const term = q.toLocaleLowerCase("nb");
+  const kind = String(params.type ?? "");
+  const status = String(params.status ?? "");
+  const filtered = Array.from(rows.values()).filter(({ item }) =>
+    (!kind || item.kind === kind) &&
+    (!term || (item.title + " " + item.path).toLocaleLowerCase("nb").includes(term)),
   );
-  const pageLink = (n: number) =>
-    "/admin?" + new URLSearchParams({ q, status, page: String(n) });
+  const statusCount = (stage: string) => filtered.filter(row => row.stage === stage).length;
+  const matches = filtered.filter(row => !status || row.stage === status)
+    .sort((a, b) => b.date.localeCompare(a.date) || a.item.title.localeCompare(b.item.title, "nb"));
+  const pages = Math.max(1, Math.ceil(matches.length / pageSize));
+  const page = Math.min(pages, Math.max(1, Math.floor(Number(params.page)) || 1));
+  const first = (page - 1) * pageSize;
+  const tabs = [
+    { stage: "", text: "Alt innhold", count: filtered.length },
+    { stage: "draft", text: "Kladder", count: statusCount("draft") },
+    { stage: "review", text: "Til godkjenning", count: statusCount("review") },
+    ...["scheduled", "withdrawn", "published"].filter(stage =>
+      stage === status || (stage !== "published" && statusCount(stage) > 0),
+    ).map(stage => ({ stage, text: statusLabels[stage], count: statusCount(stage) })),
+  ];
+  const peoplePage = Array.from(rows.values()).find(({ item }) =>
+    item.kind === "page" && item.path.replace(/\/+$/, "") === "/om-oss",
+  );
+  const titleById = new Map(heads.map(({ item }) => [item.id, item.title]));
   return (
     <>
-      <div className="bk-byline">
-        <span>
-          {u.name} ·{" "}
-          {u.role === "publisher" ? "Publiseringsansvarlig" : "Skribent"}
-        </span>
-        <form action="/api/editor/logout" method="post">
-          <button className="bk-quiet">Logg ut</button>
-        </form>
+      <div className="bk-account">
+        <span>{user.name} <span aria-hidden="true">·</span> {user.role === "publisher" ? "Publiseringsansvarlig" : "Skribent"}</span>
+        <form action="/api/editor/logout" method="post"><button className="bk-quiet">Logg ut</button></form>
       </div>
       <div className="bk-heading">
         <h1>Innhold</h1>
-        <div className="bk-controls">
-          {site === "kirke" && (
-            <Link href="/admin/kalender">Kalenderimport</Link>
-          )}
-          <Link href="/admin/filer">Mediebibliotek</Link>
-          <Link className="bk-button" href="/admin/innhold">
-            Opprett innhold
-          </Link>
-        </div>
+        <nav aria-label="Opprett innhold" className="bk-create-actions">
+          <Link className="bk-button" href="/admin/innhold?type=post">Ny nyhet</Link>
+          <Link className="bk-button bk-secondary" href="/admin/innhold?type=page">Ny side</Link>
+          {site === "kirke" && <Link className="bk-button bk-secondary" href="/admin/innhold?type=sermon">Ny tale</Link>}
+        </nav>
       </div>
-      <nav className="bk-tabs">
-        <Link aria-current={!status ? "page" : undefined} href="/admin">
-          Alt innhold
-        </Link>
-        <Link
-          aria-current={status === "draft" ? "page" : undefined}
-          href="/admin?status=draft"
-        >
-          Kladder
-        </Link>
-        <Link
-          aria-current={status === "review" ? "page" : undefined}
-          href="/admin?status=review"
-        >
-          Til godkjenning ({heads.filter((x) => x.stage === "review").length})
-        </Link>
+      <nav aria-label="Rediger nettstedet" className="bk-shortcuts">
+        <Link href="/admin/innhold?del=forside">Forside</Link>
+        <Link href="/admin/innhold?del=hovedmeny">Hovedmeny</Link>
+        {site === "kirke" && peoplePage && (
+          <Link href={"/admin/innhold?id=" + encodeURIComponent(peoplePage.item.id) + "#personer"}>Personer</Link>
+        )}
+        <Link href="/admin/filer">Mediebibliotek</Link>
+        {site === "kirke" && <Link href="/admin/kalender">Kalenderimport</Link>}
       </nav>
       {params.forkastet === "1" && <p role="status">Kladden er forkastet.</p>}
-      <form className="bk-search">
-        <label className="bk-sr" htmlFor="search-content">
-          Søk i innholdet
-        </label>
-        <input
-          type="search"
-          id="search-content"
-          name="q"
-          defaultValue={q}
-          placeholder="Søk etter tittel eller nettadresse"
-        />
-        <input type="hidden" name="status" value={status} />
-        <button>Søk</button>
-      </form>
-      <ul className="bk-docs">
-        {matches.slice((page - 1) * 30, page * 30).map((r) => (
-          <li key={r.item.id}>
-            <Link href={"/admin/innhold?id=" + encodeURIComponent(r.item.id)}>
-              <span>{r.item.title}</span>
-              <small>
-                {kindLabels[r.item.kind]} · {r.item.path}
-              </small>
+      <section className="bk-library" aria-label="Innholdsoversikt">
+        <nav className="bk-tabs" aria-label="Publiseringsstatus">
+          {tabs.map(tab => (
+            <Link key={tab.stage} href={listUrl(q, kind, tab.stage)} aria-current={tab.stage === status ? "page" : undefined}>
+              {tab.text} <span className="bk-count">{tab.count}</span>
             </Link>
-            <span className={"bk-status " + r.stage}>
-              {statusLabels[r.stage]}
-            </span>
-          </li>
-        ))}
-      </ul>
-      {!matches.length && <p>Ingen treff.</p>}
-      <nav className="bk-controls">
-        {page > 1 && <Link href={pageLink(page - 1)}>← Forrige</Link>}
-        {page * 30 < matches.length && (
-          <Link href={pageLink(page + 1)}>Neste →</Link>
-        )}
-      </nav>
-      <details className="bk-panel">
-        <summary>Siste redaksjonelle handlinger</summary>
-        <ul>
-          {audit.slice(0, 30).map((a) => (
-            <li key={a.id + a.version}>
-              {shownTime(a.date)} · {a.actor} · {actionLabel[a.action]} ·{" "}
-              <Link href={"/admin/innhold?id=" + encodeURIComponent(a.id)}>
-                {rows.get(a.id)?.item.title ?? a.id}
-              </Link>{" "}
-              (v{a.version})
+          ))}
+        </nav>
+        <form className="bk-search" role="search" key={q + "/" + kind}>
+          <label htmlFor="search-content">Søk i innholdet
+            <input type="search" id="search-content" name="q" defaultValue={q} placeholder="Tittel eller nettadresse" />
+          </label>
+          <label>Innholdstype
+            <select name="type" defaultValue={kind}>
+              <option value="">Alle typer</option>
+              <option value="page">Sider</option>
+              <option value="post">Nyheter</option>
+              {(site === "kirke" || kind === "sermon" || published.some(i => i.kind === "sermon") ||
+                heads.some(h => h.item.kind === "sermon")) && <option value="sermon">Taler</option>}
+            </select>
+          </label>
+          <input type="hidden" name="status" value={status} />
+          <button>Søk</button>
+        </form>
+        <div className="bk-results">
+          <p role="status">
+            {matches.length > pageSize
+              ? "Viser " + (first + 1) + "–" + Math.min(first + pageSize, matches.length) + " av " + matches.length
+              : matches.length === 0 ? "Ingen treff" : matches.length + " treff"}
+          </p>
+          {(q || status || kind) && <Link href="/admin">Nullstill filtre</Link>}
+        </div>
+        <ul className="bk-docs">
+          {matches.slice(first, first + pageSize).map(({ item, stage, date }) => (
+            <li key={item.id}>
+              <Link className="bk-row" href={"/admin/innhold?id=" + encodeURIComponent(item.id)}>
+                <span className="bk-doc-info">
+                  <strong>{item.title}</strong>
+                  <small>{kindLabels[item.kind]} <span aria-hidden="true">·</span> {item.path}</small>
+                </span>
+                {date && Number.isFinite(Date.parse(date)) && <time dateTime={date}>{day.format(new Date(date))}</time>}
+                <span className={"bk-status " + stage}>{statusLabels[stage]}</span>
+                <span className="bk-row-arrow" aria-hidden="true">›</span>
+              </Link>
             </li>
           ))}
         </ul>
-        {!audit.length && <p>Ingen registrerte endringer ennå.</p>}
+        {!matches.length && <p className="bk-empty-list">
+          {q || kind ? "Prøv et annet søkeord eller nullstill filtrene." :
+            status === "review" ? "Når en sak sendes til godkjenning, finner du den her." :
+            status === "draft" ? "Nye kladder dukker opp her når de er lagret." : "Opprett innhold for å komme i gang."}
+        </p>}
+        {pages > 1 && <nav aria-label="Sider i innholdsoversikten" className="bk-pagination">
+          {page > 1 && <Link rel="prev" href={listUrl(q, kind, status, page - 1)}>← Forrige</Link>}
+          <span>Side {page} av {pages}</span>
+          {page < pages && <Link rel="next" href={listUrl(q, kind, status, page + 1)}>Neste →</Link>}
+        </nav>}
+      </section>
+      <details className="bk-panel">
+        <summary>Siste redaksjonelle handlinger</summary>
+        {audit.length > 0 ? <ul>
+          {audit.slice(0, 30).map(a => (
+            <li key={a.id + "/" + a.version}>
+              {actionLabel[a.action]} ·{" "}
+              <Link href={"/admin/innhold?id=" + encodeURIComponent(a.id)}>
+                {titleById.get(a.id) ?? rows.get(a.id)?.item.title ?? a.id}
+              </Link>{" "}
+              <small>· {shownTime(a.date)} · {a.actor} · v{a.version}</small>
+            </li>
+          ))}
+        </ul> : <p>Ingen registrerte endringer ennå.</p>}
       </details>
     </>
   );
 }
+
 const actionLabel = {
-  schedule: "Godkjent og planlagt",
-  save: "Lagret",
-  discard: "Forkastet kladd",
-  submit: "Sendt til godkjenning",
-  return: "Returnert",
-  restore: "Hentet versjon",
-  withdraw: "Avpublisert",
-  publish: "Godkjent og publisert",
+  schedule: "Godkjent og planlagt", save: "Lagret", discard: "Forkastet kladd",
+  submit: "Sendt til godkjenning", return: "Returnert", restore: "Hentet versjon",
+  withdraw: "Avpublisert", publish: "Godkjent og publisert",
 };

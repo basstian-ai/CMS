@@ -1,43 +1,107 @@
 import { randomUUID } from "node:crypto";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getBaseContent } from "../../../lib/base-content";
 import { getSite } from "../../../lib/site";
 import { requireEditor } from "../../../lib/cms/auth";
-import { getRevisions } from "../../../lib/cms/store";
-import { safeId } from "../../../lib/cms/model";
+import { getHeads, getRevisions } from "../../../lib/cms/store";
+import { getMap } from "../../../lib/cms/persistence";
+import { canonicalPath, safeId } from "../../../lib/cms/model";
+import { isSectionPage } from "../../../lib/cms/addresses";
+import { editorFiles } from "../../../lib/cms/media-library";
+import { defaultMenuFor, defaultWelcome } from "../../../lib/site-sections";
+import type { ContentItem } from "../../../lib/types";
 import EditorForm from "./form";
+
+type Params = {
+  id?: string;
+  type?: string;
+  del?: string;
+  handling?: string;
+  v?: string;
+  forkastet?: string;
+};
 export default async function EditPage({
   searchParams,
 }: {
-  searchParams: Promise<{ id?: string; forkastet?: string }>;
+  searchParams: Promise<Params>;
 }) {
-  const site = getSite(),
-    u = await requireEditor(site),
-    { id, forkastet } = await searchParams;
+  const site = getSite();
+  const user = await requireEditor(site);
+  const { id, type, del, handling, v, forkastet } = await searchParams;
   if (id && !safeId(id)) notFound();
-  const seed = id ? (await getBaseContent(site)).find((i) => i.id === id) : undefined;
-  const history = id ? await getRevisions(site, id) : [];
+  const [base, heads, routes] = await Promise.all([
+    getBaseContent(site),
+    getHeads(site),
+    getMap(site, "routes"),
+  ]);
+  const section =
+    !id && (del === "forside" || del === "hovedmeny") ? del : undefined;
+  const sectionPath = "/" + section;
+  if (section && !id) {
+    const existing =
+      heads.find(
+        (h) =>
+          (h.stage !== "discarded" || h.publishedVersion !== null) &&
+          isSectionPage(h.item) &&
+          canonicalPath(h.item.path) === sectionPath,
+      )?.item ??
+      base.find(
+        (i) => isSectionPage(i) && canonicalPath(i.path) === sectionPath,
+      );
+    if (existing)
+      redirect("/admin/innhold?id=" + encodeURIComponent(existing.id));
+  }
+  const contentId = id ?? (section ? "redaksjon-" + section : randomUUID());
+  const seed = base.find((i) => i.id === contentId);
+  const history = id || section ? await getRevisions(site, contentId) : [];
   if (id && !seed && !history.length) notFound();
+  const initial: ContentItem = {
+    site,
+    id: contentId,
+    kind:
+      section || type === "page"
+        ? "page"
+        : type === "sermon"
+          ? "sermon"
+          : "post",
+    title: "",
+    summary: "",
+    body: "",
+    path: section ? sectionPath : "",
+    ...(section === "forside" && defaultWelcome(site)),
+    ...(section === "hovedmeny" && {
+      title: "Hovedmeny",
+      links: defaultMenuFor(site).map(([url, label]) => ({ url, label })),
+    }),
+  };
+  const item = history[0]?.item ?? seed ?? initial;
+  const occupied = new Set([
+    ...base.filter((i) => i.id !== contentId).map((i) => canonicalPath(i.path)),
+    ...heads
+      .filter((h) => h.item.id !== contentId && h.stage !== "discarded")
+      .map((h) => canonicalPath(h.item.path)),
+    ...Object.entries(routes)
+      .filter(([, owner]) => owner !== contentId)
+      .map(([path]) => canonicalPath(path)),
+  ]);
   return (
     <EditorForm
-      key={id ?? "new"}
-      actor={u.id}
-      role={u.role}
+      key={contentId}
+      actor={user.id}
+      role={user.role}
+      item={item}
       seed={seed}
+      occupied={[...occupied]}
       history={history}
-      draftDiscarded={forkastet === "1" && history[0]?.stage === "discarded"}
-      item={
-        history[0]?.item ??
-        seed ?? {
-          site,
-          id: randomUUID(),
-          kind: "post",
-          path: "",
-          title: "",
-          summary: "",
-          body: "",
-        }
+      library={await editorFiles(site, base)}
+      section={
+        section ??
+        (isSectionPage(item) ? canonicalPath(item.path).slice(1) : undefined)
       }
+      feedback={
+        history[0] && String(history[0].number) === v ? handling : undefined
+      }
+      draftDiscarded={forkastet === "1" && history[0]?.stage === "discarded"}
     />
   );
 }

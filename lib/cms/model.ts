@@ -101,10 +101,20 @@ function publicUrl(
   }
   return fail(422, "Ugyldig adresse i «" + label + "».");
 }
+function parseTimestamp(text: unknown) {
+  if (typeof text !== "string") return NaN;
+  const isoDateTime = /^(\d{4}-\d{2}-\d{2})(?:T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+  const date = isoDateTime.exec(text)?.[1];
+  if (!date) return NaN;
+  const midnight = Date.parse(date);
+  if (!Number.isFinite(midnight) || new Date(midnight).toISOString().slice(0, 10) !== date)
+    return NaN;
+  return Date.parse(text);
+}
 function timestamp(value: unknown, label: string) {
   if (!value) return undefined;
   const text = cleanText(value, 64, label);
-  if (!Number.isFinite(Date.parse(text)))
+  if (!Number.isFinite(parseTimestamp(text)))
     fail(422, "Ugyldig dato i «" + label + "».");
   return text;
 }
@@ -112,6 +122,7 @@ export function validateItem(
   site: Site,
   id: string,
   raw: Partial<ContentItem>,
+  seed?: ContentItem,
 ): ContentItem {
   if (!safeId(id)) fail(422, "Ugyldig innholds-ID.");
   const kind = raw.kind;
@@ -129,7 +140,15 @@ export function validateItem(
     fail(422, "Velg en ledig innholdsadresse som begynner med /.");
   if (raw.links && (!Array.isArray(raw.links) || raw.links.length > 100))
     fail(422, "For mange lenker.");
+  if (raw.people !== undefined && (!Array.isArray(raw.people) || raw.people.length > 150 ||
+      site !== "kirke" || canonicalPath(path) !== "/om-oss" || kind !== "page"))
+    fail(422, "Kontroller personlisten på Om oss.");
   return {
+    ...(raw.people && { people: raw.people.map(person => {
+      if (!person || !["Stab", "Lederteam"].includes(person.group)) return fail(422, "Velg gruppe for personen.");
+      return { group: person.group, name: cleanText(person.name, 200, "Navn"),
+        role: cleanText(person.role, 250, "Rolle", true), photo: publicUrl(person.photo, "Portrett") };
+    }) }),
     id,
     site,
     kind,
@@ -141,7 +160,8 @@ export function validateItem(
     end: timestamp(raw.end, "Slutt"),
     speaker: raw.speaker ? cleanText(raw.speaker, 200, "Taler") : undefined,
     image: publicUrl(raw.image, "Bilde"),
-    audio: publicUrl(raw.audio, "Lyd"),
+    audio: seed?.kind === "sermon" && seed.id === id && seed.site === site && raw.audio === seed.audio
+      ? seed.audio : publicUrl(raw.audio, "Lyd"),
     links: raw.links?.map((l) => ({
       label: cleanText(l?.label, 200, "Lenketekst", true),
       url:
@@ -151,6 +171,7 @@ export function validateItem(
   };
 }
 export function canonicalPath(path: string) {
+  try { path = decodeURI(path); } catch { /* Invalid encodings are rejected at save. */ }
   return path.replace(/\/+$/, "").toLowerCase().normalize("NFC");
 }
 export function nextRevision(args: {
@@ -176,8 +197,9 @@ export function nextRevision(args: {
   let item = current?.item ?? seed;
   let published = current ? current.publishedVersion : seed ? 0 : null;
   let reviewers = [...(current?.reviewers ?? [])];
+  let scheduledAt: string | undefined;
   let stage: Stage;
-  if (action === "save" || action === "restore") {
+  if (action === "save" || action === "restore" || (action === "submit" && args.value)) {
     if (action === "restore" && !args.historical)
       fail(404, "Versjonen finnes ikke.");
     item = action === "restore" ? args.historical : args.value;
@@ -185,7 +207,7 @@ export function nextRevision(args: {
     if (current?.stage !== "draft" && current?.stage !== "review")
       reviewers = [];
     reviewers = [...new Set([...reviewers, actor.id])];
-    stage = actor.client ? "review" : "draft";
+    stage = actor.client || action === "submit" ? "review" : "draft";
   } else if (action === "discard") {
     if (!current || current.stage !== "draft")
       return fail(409, "Bare en lagret kladd kan forkastes.");
@@ -228,26 +250,22 @@ export function nextRevision(args: {
         if (item?.kind === "sermon" && !item.audio)
           fail(422, "Talen må ha en lydadresse.");
         if (action === "schedule") {
-          if (
-            !args.scheduledAt ||
-            !Number.isFinite(Date.parse(args.scheduledAt)) ||
-            Date.parse(args.scheduledAt) <= Date.now()
-          )
+          const instant = parseTimestamp(args.scheduledAt);
+          if (!Number.isFinite(instant) || instant <= Date.now())
             fail(422, "Velg et tidspunkt frem i tid.");
+          scheduledAt = new Date(instant).toISOString();
           stage = "scheduled";
         } else {
           stage = "published";
           published = expected + 1;
+          if (item?.kind === "post" && !item.date) item = { ...item, date: new Date().toISOString() };
         }
       } else return fail(422, "Ukjent handling.");
     }
   }
   if (!item) return fail(404, "Innholdet finnes ikke.");
   return {
-    scheduledAt:
-      stage === "scheduled"
-        ? new Date(args.scheduledAt!).toISOString()
-        : undefined,
+    scheduledAt,
     number: expected + 1,
     previous: expected,
     item,

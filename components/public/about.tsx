@@ -1,33 +1,8 @@
-import type { Locale } from "./content";
+import { publicImage, type Locale } from "./content";
 
-const staff = [
-  { name: "Bent Ove Myreng", role: "Pastor", photo: "bent-ove-myreng" },
-  { name: "Dan Frelsøy", role: "Administrator", photo: "dan-frelsoy" },
-  {
-    name: "Kenneth Eriksen",
-    role: "Kreativ leder og leder for Kulturskolen",
-    photo: "kenneth-eriksen",
-  },
-  { name: "Renate Utby", role: "Ungdomsleder (permisjon)", photo: "renate-utby" },
-  { role: "Barne- og familieleder" },
-  {
-    name: "Benjamin Levi Eriksen",
-    role: "Fungerende ungdomsleder",
-    photo: "benjamin-levi-eriksen",
-  },
-];
-
-const leaders = [
-  { name: "Mathilde Aske", role: "Lederteam", photo: "mathilde-aske" },
-  { name: "Are Fjøsne", role: "Teamleder for smågrupper og lederteam", photo: "are-fjosne" },
-  { name: "Asbjørn Kjølberg", role: "Teamleder for teknikk", photo: "asbjorn-kjolberg" },
-  { name: "Rune Aamli", role: "Teamleder for FOLK", photo: "rune-aamli" },
-  { name: "Bjarne Stensheim", role: "Lederteam", photo: "bjarne-stensheim" },
-  { name: "Julia Myreng", role: "Teamleder for lovsang", photo: "julia-myreng" },
-  { name: "Ruth-Karin Ellingsen", role: "Teamleder for lovsang", photo: "ruth-karin-ellingsen" },
-];
-
-export function AboutDetails({ locale, email }: { locale: Locale; email: string }) {
+import { defaultPeople } from "../../lib/people";
+import type { Person } from "../../lib/types";
+export function AboutDetails({ locale, email, people = defaultPeople }: { locale: Locale; email: string; people?: Person[] }) {
   return (
     <div className="bk-about-details">
       <section className="bk-about-section" lang={locale}>
@@ -41,23 +16,24 @@ export function AboutDetails({ locale, email }: { locale: Locale; email: string 
         </address>
       </section>
       {[
-        { title: "Stab", people: staff },
-        { title: "Lederteam og teamledere", people: leaders },
-      ].map(({ title, people }) => (
+        { title: "Stab", people: people.filter(p => p.group === "Stab") },
+        { title: "Lederteam og teamledere", people: people.filter(p => p.group === "Lederteam") },
+      ].filter(section => section.people.length).map(({ title, people }) => (
         <section className="bk-about-section" key={title} lang="nb">
           <h2>{title}</h2>
           <ul className="bk-about-people" role="list">
-            {people.map(({ name, role, photo }) => (
-              <li key={name ?? role}>
-                {photo && (
-                  <img src={`/om-oss/${photo}.webp`} alt="" loading="lazy" />
-                )}
-                <div>
-                  {name && <h3>{name}</h3>}
-                  <p>{role}</p>
-                </div>
-              </li>
-            ))}
+            {people.map(({ name, role, photo }, index) => {
+              const image = publicImage({ image: photo });
+              return (
+                <li key={index}>
+                  {image && <img src={image} alt="" loading="lazy" />}
+                  <div>
+                    {name && <h3>{name}</h3>}
+                    <p>{role}</p>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </section>
       ))}
