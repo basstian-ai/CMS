@@ -1,5 +1,6 @@
 import { Arrow } from "./frame";
 import { AudioPlayer } from "./audio-player";
+import { ArticleText } from "./article-text";
 import {
   CONTACT,
   dated,
@@ -253,6 +254,11 @@ export function Directory({
                       {i.title} <Arrow />
                     </a>
                     {i.summary && !isMap && <p lang="nb">{i.summary}</p>}
+                    {isCalendar && i.body.trim() && (
+                      <div className="bk-calendar-description" lang="nb">
+                        <ArticleText item={i} locale={locale} />
+                      </div>
+                    )}
                   </div>
                   {isSermons && mediaUrl(i.audio) && (
                     <AudioPlayer

@@ -346,7 +346,7 @@ body {
 }
 .bk-episode p,
 .bk-event p,
-.bk-directory-copy p,
+.bk-directory-copy > p,
 .bk-site .bk-count {
   line-height: 1.5;
   font-size: 0.88rem;
@@ -865,12 +865,27 @@ body {
 .bk-directory article .bk-directory-copy {
   min-width: 0;
 }
-.bk-directory-copy p {
+.bk-directory-copy > p {
   margin-top: 5px;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+.bk-calendar-description:not(:empty) {
+  margin-top: 0.5rem;
+  max-width: 70ch;
+  overflow-wrap: anywhere;
+}
+.bk-calendar-description ul {
+  margin: 0;
+  padding-inline-start: 1.25em;
+}
+.bk-site .bk-calendar-description > * + * {
+  margin-top: 0.5rem;
+}
+.bk-site .bk-calendar-description a {
+  color: var(--bk-action);
 }
 .bk-pages {
   display: flex;
