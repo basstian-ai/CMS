@@ -15,6 +15,15 @@ const xml = (value: string | number) =>
           "'": "&apos;",
         })[c]!,
     );
+function episodeCredit(item: ContentItem, description: string) {
+  const speaker = item.speaker?.trim();
+  const firstLine = description.split("\n", 1)[0].trim().replace(/,$/, "");
+  if (speaker && firstLine !== speaker && firstLine !== "Taler: " + speaker) {
+    description = ["Taler: " + speaker, description].filter(Boolean).join("\n\n");
+  }
+  return { speaker, description };
+}
+
 export function renderFeed(items: ContentItem[], media: MediaRecord[]) {
   const sermons = new Map(
     items.filter((i) => i.kind === "sermon").map((i) => [i.id, i]),
@@ -23,7 +32,7 @@ export function renderFeed(items: ContentItem[], media: MediaRecord[]) {
     const i = sermons.get(r.id);
     if (!i) return [];
     sermons.delete(i.id);
-    return [{ ...r, title: i.title, description: i.body || r.description }];
+    return [{ ...r, title: i.title, ...episodeCredit(i, i.body || r.description) }];
   });
   for (const i of sermons.values()) {
     // Historiske arkivopptak uten tidligere RSS holdes av abonnentlisten.
@@ -35,7 +44,7 @@ export function renderFeed(items: ContentItem[], media: MediaRecord[]) {
       rows.push({
         id: i.id,
         title: i.title,
-        description: i.body || i.summary,
+        ...episodeCredit(i, i.body || i.summary),
         guid: "urn:bykirken:episode:" + i.id,
         isPermaLink: false,
         pubDate: new Date(i.date).toUTCString(),
@@ -52,7 +61,7 @@ export function renderFeed(items: ContentItem[], media: MediaRecord[]) {
   const children = rows
     .map(
       (i) =>
-        `<item><title>${xml(i.title)}</title><description>${xml(i.description)}</description><guid isPermaLink="${i.isPermaLink}">${xml(i.guid)}</guid><pubDate>${xml(i.pubDate)}</pubDate><enclosure url="${xml(i.enclosure)}" type="${xml(i.type)}" length="${i.length}"/>${i.link ? "<link>" + xml(i.link) + "</link>" : ""}${i.duration ? "<itunes:duration>" + xml(i.duration) + "</itunes:duration>" : ""}<itunes:episodeType>full</itunes:episodeType></item>`,
+        `<item><title>${xml(i.title)}</title>${i.speaker ? "<itunes:author>" + xml(i.speaker) + "</itunes:author>" : ""}<description>${xml(i.description)}</description><guid isPermaLink="${i.isPermaLink}">${xml(i.guid)}</guid><pubDate>${xml(i.pubDate)}</pubDate><enclosure url="${xml(i.enclosure)}" type="${xml(i.type)}" length="${i.length}"/>${i.link ? "<link>" + xml(i.link) + "</link>" : ""}${i.duration ? "<itunes:duration>" + xml(i.duration) + "</itunes:duration>" : ""}<itunes:episodeType>full</itunes:episodeType></item>`,
     )
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>${xml(c.title)}</title><link>${xml(c.link)}</link><description>${xml(c.description)}</description><language>${xml(c.language)}</language><itunes:author>${xml(c.author)}</itunes:author><itunes:image href="${xml(c.image.replace("http:", "https:"))}"/><itunes:category text="${xml(c.category)}"><itunes:category text="${xml(c.subcategory)}"/></itunes:category><itunes:type>episodic</itunes:type><atom:link href="https://www.bykirken.no/images/stories/media/bykirken.xml" rel="self" type="application/rss+xml"/>${children}</channel></rss>`;

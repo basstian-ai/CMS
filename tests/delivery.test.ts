@@ -109,3 +109,17 @@ test("Beholder alle gamle RSS-identiteter og opprinnelige enclosure-adresser", (
   );
   assert.ok(!removed.includes(podcast.items[0].guid));
 });
+
+test("RSS krediterer taleren fra CMS og bevarer den historiske beskrivelsen", () => {
+  const original = podcast.items[0];
+  const historical = getSeedItems("kirke").find(i => i.id === original.id)!;
+  const audio = "https://example.com/test.mp3";
+  const sermon = { ...historical, id: "ny-tale", audio, speaker: "Liv & Per", body: "", summary: "En prøve" };
+  const file = { path: "test.mp3", author: "redaktor", label: "Prøve", type: "audio/mpeg", size: 123, url: audio };
+  const feed = renderFeed([historical, sermon], [file]);
+  assert.ok(feed.includes("<itunes:author>Liv &amp; Per</itunes:author><description>Taler: Liv &amp; Per\n\nEn prøve</description>"));
+  assert.ok(feed.includes("<itunes:author>" + historical.speaker + "</itunes:author><description>" + historical.body + "</description>"));
+  const withoutSpeaker = renderFeed([{ ...sermon, speaker: " " }], [file]).split("<item>")[1];
+  assert.ok(withoutSpeaker.includes("<description>En prøve</description>"));
+  assert.ok(!withoutSpeaker.includes("<itunes:author>"));
+});
