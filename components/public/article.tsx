@@ -1,5 +1,5 @@
 import { Arrow } from "./frame";
-import { redisConfig } from "@/lib/redis";
+import { persistentDatabaseConfigured } from "@/lib/cms/persistence";
 import { ContactForm } from "./contact-form";
 import { AudioPlayer } from "./audio-player";
 import { AboutDetails } from "./about";
@@ -115,7 +115,7 @@ export function Article({
     process.env.RESEND_API_KEY &&
     process.env.BK_CONTACT_SALT &&
     process.env.BK_READONLY_PREVIEW !== "1" &&
-    redisConfig()
+    persistentDatabaseConfigured(data.site)
   );
   const links = (item.links || []).flatMap((l) => (safeUrl(l.url) ? [l] : []));
   const children = data.items.filter(

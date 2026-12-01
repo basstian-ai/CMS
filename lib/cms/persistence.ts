@@ -3,12 +3,14 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import type { Site } from "../types";
 import { CmsError } from "./model";
+import { supabaseConfig, supabaseOp } from "./supabase";
 
 export type LocalRecords = Record<string, string>;
 export function readonlyPreview() {
   const prefix = process.env.BK_SITE === "skole" ? "BK_SKOLE_" : "BK_KIRKE_";
   if (
     process.env.VERCEL_ENV === "preview" &&
+    process.env.BK_DATABASE !== "supabase" &&
     ![
       prefix + "UPSTASH_REDIS_REST_URL",
       prefix + "UPSTASH_REDIS_REST_TOKEN",
@@ -25,7 +27,7 @@ export function readonlyPreview() {
       (!process.env.VERCEL_ENV && process.env.NODE_ENV !== "production"))
   );
 }
-function config(site: Site) {
+function redisConfig(site: Site) {
   const prefix = site === "kirke" ? "BK_KIRKE_" : "BK_SKOLE_";
   const url =
     process.env[prefix + "UPSTASH_REDIS_REST_URL"] ??
@@ -45,6 +47,10 @@ function config(site: Site) {
   if (process.env.NODE_ENV === "production" || process.env.VERCEL)
     throw new CmsError(503, "Databasen er ikke konfigurert.");
   return null;
+}
+export function persistentDatabaseConfigured(site: Site) {
+  if (readonlyPreview()) return false;
+  return Boolean(supabaseConfig() ?? redisConfig(site));
 }
 async function local<T>(
   site: Site,
@@ -97,7 +103,9 @@ export async function dbOp<T>(
 ): Promise<T> {
   if (readonlyPreview())
     throw new CmsError(503, "Denne forhåndsvisningen er skrivebeskyttet.");
-  const options = config(site);
+  const supabase = supabaseConfig();
+  if (supabase) return supabaseOp(supabase, site, command, mutate, localOp);
+  const options = redisConfig(site);
   if (!options) return local(site, mutate, localOp);
   const response = await fetch(options.url, {
     method: "POST",

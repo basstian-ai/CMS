@@ -18,6 +18,7 @@ __pycache__/
 # Råkopier og innloggingsark fra migreringen tilhører den lokale arbeidsmappen.
 *.WordPress.*.xml
 *.sql
+!supabase/migrations/*.sql
 *.sql.gz
 *.mp3
 *.innlogging.txt

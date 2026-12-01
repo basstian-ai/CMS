@@ -1,6 +1,7 @@
 import { sameOrigin } from "../../../lib/origin";
 import { createHmac } from "node:crypto";
-import { redis, key, redisConfig } from "../../../lib/redis";
+import { limit, persistentDatabaseConfigured } from "../../../lib/cms/persistence";
+import { CmsError } from "../../../lib/cms/model";
 import { getSite } from "../../../lib/site";
 export async function POST(req: Request) {
   const json = (text: string, status: number) =>
@@ -36,6 +37,7 @@ export async function POST(req: Request) {
   )
     return json("Kontroller navn, e-post og melding", 422);
   if (b.website) return json("Meldingen er mottatt", 200);
+  const site = getSite();
   const to = process.env.BK_CONTACT_TO,
     from = process.env.BK_CONTACT_FROM;
   if (
@@ -43,7 +45,7 @@ export async function POST(req: Request) {
     !from ||
     !process.env.RESEND_API_KEY ||
     !process.env.BK_CONTACT_SALT ||
-    !redisConfig() ||
+    !persistentDatabaseConfigured(site) ||
     process.env.BK_READONLY_PREVIEW === "1"
   )
     return json(
@@ -56,13 +58,7 @@ export async function POST(req: Request) {
     .update(ip)
     .digest("hex");
   try {
-    const count = await redis<number>(
-      "EVAL",
-      "local n=redis.call('INCR',KEYS[1]);if n==1 then redis.call('EXPIRE',KEYS[1],600) end;return n",
-      1,
-      key("contact:" + digest),
-    );
-    if (count > 4) return json("Vent litt før du prøver igjen", 429);
+    await limit(site, "contact:" + digest, 600, 4);
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
@@ -73,7 +69,7 @@ export async function POST(req: Request) {
         from,
         to: [to],
         reply_to: b.email,
-        subject: "Kontaktskjema · " + getSite(),
+        subject: "Kontaktskjema · " + site,
         text: [b.name, b.email, b.subject, b.message]
           .filter(Boolean)
           .join("\n\n"),
@@ -82,7 +78,9 @@ export async function POST(req: Request) {
     });
     if (!res.ok) throw new Error();
     return json("Takk! Meldingen er sendt.", 200);
-  } catch {
+  } catch (error) {
+    if (error instanceof CmsError && error.status === 429)
+      return json("Vent litt før du prøver igjen", 429);
     return json(
       "Kunne ikke bekrefte levering. Bruk kontaktadressen på siden.",
       503,
