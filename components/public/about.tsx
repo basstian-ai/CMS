@@ -1,4 +1,4 @@
-import type { Locale } from "./content";
+import { publicImage, type Locale } from "./content";
 
 import { defaultPeople } from "../../lib/people";
 import type { Person } from "../../lib/types";
@@ -22,17 +22,18 @@ export function AboutDetails({ locale, email, people = defaultPeople }: { locale
         <section className="bk-about-section" key={title} lang="nb">
           <h2>{title}</h2>
           <ul className="bk-about-people" role="list">
-            {people.map(({ name, role, photo }, index) => (
-              <li key={index}>
-                {photo && (
-                  <img src={photo} alt="" loading="lazy" />
-                )}
-                <div>
-                  {name && <h3>{name}</h3>}
-                  <p>{role}</p>
-                </div>
-              </li>
-            ))}
+            {people.map(({ name, role, photo }, index) => {
+              const image = publicImage({ image: photo });
+              return (
+                <li key={index}>
+                  {image && <img src={image} alt="" loading="lazy" />}
+                  <div>
+                    {name && <h3>{name}</h3>}
+                    <p>{role}</p>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </section>
       ))}

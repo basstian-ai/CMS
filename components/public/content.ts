@@ -57,7 +57,7 @@ export function mediaUrl(value: string | undefined) {
   return url.startsWith("http://") ? url.replace(/^http:/, "https:") : url;
 }
 
-export function publicImage(item: PublicItem) {
+export function publicImage(item: Pick<PublicItem, "image">) {
   const image = mediaUrl(item.image);
   if (!image) return undefined;
   if (image.startsWith("/")) return image;

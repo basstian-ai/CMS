@@ -58,6 +58,25 @@ test("datovelgeren viser samme Oslo-dag som nyheten", async () => {
   assert.equal(editorDate(), "");
 });
 
+test("Om oss viser portretter fra tillatte bildekilder", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { AboutDetails } = await import("../components/public/about");
+  const markup = renderToStaticMarkup(createElement(AboutDetails, {
+    locale: "nb",
+    email: "mailto:test@example.invalid",
+    people: [
+      { group: "Stab", name: "Kari", role: "Redaktør", photo: "/om-oss/kari.webp" },
+      { group: "Stab", name: "Ola", role: "Leder", photo: "https://qa.public.blob.vercel-storage.com/approved/ola.webp" },
+      { group: "Stab", name: "Per", role: "Frivillig", photo: "https://outside.example.invalid/portrait.webp" },
+    ],
+  }));
+  assert.match(markup, /src="\/om-oss\/kari\.webp"/);
+  assert.match(markup, /src="https:\/\/qa\.public\.blob\.vercel-storage\.com\/approved\/ola\.webp"/);
+  assert.doesNotMatch(markup, /outside\.example\.invalid/);
+  assert.match(markup, /<h3>Per<\/h3>/);
+});
+
 test("redaktørens mellomtitler, punktlister og tekstlenker blir publisert i artikkelen", async () => {
   const { createElement } = await import("react");
   const { renderToStaticMarkup } = await import("react-dom/server");
