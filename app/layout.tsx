@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getSite, publicOrigin } from "../lib/site";
+import "./theme.css";
 import "./globals.css";
 export const dynamic = "force-dynamic";
 export function generateMetadata(): Metadata {
@@ -16,7 +17,7 @@ export function generateMetadata(): Metadata {
 }
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="nb">
+    <html lang="nb" data-site={getSite()}>
       <body>{children}</body>
     </html>
   );

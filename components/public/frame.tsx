@@ -1,3 +1,4 @@
+import { Logo } from "../logo";
 import { defaultMenuFor } from "../../lib/site-sections";
 import type { ReactNode } from "react";
 import {
@@ -72,21 +73,6 @@ export function Icon({
     >
       {lines[type]}
     </svg>
-  );
-}
-export function Logo({ site }: { site: Site }) {
-  return (
-    <img
-      className={site === "skole" ? "bk-logo school-logo" : "bk-logo"}
-      src={
-        site === "skole"
-          ? "/brand/kulturskolen-logo.webp"
-          : "/brand/bykirken-logo.webp"
-      }
-      alt={siteName(site)}
-      width={site === "skole" ? 500 : 510}
-      height={site === "skole" ? 168 : 141}
-    />
   );
 }
 export function Frame({

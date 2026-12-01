@@ -4,7 +4,7 @@ import AdminShell from "./forhandsvisning/admin-shell";
 import "./redaksjon.css";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Redaksjonen · Bykirken",
+  title: "Redaksjonen",
   robots: { index: false, follow: false },
 };
 export default function AdminLayout({

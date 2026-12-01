@@ -19,26 +19,11 @@ body {
   margin: 0;
 }
 .bk-site {
-  --bk-paper: #fbfaf6;
-  --bk-ink: #1f2b22;
-  --bk-muted: #545e52;
-  --bk-dark: #233429;
-  --bk-accent: #edcc8c;
-  --bk-line: #d6d8cb;
-  --bk-type: "Libre Franklin", "Helvetica Neue", Arial, sans-serif;
-  --bk-display: "Baskerville", "Iowan Old Style", Georgia, serif;
   color: var(--bk-ink);
   background: var(--bk-paper);
   font: 1rem/1.6 var(--bk-type);
   text-rendering: optimizeLegibility;
   overflow-wrap: break-word;
-}
-.bk-school {
-  --bk-ink: #29202c;
-  --bk-dark: #332537;
-  --bk-accent: #f5c5aa;
-  --bk-muted: #655960;
-  --bk-line: #ded4da;
 }
 .bk-site *,
 .bk-site *::before,
@@ -53,7 +38,7 @@ body {
   text-decoration: underline;
 }
 .bk-site :is(a, button, input, textarea, select, summary):focus-visible {
-  outline: 3px solid #1976b8;
+  outline: 3px solid var(--bk-focus);
   outline-offset: 4px;
 }
 .bk-site h1,
@@ -67,7 +52,8 @@ body {
 .bk-site h3 {
   font-family: var(--bk-display);
   line-height: 1.09;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: -.035em;
   text-wrap: balance;
 }
 .bk-site input,
@@ -119,12 +105,9 @@ body {
   display: block;
   width: 147px;
   height: auto;
-  filter: brightness(0.23) saturate(0.5);
 }
 .bk-logo.school-logo {
   width: 164px;
-  mix-blend-mode: multiply;
-  filter: none;
 }
 .bk-nav {
   margin-left: auto;
@@ -184,24 +167,25 @@ body {
   padding: 8px 0;
 }
 .bk-hero {
-  background: var(--bk-dark);
-  color: #fffaf0;
+  background: var(--bk-wash);
+  color: var(--bk-dark);
 }
 .bk-hero-grid {
   display: grid;
-  grid-template-columns: 1.04fr 1fr;
-  min-height: clamp(470px, 42vw, 620px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 5rem);
+  padding-block: clamp(2rem, 4vw, 4rem);
 }
 .bk-hero-copy {
   align-self: center;
-  padding: clamp(48px, 6.6vw, 100px) clamp(30px, 6.5vw, 110px)
-    clamp(48px, 6.6vw, 100px) 0;
+  padding-block: 1rem;
 }
 .bk-location {
   display: flex;
   align-items: center;
   gap: 13px;
-  color: var(--bk-accent);
+  color: var(--bk-action);
   font-size: 0.77rem;
   font-weight: 650;
   letter-spacing: 0.16em;
@@ -209,18 +193,19 @@ body {
 }
 .bk-location-rule {
   width: 30px;
-  height: 2px;
-  background: var(--bk-accent);
+  height: 6px;
+  border-radius: 0 4px;
+  background: var(--bk-action);
 }
 .bk-hero h1 {
-  font-size: clamp(4.15rem, 7vw, 7.4rem);
+  font-size: clamp(3rem, 5.6vw, 5.6rem);
   line-height: 0.97;
   margin: 27px 0;
   letter-spacing: -0.053em;
 }
 .bk-hero-intro {
   max-width: 35em;
-  color: #f1f1e8;
+  color: var(--bk-ink);
   font-size: clamp(1.02rem, 1.26vw, 1.18rem);
   line-height: 1.65;
 }
@@ -237,7 +222,7 @@ body {
   gap: 13px;
   padding: 12px 19px;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: var(--bk-radius);
   font: 600 0.93rem/1.35 var(--bk-type);
   text-decoration: none;
   cursor: pointer;
@@ -246,19 +231,20 @@ body {
   filter: brightness(0.95);
 }
 .bk-button.bk-accent {
-  background: var(--bk-accent);
-  color: var(--bk-ink);
+  background: var(--bk-dark);
+  color: white;
 }
 .bk-button.bk-solid {
   background: var(--bk-dark);
   color: #fff;
 }
 .bk-button.bk-quiet {
-  color: #fffcf4;
-  padding-left: 0;
+  color: var(--bk-dark);
+  background: transparent;
+  padding-inline: .25rem;
   border-radius: 0;
   text-decoration: underline;
-  text-decoration-color: #b0b6ab;
+  text-decoration-color: var(--bk-action);
   text-underline-offset: 6px;
 }
 .bk-arrow {
@@ -269,7 +255,10 @@ body {
 }
 .bk-hero-photo {
   position: relative;
-  width: calc(100% + max(calc((100vw - 1250px) / 2), clamp(20px, 4.5vw, 80px)));
+  width: 100%;
+  height: clamp(20rem, 30vw, 29rem);
+  border-radius: var(--bk-photo-curve) var(--bk-radius);
+  box-shadow: 0 .5rem 0 var(--bk-accent);
   min-width: 0;
   overflow: hidden;
 }
@@ -283,11 +272,8 @@ body {
   object-position: 50% 42%;
 }
 .bk-info-strip {
-  background: #eeeee4;
+  background: var(--bk-paper);
   border-bottom: 1px solid var(--bk-line);
-}
-.bk-school .bk-info-strip {
-  background: #f4eae4;
 }
 .bk-info-strip .bk-shell {
   display: flex;
@@ -361,7 +347,7 @@ body {
 .bk-episode p,
 .bk-event p,
 .bk-directory-copy p,
-.bk-count {
+.bk-site .bk-count {
   line-height: 1.5;
   font-size: 0.88rem;
   color: var(--bk-muted);
@@ -372,7 +358,8 @@ body {
   place-items: center;
   min-width: 55px;
   height: 58px;
-  background: #e8ebdf;
+  border-radius: var(--bk-radius);
+  background: var(--bk-wash);
   color: var(--bk-ink);
   line-height: 1.04;
   align-content: center;
@@ -386,7 +373,7 @@ body {
 }
 .bk-play {
   color: var(--bk-dark);
-  border: 1px solid #bdc8b5;
+  border: 1px solid var(--bk-field-line);
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -397,7 +384,7 @@ body {
   flex-shrink: 0;
 }
 .bk-play:hover {
-  background: #e4e8d9;
+  background: var(--bk-wash);
 }
 .bk-audio {
   min-width: 0;
@@ -456,16 +443,10 @@ body {
   font-size: 0.94rem;
 }
 .bk-footer {
-  background: var(--bk-dark);
-  color: #fffaf1;
+  background: var(--bk-paper);
+  border-top: 5px solid var(--bk-wash);
+  color: var(--bk-ink);
   padding-top: 48px;
-}
-.bk-footer .bk-logo {
-  filter: brightness(0) invert(1);
-}
-.bk-footer .school-logo {
-  filter: grayscale(1) invert(1);
-  mix-blend-mode: screen;
 }
 .bk-footer p {
   margin: 20px 0 24px;
@@ -492,7 +473,7 @@ body {
   justify-content: space-between;
   gap: 20px;
   padding: 18px 0;
-  border-top: 1px solid #ffffff47;
+  border-top: 1px solid var(--bk-line);
   font-size: 0.82rem;
 }
 .bk-inner-page {
@@ -564,7 +545,7 @@ body {
   display: block;
   aspect-ratio: 2000 / 866;
   object-fit: cover;
-  border-radius: 4px;
+  border-radius: var(--bk-radius);
 }
 .bk-about-section {
   margin-top: 36px;
@@ -597,7 +578,7 @@ body {
   align-items: center;
   padding: 12px;
   border: 1px solid var(--bk-line);
-  border-radius: 4px;
+  border-radius: var(--bk-radius);
 }
 .bk-about-people img {
   width: 76px;
@@ -633,11 +614,11 @@ body {
 .bk-site :is(input, textarea, select) {
   width: 100%;
   min-height: 44px;
-  border: 1px solid #a3ab9f;
+  border: 1px solid var(--bk-field-line);
   color: var(--bk-ink);
   padding: 8px 10px;
   background: #fff;
-  border-radius: 4px;
+  border-radius: var(--bk-radius);
 }
 .bk-search-form label,
 .bk-contact label {
@@ -659,7 +640,7 @@ body {
 .bk-search-form button {
   min-height: 44px;
 }
-.bk-count {
+.bk-site .bk-count {
   padding: 8px 0;
 }
 .bk-directory article {
@@ -689,8 +670,8 @@ body {
 .bk-full-player {
   margin: 22px 0;
   padding: 22px;
-  background: #eaede2;
-  border-radius: 4px;
+  background: var(--bk-wash);
+  border-radius: var(--bk-radius);
 }
 .bk-related,
 .bk-course-links,
@@ -708,6 +689,23 @@ body {
 }
 .bk-related a {
   max-width: 100%;
+}
+.bk-course-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: .875rem;
+}
+.bk-course-links a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  padding: 1.25rem;
+  border-radius: var(--bk-radius);
+  color: var(--bk-dark);
+  background: var(--bk-wash);
+  font-weight: 600;
+  text-decoration: none;
 }
 .bk-contact {
   margin-top: 32px;
@@ -757,14 +755,14 @@ body {
   }
   .bk-hero-grid {
     grid-template-columns: 1fr;
-    min-height: 0;
+    gap: 1.5rem;
+    padding-block: 2rem;
   }
   .bk-hero-copy {
-    padding: 46px 0 36px;
+    padding: 0;
   }
   .bk-hero h1 {
-    max-width: 10ch;
-    font-size: clamp(3.6rem, 13vw, 5.3rem);
+    font-size: clamp(2.75rem, 10vw, 4.2rem);
     margin: 20px 0;
   }
   .bk-hero-intro {
@@ -775,8 +773,7 @@ body {
     gap: 8px 22px;
   }
   .bk-hero-photo {
-    margin-inline: -19px;
-    width: calc(100% + 38px);
+
     height: clamp(210px, 55vw, 330px);
   }
   .bk-hero-photo img {
@@ -833,7 +830,7 @@ body {
   border-inline-start: 3px solid var(--bk-dark);
   margin-block: 16px 24px;
   padding: 10px 16px;
-  background: #f4eae4;
+  background: var(--bk-wash);
   font-size: 0.94rem;
 }
 
@@ -844,7 +841,7 @@ body {
   min-height: 42px;
   background: transparent;
   border: 1px solid var(--bk-line);
-  border-radius: 4px;
+  border-radius: var(--bk-radius);
   color: var(--bk-ink);
   cursor: pointer;
   padding: 6px 12px;
