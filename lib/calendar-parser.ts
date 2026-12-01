@@ -1,5 +1,6 @@
 import ICAL from "ical.js";
 import { createHash } from "node:crypto";
+import { calendarDescription } from "./calendar-description";
 import type { ContentItem } from "./types";
 
 type Event = InstanceType<typeof ICAL.Event>;
@@ -47,7 +48,13 @@ export function parseCalendar(text: string, now = new Date()): ContentItem[] {
     groups.set(event.uid, group);
   }
   const items = new Map<string, ContentItem>();
-  function add(e: Event, idTime: Time | undefined, start: Time, end: Time) {
+  function add(
+    e: Event,
+    idTime: Time | undefined,
+    start: Time,
+    end: Time,
+    master?: Event,
+  ) {
     if (
       !visible(e) ||
       end.toJSDate().getTime() < lo ||
@@ -67,7 +74,7 @@ export function parseCalendar(text: string, now = new Date()): ContentItem[] {
       path: "/kalender/" + id,
       title: e.summary.trim(),
       summary: e.location?.trim() || "",
-      body: "",
+      body: calendarDescription(e.description ?? master?.description ?? ""),
       date: timestamp(start),
       end: timestamp(end),
     });
@@ -89,13 +96,13 @@ export function parseCalendar(text: string, now = new Date()): ContentItem[] {
       ) {
         if (++n > 50000) throw new Error("For mange forekomster");
         const d = master.getOccurrenceDetails(occurrence);
-        if (visible(d.item)) add(d.item, occurrence, d.startDate, d.endDate);
+        add(d.item, occurrence, d.startDate, d.endDate, master);
       }
     } else if (master) add(master, undefined, master.startDate, master.endDate);
     // En forekomst kan være flyttet inn i vinduet fra en senere dato.
     for (const e of exceptions)
       if (visible(e) && e.startDate)
-        add(e, e.recurrenceId, e.startDate, e.endDate);
+        add(e, e.recurrenceId, e.startDate, e.endDate, master);
   }
   return [...items.values()].sort(
     (a, b) => a.date!.localeCompare(b.date!) || a.id.localeCompare(b.id),
