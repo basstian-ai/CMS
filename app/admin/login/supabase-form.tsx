@@ -18,7 +18,7 @@ export default function SupabaseLoginForm({ mode }: { mode: Mode }) {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/editor/supabase", {
+      const response = await fetch(event.currentTarget.action, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...data, action }),
@@ -40,7 +40,7 @@ export default function SupabaseLoginForm({ mode }: { mode: Mode }) {
     return <p role="status">Hvis e-postadressen har redaktørtilgang, får du en innloggingslenke. Åpne lenken i samme nettleser som du brukte her.</p>;
   }
   return (
-    <form className="bk-form" onSubmit={submit}>
+    <form className="bk-form" method="post" action="/api/editor/supabase" onSubmit={submit}>
       {mode === "email" ? (
         <label>
           E-post

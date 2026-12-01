@@ -12,13 +12,15 @@ export default function LoginForm({
   return (
     <form
       className="bk-form"
+      method="post"
+      action="/api/editor/login"
       onSubmit={async (e) => {
         e.preventDefault();
         const values = Object.fromEntries(new FormData(e.currentTarget));
         wait(true);
         notify("");
         try {
-          const res = await fetch("/api/editor/login", {
+          const res = await fetch(e.currentTarget.action, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(values),
