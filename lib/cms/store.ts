@@ -1,3 +1,8 @@
+import {
+  isSectionPage,
+  publishedAddressLocked,
+  unavailableAddress,
+} from "./addresses";
 import { createHash } from "node:crypto";
 import type { ContentItem, Site } from "../types";
 import { mediaList, managedMediaReferences, hideRetiredMedia } from "../media";
@@ -19,15 +24,25 @@ export async function getPublishedItems(site: Site): Promise<ContentItem[]> {
   const base = new Map(
     (await getBaseContent(site)).map((item) => [item.id, item]),
   );
-  if (!readonlyPreview()) {
-    for (const [id, value] of Object.entries(await getMap(site, "published"))) {
-      if (site === "kirke" && id === oldChurchContactId) continue;
-      if (value === "null") base.delete(id);
-      else base.set(id, JSON.parse(value));
-    }
+  if (readonlyPreview()) return Array.from(base.values());
+  for (const [id, value] of Object.entries(await getMap(site, "published"))) {
+    if (site === "kirke" && id === oldChurchContactId) continue;
+    if (value === "null") base.delete(id);
+    else base.set(id, JSON.parse(value));
   }
   const items = Array.from(base.values());
-  return readonlyPreview() ? items : hideRetiredMedia(site, items);
+  // Earlier CMS releases allowed a post to go live with an empty date.
+  await Promise.all(
+    items
+      .filter((item) => item.kind === "post" && !item.date)
+      .map(async (item) => {
+        const first = (await getRevisions(site, item.id))
+          .reverse()
+          .find((r) => r.stage === "published");
+        if (first) item.date = first.date;
+      }),
+  );
+  return hideRetiredMedia(site, items);
 }
 export async function getRevisions(
   site: Site,
@@ -66,6 +81,9 @@ end
 if ARGV[6]~='' then
  local owner=redis.call('HGET',KEYS[5],ARGV[6])
  if owner and owner~=ARGV[1] then return 'occupied' end
+end
+for _,path in ipairs(cjson.decode(ARGV[11])) do
+ if redis.call('HGET',KEYS[5],path)==ARGV[1] then redis.call('HDEL',KEYS[5],path) end
 end
 redis.call('HSET',KEYS[2],ARGV[3],ARGV[4])
 redis.call('HSET',KEYS[1],ARGV[1],ARGV[4])
@@ -139,16 +157,20 @@ export async function changeContent(
     seed = seedItems.find((i) => i.id === id);
   const entries = await getRevisions(site, id),
     current = entries[0] ?? null;
-  const value = input.value && validateItem(site, id, input.value);
+  const value = input.value && validateItem(site, id, input.value, seed);
   const historical =
     input.target === 0
       ? seed
       : entries.find((r) => r.number === input.target)?.item;
-  const publishedItem = action === "discard"
-    ? current?.publishedVersion === 0
-      ? seed
-      : entries.find((r) => r.number === current?.publishedVersion)?.item
-    : undefined;
+  const publishedItem =
+    action === "discard"
+      ? current?.publishedVersion === 0
+        ? seed
+        : entries.find((r) => r.number === current?.publishedVersion)?.item
+      : undefined;
+  const publications = entries.filter((r) => r.stage === "published");
+  const latestPublished = publications[0];
+  const firstPublished = publications.at(-1);
   const next = nextRevision({
     current,
     seed,
@@ -161,9 +183,26 @@ export async function changeContent(
     reason: input.reason,
     scheduledAt: input.scheduledAt,
   });
-  const originalPath =
-    seed?.path ?? entries.find((r) => r.stage === "published")?.item.path;
-  if (originalPath && next.item.path !== originalPath)
+  // Retain the first publication date when updating an older, undated post.
+  if (
+    action === "publish" &&
+    next.item.kind === "post" &&
+    !current?.item.date &&
+    latestPublished
+  ) {
+    next.item.date = latestPublished.item.date ?? firstPublished!.date;
+  }
+  const originalPath = seed?.path ?? latestPublished?.item.path;
+  const locked = publishedAddressLocked(site, seed, entries);
+  if (
+    locked &&
+    originalPath &&
+    action === "restore" &&
+    historical &&
+    unavailableAddress(site, historical.path)
+  )
+    next.item = { ...next.item, path: originalPath };
+  if (locked && next.item.path !== originalPath)
     fail(422, "Behold publisert nettadresse slik at gamle lenker virker.");
   if (
     (current && next.item.kind !== current.item.kind) ||
@@ -198,25 +237,75 @@ export async function changeContent(
       fail(422, "Velg en godkjent MP3 fra mediebiblioteket før publisering.");
   }
   const normalized = canonicalPath(next.item.path);
+  const releaseOnly =
+    action === "withdraw" || action === "discard" || action === "return";
+  if (!releaseOnly) {
+    const special =
+      isSectionPage(next.item) &&
+      (id === "redaksjon-" + normalized.slice(1) ||
+        (current &&
+          isSectionPage(current.item) &&
+          canonicalPath(current.item.path) === normalized));
+    if (!seed && !special && unavailableAddress(site, next.item.path))
+      fail(
+        422,
+        "Adressen brukes av nettstedet eller en videresending. Velg en annen nettadresse.",
+      );
+    if (
+      seedItems.some((i) => i.id !== id && canonicalPath(i.path) === normalized)
+    )
+      fail(409, "Nettadressen er opptatt.");
+  }
+  const route = releaseOnly ? "" : normalized;
+  const previousRoute = current ? canonicalPath(current.item.path) : "";
+  const reservedPublication = originalPath ? canonicalPath(originalPath) : "";
+  const releaseRoutes: string[] = [];
   if (
-    !seed &&
-    [
-      "/nyheter",
-      "/taler",
-      "/kalender",
-      "/sok",
-      "/personvern",
-      "/nettstedskart",
-      "/login/moterapport",
-      "/en",
-    ].includes(normalized)
+    previousRoute &&
+    previousRoute !== reservedPublication &&
+    (action === "discard" || (route && previousRoute !== route))
   )
-    fail(422, "Nettadressen brukes av en fast side.");
+    releaseRoutes.push(previousRoute);
   if (
-    seedItems.some((i) => i.id !== id && canonicalPath(i.path) === normalized)
-  )
-    fail(409, "Nettadressen er opptatt.");
-  const route = action === "publish" || action === "schedule" ? normalized : "";
+    action === "publish" &&
+    originalPath &&
+    !locked &&
+    reservedPublication !== route
+  ) {
+    releaseRoutes.push(
+      reservedPublication,
+      originalPath.replace(/\/+$/, "").toLowerCase().normalize("NFC"),
+    );
+  }
+
+  if (route && !seed) {
+    const routes = await getMap(site, "routes");
+    // Former index keys could still contain percent-encoded characters.
+    if (
+      Object.entries(routes).some(
+        ([path, owner]) => owner !== id && canonicalPath(path) === route,
+      )
+    )
+      fail(409, "Nettadressen er allerede i bruk. Velg en annen nettadresse.");
+    if (routes[route] !== id) {
+      // Before drafts reserved addresses, two drafts could share one address.
+      // Either existing draft may claim it. A new draft must choose another.
+      const continuing =
+        current && previousRoute === route && current.stage !== "discarded";
+      const occupied = (await getHeads(site)).some(
+        (h) =>
+          h.item.id !== id &&
+          canonicalPath(h.item.path) === route &&
+          (h.publishedVersion !== null ||
+            (!continuing && h.stage !== "discarded")),
+      );
+      if (occupied)
+        fail(
+          409,
+          "Nettadressen er allerede i bruk. Velg en annen nettadresse.",
+        );
+    }
+  }
   const published =
     action === "publish"
       ? JSON.stringify(next.item)
@@ -273,6 +362,7 @@ export async function changeContent(
       receipt,
       plan,
       JSON.stringify(mediaRefs),
+      JSON.stringify(releaseRoutes),
     ],
     true,
     (db) => {
@@ -286,6 +376,9 @@ export async function changeContent(
       }
       if (route && db["routes/" + route] && db["routes/" + route] !== id)
         return "occupied";
+      for (const path of releaseRoutes) {
+        if (db["routes/" + path] === id) delete db["routes/" + path];
+      }
       db["heads/" + id] = revision;
       db["history:" + id + "/" + next.number] = revision;
       if (route) db["routes/" + route] = id;

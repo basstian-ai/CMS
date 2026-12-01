@@ -1,3 +1,4 @@
+import { defaultWelcome } from "../../lib/site-sections";
 import { Arrow, Icon } from "./frame";
 import { AudioPlayer } from "./audio-player";
 import {
@@ -123,23 +124,13 @@ export function Home({ data, locale }: { data: PublicData; locale: Locale }) {
             </p>
             <h1>
               {landing?.title ||
-                (school
-                  ? en
-                    ? "Make music together."
-                    : "Musikkglede sammen."
-                  : en
-                    ? "Welcome, whoever you are."
-                    : "Velkommen uansett.")}
+                (en ? (school ? "Make music together." : "Welcome, whoever you are.") : defaultWelcome(data.site).title)}
             </h1>
             <p className="bk-hero-intro">
               {landing?.summary ||
-                (school
-                  ? en
-                    ? "Explore music through individual lessons, group lessons and playing together."
-                    : "Utforsk musikken gjennom individuell undervisning, grupper og samspill."
-                  : en
-                    ? "Join us for worship, teaching and coffee in the café. Children have their own activities during the Sunday service."
-                    : "Hos oss er det plass til deg. Bli med på gudstjeneste, la barna utforske sitt eget tilbud, og møt oss over en kaffe etterpå.")}
+                (en ? (school ? "Explore music through individual lessons, group lessons and playing together."
+                  : "Join us for worship, teaching and coffee in the café. Children have their own activities during the Sunday service.")
+                  : defaultWelcome(data.site).summary)}
             </p>
             <div className="bk-hero-actions">
               <a

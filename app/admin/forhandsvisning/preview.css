@@ -1,0 +1,26 @@
+.bk-revision-bar {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  background: #193632;
+  color: #fff;
+  font: 500 0.9rem/1.4 system-ui, sans-serif;
+}
+.bk-revision-bar > div,
+.bk-revision-bar > div > div {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  flex-wrap: wrap;
+}
+.bk-revision-bar > div {
+  justify-content: space-between;
+  padding-block: 0.65rem;
+}
+.bk-revision-bar span {
+  color: #d5e2da;
+}
+.bk-revision-bar a {
+  color: #fff;
+  text-underline-offset: 0.2em;
+}

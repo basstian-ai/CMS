@@ -1,3 +1,4 @@
+import { inlineLinkPattern, inlineUrls } from "./article-text";
 import { getMap, getText, dbOp, key } from "./cms/persistence";
 import { head, del, BlobNotFoundError } from "@vercel/blob";
 import { fail } from "./cms/model";
@@ -203,19 +204,29 @@ export async function retireMedia(
   }
   return fail(409, "Mediefilen ble endret. Prøv igjen.");
 }
+function blobAddress(value: string | undefined) {
+  if (!value || !/^https?:\/\//i.test(value)) return undefined;
+  try {
+    const url = new URL(value);
+    return url.hostname.endsWith(".blob.vercel-storage.com") ? url : undefined;
+  } catch {
+    return undefined;
+  }
+}
 export function managedMediaReferences(site: Site, item: ContentItem) {
   const refs: { path: string; url: string }[] = [];
   for (const value of [
     item.audio,
     item.image,
+    ...inlineUrls(item.body),
+    ...(item.people ?? []).map(p => p.photo),
     ...(item.links ?? []).map((l) => l.url),
   ]) {
-    if (!value || !value.startsWith("https://")) continue;
-    const u = new URL(value);
-    if (!u.hostname.endsWith(".blob.vercel-storage.com")) continue;
+    const u = blobAddress(value);
+    if (!u) continue;
     const path = u.pathname.slice("/approved/".length);
     if (
-      !u.hostname.endsWith(".public.blob.vercel-storage.com") ||
+      u.protocol !== "https:" || !u.hostname.endsWith(".public.blob.vercel-storage.com") ||
       !u.pathname.startsWith("/approved/") ||
       !validMediaPath(site, path)
     )
@@ -255,15 +266,13 @@ export function checkSignature(type: string, b: Buffer) {
 
 // Keep immutable editorial history intact while withdrawing live links immediately.
 export async function hideRetiredMedia(site: Site, items: ContentItem[]) {
-  const isBlob = (s: string | undefined) =>
-    Boolean(
-      s?.startsWith("https://") && s.includes(".blob.vercel-storage.com/"),
-    );
+  const isBlob = (value: string | undefined) => Boolean(blobAddress(value));
   if (
     !items.some(
       (i) =>
         isBlob(i.image) ||
         isBlob(i.audio) ||
+        i.people?.some(p => isBlob(p.photo)) || inlineUrls(i.body).some(isBlob) ||
         i.links?.some((l) => isBlob(l.url)),
     )
   )
@@ -274,19 +283,13 @@ export async function hideRetiredMedia(site: Site, items: ContentItem[]) {
       .map((f) => f.url),
   );
   function visible(s: string | undefined) {
-    if (!s || !isBlob(s)) return true;
-    try {
-      const u = new URL(s);
-      return (
-        !u.hostname.endsWith(".blob.vercel-storage.com") ||
-        allowed.has(u.origin + u.pathname)
-      );
-    } catch {
-      return false;
-    }
+    const url = blobAddress(s);
+    return !url || allowed.has(url.origin + url.pathname);
   }
   return items.map((i) => ({
     ...i,
+    body: i.body.replace(inlineLinkPattern, (match, label, url) => visible(url) ? match : label),
+    people: i.people?.map(p => visible(p.photo) ? p : { ...p, photo: undefined }),
     image: visible(i.image) ? i.image : undefined,
     audio: visible(i.audio) ? i.audio : undefined,
     links: i.links?.filter((l) => visible(l.url)),

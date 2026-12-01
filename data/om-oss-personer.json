@@ -1,0 +1,80 @@
+[
+  {
+    "group": "Stab",
+    "role": "Pastor",
+    "name": "Bent Ove Myreng",
+    "photo": "/om-oss/bent-ove-myreng.webp"
+  },
+  {
+    "group": "Stab",
+    "role": "Administrator",
+    "name": "Dan Frelsøy",
+    "photo": "/om-oss/dan-frelsoy.webp"
+  },
+  {
+    "group": "Stab",
+    "role": "Kreativ leder og leder for Kulturskolen",
+    "name": "Kenneth Eriksen",
+    "photo": "/om-oss/kenneth-eriksen.webp"
+  },
+  {
+    "group": "Stab",
+    "role": "Ungdomsleder (permisjon)",
+    "name": "Renate Utby",
+    "photo": "/om-oss/renate-utby.webp"
+  },
+  {
+    "group": "Stab",
+    "role": "Barne- og familieleder",
+    "name": "",
+    "photo": ""
+  },
+  {
+    "group": "Stab",
+    "role": "Fungerende ungdomsleder",
+    "name": "Benjamin Levi Eriksen",
+    "photo": "/om-oss/benjamin-levi-eriksen.webp"
+  },
+  {
+    "group": "Lederteam",
+    "role": "Lederteam",
+    "name": "Mathilde Aske",
+    "photo": "/om-oss/mathilde-aske.webp"
+  },
+  {
+    "group": "Lederteam",
+    "role": "Teamleder for smågrupper og lederteam",
+    "name": "Are Fjøsne",
+    "photo": "/om-oss/are-fjosne.webp"
+  },
+  {
+    "group": "Lederteam",
+    "role": "Teamleder for teknikk",
+    "name": "Asbjørn Kjølberg",
+    "photo": "/om-oss/asbjorn-kjolberg.webp"
+  },
+  {
+    "group": "Lederteam",
+    "role": "Teamleder for FOLK",
+    "name": "Rune Aamli",
+    "photo": "/om-oss/rune-aamli.webp"
+  },
+  {
+    "group": "Lederteam",
+    "role": "Lederteam",
+    "name": "Bjarne Stensheim",
+    "photo": "/om-oss/bjarne-stensheim.webp"
+  },
+  {
+    "group": "Lederteam",
+    "role": "Teamleder for lovsang",
+    "name": "Julia Myreng",
+    "photo": "/om-oss/julia-myreng.webp"
+  },
+  {
+    "group": "Lederteam",
+    "role": "Teamleder for lovsang",
+    "name": "Ruth-Karin Ellingsen",
+    "photo": "/om-oss/ruth-karin-ellingsen.webp"
+  }
+]

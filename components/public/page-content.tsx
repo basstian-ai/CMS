@@ -14,11 +14,11 @@ import {
   sectionName,
   siteName,
   type Locale,
+  type PublicData,
   type Query,
 } from "./content";
 
-async function content(path: string, query: Query) {
-  const available = await getPublicContent();
+function content(available: PublicData, path: string, query: Query) {
   const requested = normalized(path);
   const explicitEnglish = requested.startsWith("/en/");
   const locale: Locale =
@@ -69,7 +69,7 @@ export async function pageMetadata(
   query: Query,
 ): Promise<Metadata> {
   const { data, current, section, locale, url, translated, hasTranslation } =
-    await content(path, query);
+    content(await getPublicContent(), path, query);
   const name = siteName(data.site);
   const title = url === "/" ? name : section || current!.title;
   const description =
@@ -127,7 +127,24 @@ export async function PublicPage({
   path: string;
   query: Query;
 }) {
-  const { data, current, section, url, locale, translated } = await content(
+  return (
+    <SitePage available={await getPublicContent()} path={path} query={query} />
+  );
+}
+
+export function SitePage({
+  available,
+  path,
+  query,
+  preview = false,
+}: {
+  available: PublicData;
+  path: string;
+  query: Query;
+  preview?: boolean;
+}) {
+  const { data, current, section, url, locale, translated } = content(
+    available,
     path,
     query,
   );
@@ -146,6 +163,7 @@ export async function PublicPage({
         item={current!}
         locale={locale}
         contentLocale={translated ? "en" : "nb"}
+        preview={preview}
       />
     );
   return (

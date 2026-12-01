@@ -1,3 +1,4 @@
+import { ArticleText } from "./article-text";
 import { Arrow } from "./frame";
 import { persistentDatabaseConfigured } from "@/lib/cms/persistence";
 import { ContactForm } from "./contact-form";
@@ -82,11 +83,13 @@ export function Article({
   item,
   locale,
   contentLocale = "nb",
+  preview = false,
 }: {
   data: PublicData;
   item: PublicItem;
   locale: Locale;
   contentLocale?: Locale;
+  preview?: boolean;
 }) {
   const en = locale === "en",
     school = data.site === "skole";
@@ -98,11 +101,6 @@ export function Article({
         : item.kind === "event"
           ? ["/kalender/", en ? "Calendar" : "Kalender"]
           : null;
-  const body = item.body
-    .trim()
-    .split(/\n\s*\n|\n/)
-    .map((text) => text.trim())
-    .filter(Boolean);
   const contact = normalized(item.path) === normalized(CONTACT[data.site]);
   const about = contact && !school;
   const directMail =
@@ -116,6 +114,9 @@ export function Article({
     process.env.BK_CONTACT_SALT &&
     process.env.BK_READONLY_PREVIEW !== "1" &&
     persistentDatabaseConfigured(data.site)
+  );
+  const contactForm = contact && (
+    <ContactForm english={en} fallback={directMail} deliveryEnabled={deliveryEnabled} />
   );
   const links = (item.links || []).flatMap((l) => (safeUrl(l.url) ? [l] : []));
   const children = data.items.filter(
@@ -195,18 +196,7 @@ export function Article({
           />
         )}
         <div className="bk-prose" lang={contentLocale}>
-          {body
-            .filter(
-              (p) =>
-                p !== item.summary &&
-                p.toLocaleLowerCase() !== item.title.toLocaleLowerCase(),
-            )
-            .map((p, n) => {
-              if (about && p.startsWith("## ")) return <h2 key={n}>{p.slice(3)}</h2>;
-              if (normalized(item.path) === "/vare-laerere" && p.includes(" | "))
-                return <h2 key={n}>{p}</h2>;
-              return <p key={n}>{p}</p>;
-            })}
+          <ArticleText item={item} locale={locale} />
         </div>
         {!!links.length && (
           <nav
@@ -230,14 +220,13 @@ export function Article({
             ))}
           </div>
         )}
-        {about && <AboutDetails locale={locale} email={directMail} />}
-        {contact && (
-          <ContactForm
-            english={en}
-            fallback={directMail}
-            deliveryEnabled={deliveryEnabled}
-          />
-        )}
+        {about && <AboutDetails locale={locale} email={directMail} people={item.people} />}
+        {contact && preview ? (
+          <>
+            <p>Kontaktskjemaet er deaktivert i forhåndsvisningen.</p>
+            <div inert>{contactForm}</div>
+          </>
+        ) : contactForm}
       </div>
     </article>
   );

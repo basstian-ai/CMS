@@ -549,7 +549,13 @@ test("tilbaketrukket medium sperres atomisk ved publisering og fjernes fra synli
       }),
       /mistet publiseringsretten/,
     );
-    assert.deepEqual((await hideRetiredMedia(site, [proposed]))[0].links, []);
+    const [filtered] = await hideRetiredMedia(site, [{
+      ...proposed, body: "Se [bildet](" + url + ").",
+      people: [{ group: "Stab", name: "Test", role: "Ansatt", photo: url }],
+    }]);
+    assert.deepEqual(filtered.links, []);
+    assert.equal(filtered.body, "Se bildet.");
+    assert.equal(filtered.people?.[0].photo, undefined);
     const removed: string[] = [];
     assert.equal(
       await finishRetirement(site, retired, async (path) => {
@@ -566,4 +572,33 @@ test("tilbaketrukket medium sperres atomisk ved publisering og fjernes fra synli
       }),
       true,
     );
+  }));
+
+test("nyheter og sider kan sendes rett fra skjemaet og beholder publisert versjon under redigering", async () =>
+  withTestDb(async () => {
+    for (const kind of ["post", "page"] as const) {
+      const id = "direkte-" + kind;
+      const item = { id, site, kind, path: "/" + id, title: "Tittel", summary: "Ingress", body: "Første tekst" } as const;
+      const submit = { id, action: "submit", expected: 0, requestId: id + "-send", value: item } as const;
+      assert.equal(await changeContent(site, writer, submit), 1);
+      assert.equal(await changeContent(site, writer, submit), 1);
+      assert.equal((await getRevisions(site, id))[0].stage, "review");
+      assert.ok(!(await getPublishedItems(site)).find(i => i.id === id));
+      await assert.rejects(changeContent(site, { ...publisher, id: writer.id }, {
+        id, action: "publish", expected: 1, requestId: id + "-egen",
+      }), /annen person/);
+      await changeContent(site, publisher, { id, action: "publish", expected: 1, requestId: id + "-publiser" });
+      const live = (await getPublishedItems(site)).find(i => i.id === id)!;
+      if (kind === "post") assert.ok(Number.isFinite(Date.parse(live.date!)));
+      else assert.equal(live.date, undefined);
+      await changeContent(site, writer, {
+        ...submit, expected: 2, requestId: id + "-endre",
+        value: { ...live, body: "Andre tekst", date: kind === "post" ? "2020-01-05" : undefined },
+      });
+      assert.equal((await getPublishedItems(site)).find(i => i.id === id)?.body, live.body);
+      await changeContent(site, publisher, { id, action: "publish", expected: 3, requestId: id + "-godkjenn" });
+      const updated = (await getPublishedItems(site)).find(i => i.id === id)!;
+      assert.equal(updated.body, "Andre tekst");
+      assert.equal(updated.date, kind === "post" ? "2020-01-05" : undefined);
+    }
   }));

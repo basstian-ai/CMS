@@ -1,15 +1,35 @@
 "use client";
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo, useEffect } from "react";
 import Link from "next/link";
 import type { ContentItem } from "../../../lib/types";
 import {
   canDiscardDraft,
+  canonicalPath,
   needsAnotherPublisher,
   type Change,
   type Revision,
   type Role,
 } from "../../../lib/cms/model";
-import { kindLabels, shownTime, statusLabels } from "../labels";
+import { editorDate, kindLabels, shownTime, statusLabels } from "../labels";
+import {
+  publishedAddressLocked,
+  publicDestination,
+  suggestedAddress,
+} from "../../../lib/cms/addresses";
+import { defaultPeople } from "../../../lib/people";
+import { BodyField, MediaField, PeopleField } from "./fields";
+import type { LibraryFile } from "../../../lib/cms/media-library";
+import { useLocalDraft, type LocalDraft } from "./local-draft";
+
+const confirmations: Partial<Record<Change, string>> = {
+  save: "Kladd lagret.",
+  submit: "Sendt til godkjenning.",
+  publish: "Publisert.",
+  schedule: "Publisering planlagt.",
+  withdraw: "Innholdet er avpublisert.",
+  restore: "Versjonen er hentet som ny kladd.",
+  return: "Sendt tilbake til skribenten.",
+};
 type Props = {
   actor: string;
   role: Role;
@@ -17,6 +37,10 @@ type Props = {
   seed?: ContentItem;
   history: Revision[];
   draftDiscarded: boolean;
+  occupied: string[];
+  library: LibraryFile[];
+  section?: string;
+  feedback?: string;
 };
 export default function EditorForm({
   actor,
@@ -25,6 +49,10 @@ export default function EditorForm({
   seed,
   history,
   draftDiscarded,
+  occupied,
+  library,
+  section,
+  feedback,
 }: Props) {
   const [value, set] = useState(item),
     [reason, comment] = useState(""),
@@ -40,13 +68,128 @@ export default function EditorForm({
       ? seed
       : history.find((r) => r.number === head.publishedVersion)?.item
     : seed;
-  const dirty = JSON.stringify(value) !== JSON.stringify(item);
+  const editable = Object.keys(fieldNames) as (keyof typeof fieldNames)[];
+  const changed = editable.filter(
+    (k) => JSON.stringify(value[k]) !== JSON.stringify(item[k]),
+  );
+  const dirty = changed.length > 0 || item.kind !== value.kind;
   const displayStage = stage === "discarded" && baseline ? "published" : stage;
-  function modify(k: keyof ContentItem, v: unknown) {
-    set({ ...value, [k]: v });
+  const isNew = !version && !seed;
+  const lockedAddress =
+    !!section || publishedAddressLocked(item.site, seed, history);
+  const archive = seed?.kind === "sermon";
+  const isHome = section === "forside",
+    isMenu = section === "hovedmeny";
+  const [manualPath, setManualPath] = useState(!isNew || !!section);
+  const taken = useMemo(() => new Set(occupied), [occupied]);
+  const [files, setFiles] = useState(library);
+  useEffect(() => {
+    let active = true;
+    async function refresh() {
+      try {
+        const response = await fetch("/api/editor/filer", {
+          cache: "no-store",
+        });
+        if (response.ok) {
+          const current: LibraryFile[] = await response.json();
+          if (active) setFiles(current);
+        }
+      } catch {
+        /* The current file list is still usable offline. */
+      }
+    }
+    window.addEventListener("focus", refresh);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+  const images = files.filter((f) => f.type.startsWith("image/"));
+  const isPeople =
+    item.site === "kirke" && canonicalPath(item.path) === "/om-oss";
+  const storageKey = [
+    "bk-editor",
+    item.site,
+    actor,
+    isNew ? "new-" + (section ?? item.kind) : item.id,
+  ].join(":");
+  function recover(saved: LocalDraft) {
+    if (saved.version !== version) {
+      const patch = Object.fromEntries(
+        (saved.changed ?? [])
+          .filter(
+            (k) =>
+              Object.hasOwn(fieldNames, k) && !(k === "path" && lockedAddress),
+          )
+          .map((k) => [k, saved.value[k]]),
+      );
+      set({ ...item, ...patch });
+    } else {
+      set({
+        ...saved.value,
+        id: isNew && !section ? saved.value.id : item.id,
+        site: item.site,
+      });
+    }
+    comment(saved.reason);
+    setWhen(saved.when);
+    setManualPath(saved.manualPath);
+  }
+  const local = useLocalDraft(
+    storageKey,
+    { value, reason, when, version, manualPath, changed },
+    dirty || !!reason || !!when,
+    recover,
+  );
+  const message =
+    feedback && Object.hasOwn(confirmations, feedback)
+      ? confirmations[feedback as Change]
+      : undefined;
+  function resetLocal() {
+    if (!confirm("Vil du forkaste de ulagrede endringene i denne fanen?"))
+      return;
+    set(item);
+    comment("");
+    setWhen("");
+    setManualPath(!isNew || !!section);
+    notify("");
+    local.reset();
+  }
+  function loadLatest() {
+    try {
+      const raw = sessionStorage.getItem(storageKey);
+      if (!raw && dirty) throw new Error();
+      if (isNew && raw) {
+        sessionStorage.setItem(
+          ["bk-editor", item.site, actor, value.id].join(":"),
+          raw,
+        );
+        local.forget();
+      }
+    } catch {
+      notify(
+        "Kopier de ulagrede endringene før du laster siden på nytt. Nettleseren kunne ikke bevare den lokale kopien.",
+      );
+      return;
+    }
+    if (isNew)
+      window.location.assign(
+        "/admin/innhold?id=" + encodeURIComponent(value.id),
+      );
+    else window.location.reload();
+  }
+  function modify<K extends keyof ContentItem>(k: K, v: ContentItem[K]) {
+    set((previous) => {
+      const next = { ...previous, [k]: v };
+      if (!manualPath && !lockedAddress && (k === "title" || k === "kind"))
+        next.path = suggestedAddress(item.site, next.kind, next.title, taken);
+      return next;
+    });
   }
   async function act(action: Change, target?: number) {
-    if (action !== "save" && action !== "discard" && dirty) {
+    const includeValue =
+      action === "save" || (action === "submit" && (dirty || isNew));
+    if (!includeValue && action !== "discard" && dirty) {
       notify("Lagre kladden før du fortsetter.");
       return;
     }
@@ -72,9 +215,9 @@ export default function EditorForm({
       scheduledAt:
         action === "schedule" ? new Date(when).toISOString() : undefined,
       expected: version,
-      id: item.id,
+      id: value.id,
       reason,
-      ...(action === "save" ? { value } : {}),
+      ...(includeValue ? { value } : {}),
       target,
     });
     if (request.current?.body !== body)
@@ -92,14 +235,17 @@ export default function EditorForm({
       });
       const result = await r.json();
       if (!r.ok) throw new Error(result.error);
-      const editUrl = "/admin/innhold?id=" + encodeURIComponent(item.id);
+      local.forget();
+      const editUrl = "/admin/innhold?id=" + encodeURIComponent(value.id);
       if (action === "discard") {
         const destination = baseline
           ? editUrl + "&forkastet=1"
           : "/admin?status=draft&forkastet=1";
         window.location.assign(destination);
       } else {
-        window.location.assign(editUrl + "&lagret=1");
+        window.location.assign(
+          editUrl + "&handling=" + action + "&v=" + result.number,
+        );
       }
     } catch (e) {
       notify(
@@ -112,81 +258,172 @@ export default function EditorForm({
   const needsOther = head && needsAnotherPublisher(head, actor);
   return (
     <>
-      <Link className="bk-back" href="/admin">
+      <Link onNavigate={local.guard} className="bk-back" href="/admin">
         ← Alt innhold
       </Link>
       <div className="bk-heading">
-        <h1>{item.title || "Opprett innhold"}</h1>
-        <span className={"bk-status " + displayStage}>{statusLabels[displayStage]}</span>
+        <h1>
+          {isHome
+            ? "Rediger forsiden"
+            : isMenu
+              ? "Rediger hovedmenyen"
+              : item.title ||
+                {
+                  page: "Ny side",
+                  post: "Ny nyhet",
+                  sermon: "Ny tale",
+                  event: "Ny samling",
+                }[value.kind]}
+        </h1>
+        <span className={"bk-status " + displayStage}>
+          {statusLabels[displayStage]}
+        </span>
       </div>
+      {head && (
+        <a className="bk-jump" href="#publisering">
+          Til publisering ↓
+        </a>
+      )}
       {draftDiscarded && <p role="status">Kladden er forkastet.</p>}
-      <div className="bk-columns">
+      {message && (
+        <p className="bk-notice" role="status">
+          {message}{" "}
+          {feedback === "publish" && (
+            <a href={publicDestination(item.path)}>Se på nettstedet ↗</a>
+          )}
+        </p>
+      )}
+      {local.recovered && (
+        <p className="bk-notice" role="status">
+          Ulagrede endringer fra denne fanen er hentet tilbake.
+        </p>
+      )}
+      {local.older && (
+        <div className="bk-panel">
+          <strong>Det finnes ulagret tekst fra en eldre versjon.</strong>
+          <p>Sammenlign med den nyeste versjonen før du bruker teksten.</p>
+          {(local.older.changed ?? [])
+            .filter((k) => Object.hasOwn(fieldNames, k))
+            .map((k) => (
+              <details key={k} open>
+                <summary>{fieldNames[k as keyof typeof fieldNames]}</summary>
+                <p>Nyeste versjon</p>
+                <pre>{display(item[k])}</pre>
+                <p>Din lokale endring</p>
+                <pre>{display(local.older!.value[k])}</pre>
+              </details>
+            ))}
+          <button
+            type="button"
+            onClick={() => {
+              recover(local.older!);
+              local.clearOlder();
+            }}
+          >
+            Bruk mine endrede felt
+          </button>{" "}
+          <button
+            type="button"
+            className="bk-secondary"
+            onClick={local.clearOlder}
+          >
+            Behold nyeste versjon
+          </button>
+        </div>
+      )}
+      <div className="bk-columns" inert={!local.ready || !!local.older || busy}>
         <form
           className="bk-form"
           onSubmit={(e) => {
             e.preventDefault();
-            void act("save");
+            const button = (e.nativeEvent as SubmitEvent)
+              .submitter as HTMLButtonElement | null;
+            void act(button?.value === "submit" ? "submit" : "save");
           }}
         >
-          <label>
-            Innholdstype
-            <select
-              value={value.kind}
-              disabled={Boolean(version || seed)}
-              onChange={(e) => modify("kind", e.target.value)}
-            >
-              {["post", "page", "sermon"].map((k) => (
-                <option key={k} value={k}>
-                  {kindLabels[k]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Tittel
-            <input
-              value={value.title}
-              required
-              maxLength={250}
-              onChange={(e) => modify("title", e.target.value)}
-            />
-          </label>
-          <label>
-            Nettadresse
-            <input
-              value={value.path}
-              readOnly={Boolean(
-                seed || history.some((h) => h.stage === "published"),
+          {!section && isNew && (
+            <label>
+              Innholdstype
+              <select
+                value={value.kind}
+                disabled={Boolean(version || seed)}
+                onChange={(e) =>
+                  modify("kind", e.target.value as ContentItem["kind"])
+                }
+              >
+                {["post", "page", "sermon"].map((k) => (
+                  <option key={k} value={k}>
+                    {kindLabels[k]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {!isMenu && (
+            <label>
+              Tittel
+              <input
+                value={value.title}
+                required
+                maxLength={250}
+                onChange={(e) => modify("title", e.target.value)}
+              />
+            </label>
+          )}
+          {!isMenu && (
+            <label>
+              Ingress
+              <textarea
+                rows={3}
+                value={value.summary}
+                onChange={(e) => modify("summary", e.target.value)}
+              />
+            </label>
+          )}
+          {!section && (
+            <BodyField value={value.body} change={(v) => modify("body", v)} />
+          )}
+          {!section && (
+            <label>
+              Nettadresse
+              <input
+                aria-label="Nettadresse"
+                value={value.path}
+                readOnly={lockedAddress}
+                required
+                onChange={(e) => {
+                  setManualPath(!!e.target.value);
+                  modify("path", e.target.value);
+                }}
+              />
+              <small>
+                {lockedAddress
+                  ? "Publiserte adresser beholdes så gamle lenker virker."
+                  : "Foreslås fra tittelen. Du kan endre adressen selv."}
+              </small>
+            </label>
+          )}
+          {!section && (value.kind !== "page" || !!value.date) && (
+            <label>
+              {value.kind === "post" ? "Nyhetsdato" : "Dato"}
+              <input
+                aria-label={value.kind === "post" ? "Nyhetsdato" : "Dato"}
+                type={archive ? "text" : "date"}
+                readOnly={archive}
+                value={archive ? (value.date ?? "") : editorDate(value.date)}
+                onChange={(e) => modify("date", e.target.value)}
+              />
+              {value.kind === "post" && !value.date && (
+                <small>
+                  Publiseringsdato settes automatisk. Velg en dato her for å
+                  overstyre.
+                </small>
               )}
-              required
-              onChange={(e) => modify("path", e.target.value)}
-              placeholder="/nyheter/sommerfest/"
-            />
-          </label>
-          <label>
-            Ingress
-            <textarea
-              rows={3}
-              value={value.summary}
-              onChange={(e) => modify("summary", e.target.value)}
-            />
-          </label>
-          <label>
-            Tekst
-            <textarea
-              rows={14}
-              value={value.body}
-              onChange={(e) => modify("body", e.target.value)}
-            />
-          </label>
-          <label>
-            Dato
-            <input
-              placeholder="ÅÅÅÅ-MM-DD"
-              value={value.date ?? ""}
-              onChange={(e) => modify("date", e.target.value)}
-            />
-          </label>
+              {archive && (
+                <small>Opprinnelig dato beholdes for podkastabonnenter.</small>
+              )}
+            </label>
+          )}
           {value.kind === "sermon" && (
             <>
               <label>
@@ -196,85 +433,158 @@ export default function EditorForm({
                   onChange={(e) => modify("speaker", e.target.value)}
                 />
               </label>
-              <label>
-                Lydadresse
-                <input
-                  value={value.audio ?? ""}
-                  onChange={(e) => modify("audio", e.target.value)}
-                  placeholder="/images/stories/media/…"
+              {archive ? (
+                <label>
+                  Lydadresse
+                  <input
+                    aria-label="Lydadresse"
+                    readOnly
+                    value={value.audio ?? ""}
+                  />
+                  <small>
+                    Arkivopptakets lydadresse beholdes for podkastabonnenter.
+                  </small>
+                </label>
+              ) : (
+                <MediaField
+                  label="Lyd"
+                  value={value.audio}
+                  files={files.filter((f) => f.type === "audio/mpeg")}
+                  onChange={(v) => modify("audio", v)}
                 />
-              </label>
+              )}
             </>
           )}
-          <label>
-            Bildeadresse
-            <input
-              value={value.image ?? ""}
-              onChange={(e) => modify("image", e.target.value)}
+          {!isMenu && (
+            <MediaField
+              label="Bilde"
+              files={images}
+              value={value.image}
+              onChange={(v) => modify("image", v)}
             />
-          </label>
-          <fieldset>
-            <legend>Lenker</legend>
-            {value.links?.map((l, index) => (
-              <div className="bk-links" key={index}>
-                <label>
-                  Lenketekst
-                  <input
-                    value={l.label}
-                    onChange={(e) =>
-                      modify(
-                        "links",
-                        value.links?.map((x, i) =>
-                          i === index ? { ...x, label: e.target.value } : x,
-                        ),
-                      )
-                    }
-                  />
-                </label>
-                <label>
-                  Adresse
-                  <input
-                    value={l.url}
-                    onChange={(e) =>
-                      modify(
-                        "links",
-                        value.links?.map((x, i) =>
-                          i === index ? { ...x, url: e.target.value } : x,
-                        ),
-                      )
-                    }
-                  />
-                </label>
+          )}
+          {isPeople && (
+            <PeopleField
+              people={value.people ?? defaultPeople}
+              images={images}
+              change={(v) => modify("people", v)}
+            />
+          )}
+          {!isHome && (
+            <details
+              className="bk-link-fields"
+              open={isMenu || !!item.links?.length}
+            >
+              <summary>
+                {isMenu ? "Menypunkter" : "Lenker under teksten"}
+              </summary>
+              <fieldset>
+                <legend className="bk-sr">Lenker</legend>
+                {value.links?.map((l, index) => (
+                  <div className="bk-links" key={index}>
+                    <label>
+                      Lenketekst
+                      <input
+                        value={l.label}
+                        onChange={(e) =>
+                          modify(
+                            "links",
+                            value.links?.map((x, i) =>
+                              i === index ? { ...x, label: e.target.value } : x,
+                            ),
+                          )
+                        }
+                      />
+                    </label>
+                    <label>
+                      Adresse
+                      <input
+                        value={l.url}
+                        onChange={(e) =>
+                          modify(
+                            "links",
+                            value.links?.map((x, i) =>
+                              i === index ? { ...x, url: e.target.value } : x,
+                            ),
+                          )
+                        }
+                      />
+                    </label>
+                    {isMenu && index > 0 && (
+                      <button
+                        type="button"
+                        className="bk-quiet"
+                        onClick={() => {
+                          const links = [...(value.links ?? [])];
+                          [links[index - 1], links[index]] = [
+                            links[index],
+                            links[index - 1],
+                          ];
+                          modify("links", links);
+                        }}
+                      >
+                        Flytt opp
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="bk-secondary"
+                      onClick={() =>
+                        modify(
+                          "links",
+                          value.links?.filter((_, i) => i !== index),
+                        )
+                      }
+                    >
+                      Fjern
+                    </button>
+                  </div>
+                ))}
                 <button
                   type="button"
                   className="bk-secondary"
                   onClick={() =>
-                    modify(
-                      "links",
-                      value.links?.filter((_, i) => i !== index),
-                    )
+                    modify("links", [
+                      ...(value.links ?? []),
+                      { label: "", url: "" },
+                    ])
                   }
                 >
-                  Fjern
+                  Legg til lenke
                 </button>
-              </div>
-            ))}
-            <button
-              type="button"
-              className="bk-secondary"
-              onClick={() =>
-                modify("links", [
-                  ...(value.links ?? []),
-                  { label: "", url: "" },
-                ])
-              }
-            >
-              Legg til lenke
+              </fieldset>
+            </details>
+          )}
+          <div className="bk-controls">
+            <button disabled={busy || (!isNew && !dirty && !reason)}>
+              Lagre kladd
             </button>
-          </fieldset>
-          <button disabled={busy}>Lagre kladd</button>
+            {(isNew || dirty) && (
+              <button value="submit" className="bk-secondary" disabled={busy}>
+                Send til godkjenning
+              </button>
+            )}
+          </div>
+          {(dirty || reason || when) && (
+            <button type="button" className="bk-quiet" onClick={resetLocal}>
+              Angre ulagrede endringer
+            </button>
+          )}
+          <small aria-live="polite">
+            {busy ? "Lagrer …" : dirty ? "Ulagrede endringer" : ""}
+          </small>
+          {error && (
+            <p role="alert">
+              {error}{" "}
+              {error.includes("nyere") && (
+                <button type="button" className="bk-quiet" onClick={loadLatest}>
+                  Hent nyeste versjon
+                </button>
+              )}
+            </p>
+          )}
         </form>
-        <aside className="bk-side">
+        <aside className="bk-side" id="publisering">
           <h2>Publisering</h2>
           <p>
             {version
@@ -283,6 +593,7 @@ export default function EditorForm({
           </p>
           {head && (
             <Link
+              onNavigate={local.guard}
               href={
                 "/admin/forhandsvisning?id=" +
                 encodeURIComponent(item.id) +
@@ -293,7 +604,11 @@ export default function EditorForm({
               Forhåndsvis versjon {version} ↗
             </Link>
           )}
-          {baseline && <a href={baseline.path}>Åpne publisert side ↗</a>}
+          {baseline && (
+            <a href={publicDestination(baseline.path)}>
+              Åpne publisert side ↗
+            </a>
+          )}
           <label>
             Kommentar
             <textarea
@@ -303,7 +618,7 @@ export default function EditorForm({
               placeholder="Til den som gjennomgår endringen"
             />
           </label>
-          {head?.stage === "draft" && (
+          {head?.stage === "draft" && !dirty && (
             <button disabled={busy || dirty} onClick={() => act("submit")}>
               Send til godkjenning
             </button>
@@ -379,28 +694,13 @@ export default function EditorForm({
               Avpubliser
             </button>
           )}
-          <p aria-live="polite">
-            {busy ? "Lagrer …" : dirty ? "Du har ulagrede endringer." : ""}
-          </p>
-          <p role="alert">{error}</p>
+          {error && <p>{error}</p>}
         </aside>
       </div>
-      {head && stage !== "discarded" && (
+      {head && ["review", "draft", "scheduled"].includes(stage) && (
         <section className="bk-panel">
           <h2>Endringer fra publisert versjon</h2>
-          {(
-            [
-              "title",
-              "path",
-              "summary",
-              "body",
-              "speaker",
-              "audio",
-              "image",
-              "links",
-              "date",
-            ] as const
-          )
+          {editable
             .filter(
               (k) =>
                 JSON.stringify(baseline?.[k] ?? "") !==
@@ -430,6 +730,7 @@ export default function EditorForm({
                 {r.reason && <p>{r.reason}</p>}
                 <div className="bk-controls">
                   <Link
+                    onNavigate={local.guard}
                     href={
                       "/admin/forhandsvisning?id=" +
                       encodeURIComponent(item.id) +
@@ -479,9 +780,16 @@ const fieldNames = {
   image: "Bilde",
   links: "Lenker",
   date: "Dato",
+  people: "Personer",
 };
 function display(v: unknown) {
   return Array.isArray(v)
-    ? v.map((l) => l.label + " — " + l.url).join("\n")
+    ? v
+        .map((l) =>
+          "group" in l
+            ? [l.group, l.name, l.role, l.photo].filter(Boolean).join(" · ")
+            : l.label + " — " + l.url,
+        )
+        .join("\n")
     : String(v ?? "—");
 }

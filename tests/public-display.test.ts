@@ -50,3 +50,21 @@ test("Norsk søk, språklenker og tillatte medier", () => {
     "/images/stories/media/test.mp3",
   );
 });
+
+test("datovelgeren viser samme Oslo-dag som nyheten", async () => {
+  const { editorDate } = await import("../app/admin/labels");
+  assert.equal(editorDate("2026-05-14T22:30:00Z"), "2026-05-15");
+  assert.equal(editorDate("2026-05-14"), "2026-05-14");
+  assert.equal(editorDate(), "");
+});
+
+test("redaktørens mellomtitler, punktlister og tekstlenker blir publisert i artikkelen", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { ArticleText } = await import("../components/public/article-text");
+  const item = { ...allDay, body: "## Program\n- Musikk\n- Kafé\nLes [mer om oss](/om-oss)." };
+  const markup = renderToStaticMarkup(createElement(ArticleText, { item, locale: "nb" }));
+  assert.match(markup, /<h2>Program<\/h2>/);
+  assert.match(markup, /<ul><li>Musikk<\/li><li>Kafé<\/li><\/ul>/);
+  assert.match(markup, /<a href="\/om-oss">mer om oss<\/a>/);
+});
