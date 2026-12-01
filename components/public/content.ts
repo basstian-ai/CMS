@@ -195,6 +195,6 @@ export function sectionName(path: string, locale: Locale) {
   return sections[path as keyof typeof sections]?.[locale === "nb" ? 0 : 1];
 }
 
-export const CONTACT = { kirke: "/contact/", skole: "/kontakt-oss/" };
+export const CONTACT = { kirke: "/om-oss", skole: "/kontakt-oss/" };
 export const siteName = (site: Site) =>
   site === "skole" ? "Bykirken Kulturskole" : "Bykirken";

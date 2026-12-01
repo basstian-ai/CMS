@@ -13,7 +13,7 @@ import {
 } from "./content";
 
 const churchMenu = [
-  ["/contact/", "Om oss", "About"],
+  [CONTACT.kirke, "Om oss", "About"],
   ["/bidra/", "Bli med", "Get involved"],
   ["/kalender/", "Kalender", "Calendar"],
   ["/taler/", "Taler", "Sermons"],

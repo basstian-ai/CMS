@@ -1,6 +1,7 @@
 import { Arrow, Icon } from "./frame";
 import { AudioPlayer } from "./audio-player";
 import {
+  CONTACT,
   dated,
   eventWhen,
   localUrl,
@@ -156,7 +157,7 @@ export function Home({ data, locale }: { data: PublicData; locale: Locale }) {
               </a>
               <a
                 className="bk-button bk-quiet"
-                href={localUrl(school ? "/pamelding/" : "/contact/", locale)}
+                href={localUrl(school ? "/pamelding/" : CONTACT.kirke, locale)}
               >
                 {school
                   ? en
@@ -197,7 +198,7 @@ export function Home({ data, locale }: { data: PublicData; locale: Locale }) {
             <Icon type="pin" />
             Træleborgveien 11, Tønsberg
           </span>
-          <a href={localUrl(school ? "/priser/" : "/contact/", locale)}>
+          <a href={localUrl(school ? "/priser/" : CONTACT.kirke, locale)}>
             {school
               ? en
                 ? "Fees and terms"
@@ -248,7 +249,7 @@ export function Home({ data, locale }: { data: PublicData; locale: Locale }) {
                   {en
                     ? "No upcoming events are listed. Please contact us for the next gathering."
                     : "Ingen kommende samlinger er oppført. Ta gjerne kontakt for tidspunktet for neste samling."}{" "}
-                  <a href={localUrl("/contact/", locale)}>
+                  <a href={localUrl(CONTACT.kirke, locale)}>
                     {en ? "Contact" : "Kontakt"}
                   </a>
                 </p>

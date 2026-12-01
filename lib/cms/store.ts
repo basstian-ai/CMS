@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { ContentItem, Site } from "../types";
 import { mediaList, managedMediaReferences, hideRetiredMedia } from "../media";
-import { getBaseContent } from "../base-content";
+import { getBaseContent, oldChurchContactId } from "../base-content";
 import {
   canonicalPath,
   fail,
@@ -21,6 +21,7 @@ export async function getPublishedItems(site: Site): Promise<ContentItem[]> {
   );
   if (!readonlyPreview()) {
     for (const [id, value] of Object.entries(await getMap(site, "published"))) {
+      if (site === "kirke" && id === oldChurchContactId) continue;
       if (value === "null") base.delete(id);
       else base.set(id, JSON.parse(value));
     }

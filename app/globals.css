@@ -551,6 +551,70 @@ body {
   object-fit: contain;
   margin-bottom: 25px;
 }
+.bk-about {
+  max-width: 980px;
+}
+.bk-about .bk-lead {
+  max-width: 650px;
+  font-family: var(--bk-display);
+  font-size: clamp(1.55rem, 3.6vw, 2.65rem);
+  line-height: 1.25;
+}
+.bk-about .bk-about-banner {
+  display: block;
+  aspect-ratio: 2000 / 866;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.bk-about-section {
+  margin-top: 36px;
+  padding-top: 26px;
+  border-top: 1px solid var(--bk-line);
+}
+.bk-about-section h2 {
+  margin-bottom: 18px;
+  font-size: clamp(1.75rem, 3vw, 2.35rem);
+}
+.bk-about-address {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  font-style: normal;
+}
+.bk-about-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 18px;
+  max-width: 800px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bk-about-people li {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--bk-line);
+  border-radius: 4px;
+}
+.bk-about-people img {
+  width: 76px;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 3px;
+}
+.bk-about-people li > div:only-child {
+  grid-column: 1 / -1;
+}
+.bk-about-people h3 {
+  margin-bottom: 4px;
+  font-size: 1.3rem;
+}
+.bk-about-people p {
+  color: var(--bk-muted);
+}
 .bk-intro-row {
   display: flex;
   flex-wrap: wrap;

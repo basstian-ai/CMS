@@ -1,6 +1,7 @@
 import { Arrow } from "./frame";
 import { AudioPlayer } from "./audio-player";
 import {
+  CONTACT,
   dated,
   eventWhen,
   fold,
@@ -220,7 +221,7 @@ export function Directory({
                   ? "No matching content."
                   : "Ingen treff."}{" "}
               {isCalendar && (
-                <a href={localUrl("/contact/", locale)}>
+                <a href={localUrl(CONTACT.kirke, locale)}>
                   {en ? "Contact Bykirken" : "Kontakt Bykirken"}
                 </a>
               )}

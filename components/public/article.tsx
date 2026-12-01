@@ -2,6 +2,7 @@ import { Arrow } from "./frame";
 import { redisConfig } from "@/lib/redis";
 import { ContactForm } from "./contact-form";
 import { AudioPlayer } from "./audio-player";
+import { AboutDetails } from "./about";
 import {
   CONTACT,
   dated,
@@ -103,8 +104,9 @@ export function Article({
     .map((text) => text.trim())
     .filter(Boolean);
   const contact = normalized(item.path) === normalized(CONTACT[data.site]);
+  const about = contact && !school;
   const directMail =
-    item.links?.find((l) => l.url.startsWith("mailto:"))?.url ||
+    item.links?.find((l) => l.url.startsWith("mailto:") && safeUrl(l.url))?.url ||
     (school ? "mailto:kenneth@bykirken.no" : "mailto:post@bykirken.no");
   const deliveryEnabled = !!(
     contact &&
@@ -142,7 +144,7 @@ export function Article({
         )}{" "}
         / <span lang={contentLocale}>{item.title}</span>
       </nav>
-      <div className="bk-story">
+      <div className={about ? "bk-story bk-about" : "bk-story"}>
         <h1 lang={contentLocale}>{item.title}</h1>
         {en && contentLocale === "nb" && (
           <p className="bk-count">This content is available in Norwegian.</p>
@@ -186,7 +188,11 @@ export function Article({
           </div>
         )}
         {publicImage(item) && (
-          <img className="bk-article-image" src={publicImage(item)} alt="" />
+          <img
+            className={about ? "bk-article-image bk-about-banner" : "bk-article-image"}
+            src={publicImage(item)}
+            alt=""
+          />
         )}
         <div className="bk-prose" lang={contentLocale}>
           {body
@@ -195,13 +201,12 @@ export function Article({
                 p !== item.summary &&
                 p.toLocaleLowerCase() !== item.title.toLocaleLowerCase(),
             )
-            .map((p, n) =>
-              normalized(item.path) === "/vare-laerere" && p.includes(" | ") ? (
-                <h2 key={n}>{p}</h2>
-              ) : (
-                <p key={n}>{p}</p>
-              ),
-            )}
+            .map((p, n) => {
+              if (about && p.startsWith("## ")) return <h2 key={n}>{p.slice(3)}</h2>;
+              if (normalized(item.path) === "/vare-laerere" && p.includes(" | "))
+                return <h2 key={n}>{p}</h2>;
+              return <p key={n}>{p}</p>;
+            })}
         </div>
         {!!links.length && (
           <nav
@@ -210,7 +215,7 @@ export function Article({
           >
             {links.map((l, n) => (
               <a key={n} href={localUrl(l.url, locale)}>
-                {l.label || l.url} <Arrow diagonal={!l.url.startsWith("/")} />
+                {l.label || l.url} {!about && <Arrow diagonal={!l.url.startsWith("/")} />}
               </a>
             ))}
           </nav>
@@ -225,6 +230,7 @@ export function Article({
             ))}
           </div>
         )}
+        {about && <AboutDetails locale={locale} email={directMail} />}
         {contact && (
           <ContactForm
             english={en}

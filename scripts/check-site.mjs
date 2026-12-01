@@ -38,7 +38,7 @@ for (const path of [
   "/sok?q=test",
   "/nettstedskart",
   ...(site === "kirke"
-    ? ["/kalender", "/taler", "/gi-en-gave", "/contact"]
+    ? ["/kalender", "/taler", "/gi-en-gave", "/om-oss"]
     : ["/kurstilbud", "/priser", "/kontakt-oss", "/pamelding"]),
 ])
   await check(path, path, render);
@@ -64,6 +64,16 @@ await check("Nettstedskart", "/sitemap.xml", async (r) => {
     throw Error("Ugyldig nettstedskart");
 });
 if (site === "kirke") {
+  await check(
+    "Permanent omdirigering til Om oss",
+    "/contact",
+    (r) => {
+      status(r, 308);
+      if (new URL(r.headers.get("location") ?? "", base).pathname !== "/om-oss")
+        throw Error("Feil mål for omdirigeringen");
+    },
+    { redirect: "manual" },
+  );
   const feed = JSON.parse(
     await readFile(new URL("../data/podcast.json", import.meta.url)),
   );

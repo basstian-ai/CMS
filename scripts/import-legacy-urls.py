@@ -30,7 +30,10 @@ def build(site, wxr):
         if key:
             if key[1] in ids:
                 raise ValueError('Overlappende WordPress-ID')
-            ids[key[1]] = row['path']
+            ids[key[1]] = (
+                '/om-oss' if site == 'kirke' and row['path'] == '/contact'
+                else row['path']
+            )
     media = dict(BRAND[site])
     for entry in json.loads((ROOT / 'scripts/import-images.json').read_text()):
         prefix = 'www/kulturskole/' if site == 'skole' else 'www/'
