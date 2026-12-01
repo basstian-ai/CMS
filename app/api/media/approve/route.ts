@@ -149,7 +149,7 @@ export async function POST(req: Request) {
         );
       }
     }
-    return Response.redirect(new URL("/admin/filer", req.url), 303);
+    return Response.redirect(new URL("/admin/filer?vis=opplastinger", req.url), 303);
   } catch (e) {
     return errorResponse(e);
   }

@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { Gallery } from "../filer/gallery";
 import { safeUrl } from "../../../components/public/content";
 import type { Person } from "../../../lib/types";
 import type { LibraryFile } from "../../../lib/cms/media-library";
@@ -15,6 +16,9 @@ export function MediaField({
   files: LibraryFile[];
   onChange: (v: string) => void;
 }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const noun = label === "Lyd" ? "lydfil" : "bilde";
   const selected = files.find((f) => f.url === value);
   return (
     <fieldset className="bk-media-field">
@@ -28,25 +32,21 @@ export function MediaField({
           height={90}
         />
       )}
-      {files.length > 0 ? (
-        <label>
-          Velg fra mediebiblioteket
-          <select
-            aria-label={label + " fra mediebiblioteket"}
-            value={selected?.url ?? ""}
-            onChange={(e) => onChange(e.target.value)}
-          >
-            <option value="">Velg fil</option>
-            {files.map((f) => (
-              <option key={f.url} value={f.url}>
-                {f.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : (
-        <small>Ingen godkjente filer av denne typen ennå.</small>
-      )}
+      {selected && <strong>{selected.label}</strong>}
+      <button type="button" className="bk-secondary" onClick={() => {
+        setOpen(true);
+        dialog.current?.showModal();
+      }}>{value ? "Bytt" : "Velg"} {noun}</button>
+      <dialog ref={dialog} className="bk-gallery-dialog" aria-label={"Velg " + noun} onClose={() => setOpen(false)}>
+        <div className="bk-gallery-heading"><h2>Velg {noun}</h2>
+          <button type="button" className="bk-quiet" onClick={() => dialog.current?.close()}>Lukk</button>
+        </div>
+        {open && <Gallery files={files} value={value} choose={file => {
+          onChange(file.url);
+          dialog.current?.close();
+        }} />}
+        <a href="/admin/filer?vis=opplastinger" target="_blank" rel="noreferrer">Last opp ny fil ↗</a>
+      </dialog>
       {value && (
         <button type="button" className="bk-quiet" onClick={() => onChange("")}>
           Fjern {label.toLowerCase()}

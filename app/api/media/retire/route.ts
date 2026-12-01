@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     );
     return Response.redirect(
       new URL(
-        "/admin/filer?status=" + (done ? "retired" : "retiring"),
+        "/admin/filer?vis=arkiv&status=" + (done ? "retired" : "retiring"),
         req.url,
       ),
       303,
