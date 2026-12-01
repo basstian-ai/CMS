@@ -9,11 +9,23 @@ import {
   getRevisions,
 } from "../lib/cms/store";
 import { nextRevision, validateItem } from "../lib/cms/model";
+import { canApproveMedia } from "../lib/media";
 import { verifyTotp } from "../lib/cms/auth";
 import { key } from "../lib/cms/persistence";
 const site = "kirke",
   writer = { id: "skribent", role: "writer" } as const,
   publisher = { id: "ansvarlig", role: "publisher" } as const;
+test("publiseringsansvarlig i kirken kan godkjenne egen MP3", () => {
+  const editor = { ...publisher, site } as const;
+  const audio = { author: editor.id, type: "audio/mpeg" };
+  const image = { author: editor.id, type: "image/jpeg" };
+  assert.ok(canApproveMedia(editor, audio));
+  assert.equal(canApproveMedia(editor, image), false);
+  assert.ok(canApproveMedia(editor, { ...image, author: writer.id }));
+  assert.equal(canApproveMedia({ ...editor, role: "writer" }, audio), false);
+  assert.equal(canApproveMedia({ ...editor, site: "skole" }, audio), false);
+});
+
 async function withTestDb(fn: () => Promise<void>) {
   const vars = [
     "BK_CMS_LOCAL_DIR",

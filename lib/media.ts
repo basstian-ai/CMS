@@ -1,6 +1,7 @@
 import { getMap, getText, dbOp, key } from "./cms/persistence";
 import { head, del, BlobNotFoundError } from "@vercel/blob";
 import { fail } from "./cms/model";
+import type { Editor } from "./cms/auth";
 import type { ContentItem, Site } from "./types";
 export function privateBlobToken() {
   return process.env.BK_PRIVATE_BLOB_TOKEN || process.env.BK_PRIVATE_BLOB_READ_WRITE_TOKEN;
@@ -26,6 +27,15 @@ export type MediaRecord = {
   retiredReason?: string;
   retiredUrl?: string;
 };
+export function canApproveMedia(
+  editor: Pick<Editor, "id" | "role" | "site">,
+  file: Pick<MediaRecord, "author" | "type">,
+) {
+  return editor.role === "publisher" && (
+    editor.id !== file.author || (editor.site === "kirke" && file.type === "audio/mpeg")
+  );
+}
+
 export async function getMedia(site: Site, path: string) {
   const record = await getText(site, "file:" + path);
   return record ? (JSON.parse(record) as MediaRecord) : null;

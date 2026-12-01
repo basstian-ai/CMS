@@ -1,7 +1,6 @@
-import {privateBlobToken} from "../../../lib/media";
 import Link from "next/link";
 import { getSite } from "../../../lib/site";
-import { mediaList } from "../../../lib/media";
+import { canApproveMedia, mediaList, privateBlobToken } from "../../../lib/media";
 import { requireEditor } from "../../../lib/cms/auth";
 import Upload from "./upload";
 export default async function Files() {
@@ -13,8 +12,9 @@ export default async function Files() {
       <Link href="/admin">← Redaksjonen</Link>
       <h1>Mediebibliotek</h1>
       <p>
-        Last opp til privat gjennomgang. En annen publiseringsansvarlig
-        bekrefter rettighetene før en fil kan deles offentlig.
+        Last opp til privat gjennomgang. {site === "kirke"
+          ? "En publiseringsansvarlig kan godkjenne egne MP3-filer. Bilder må godkjennes av en annen publiseringsansvarlig."
+          : "En annen publiseringsansvarlig må godkjenne filen."}
       </p>
       {privateBlobToken() ? (
         <Upload site={site} />
@@ -60,7 +60,7 @@ export default async function Files() {
               >
                 Åpne fil til kontroll
               </a>
-              {user.role === "publisher" && user.id !== m.author && (
+              {canApproveMedia(user, m) && (
                 <form method="POST" action="/api/media/approve">
                   <input type="hidden" name="path" value={m.path} />
                   <label>

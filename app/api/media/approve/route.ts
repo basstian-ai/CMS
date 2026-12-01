@@ -1,10 +1,11 @@
-import {privateBlobToken} from "../../../../lib/media";
 import sharp from "sharp";
 import { createHash, randomUUID } from "node:crypto";
 import { get, put } from "@vercel/blob";
 import { getSite } from "../../../../lib/site";
 import { currentEditor, requireOrigin } from "../../../../lib/cms/auth";
 import {
+  canApproveMedia,
+  privateBlobToken,
   getMedia,
   advanceMedia,
   checkSignature,
@@ -30,10 +31,10 @@ export async function POST(req: Request) {
     if (
       !file ||
       file.retiredBy ||
-      file.author === user.id ||
+      !canApproveMedia(user, file) ||
       form.get("rights") !== "on"
     )
-      return fail(403, "En annen ansvarlig må bekrefte publiseringsretten");
+      return fail(403, "Filen krever godkjenning fra en publiseringsansvarlig med rett til å godkjenne den.");
     if (
       !privateBlobToken() ||
       !process.env.BLOB_READ_WRITE_TOKEN
