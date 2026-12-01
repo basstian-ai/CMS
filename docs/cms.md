@@ -6,7 +6,7 @@
 
 1. Velg **Opprett innhold** eller åpne en eksisterende side, nyhet eller tale. Skriv tittel, ingress og tekst. Avsnitt skilles med tom linje. For taler oppgir du også taler, dato og godkjent MP3-adresse fra **Mediebibliotek**. Behold publiserte nettadresser slik at gamle lenker fortsetter å virke.
 2. Velg **Lagre kladd** før du forlater siden. Forhåndsvisningen viser den valgte revisjonen i nettstedets artikkelmal. I endringslisten kan du lese aktuelle felt ved siden av tidligere publisert verdi. **Forkast kladd** fjerner kladden fra kladdelisten. Du kan hente den igjen fra historikken.
-3. Velg **Send til godkjenning**. En annen bruker med rollen publiseringsansvarlig kan returnere revisjonen med kommentar, publisere straks eller velge dato og klokkeslett med **Godkjenn og planlegg**. Klokkeslettet tastes i nettleserens lokale tid. Godkjent tidspunkt vises i Oslo-tid. Nettstedet leser publisert versjon direkte. En ny endring blir en egen kladd.
+3. Velg **Send til godkjenning**. For en tale du har redigert i kirkens CMS, kan du som publiseringsansvarlig selv velge **Godkjenn og publiser** eller **Godkjenn og planlegg**. En annen bruker med rollen publiseringsansvarlig kan returnere revisjonen med kommentar, publisere straks eller velge dato og klokkeslett med **Godkjenn og planlegg**. Klokkeslettet tastes i nettleserens lokale tid. Godkjent tidspunkt vises i Oslo-tid. Nettstedet leser publisert versjon direkte. En ny endring blir en egen kladd.
 4. Bruk **Avpubliser** for å trekke innhold tilbake. For å gjenbruke en eldre versjon, velg **Bruk som ny kladd** i historikken og gå gjennom godkjenning på nytt. Varsle driftsansvarlig ved tilbaketrekking av en lydfil eller et bilde som også er tilgjengelig via en direkte filadresse.
 5. Ved konflikt, kopier egen tekst, last nyeste versjon og sammenlign. Nettverksfeil kan bety at lagringen allerede er gjennomført. Samme knapp med uendret innhold kan prøves igjen uten dobbelt publisering.
 
@@ -20,7 +20,7 @@ Ved bortfall av rettighet velger en publiseringsansvarlig **Trekk filen tilbake*
 
 ## Opprett personlige kontoer
 
-Kjør lokalt fra prosjektmappen med én kommando per **faktisk person**. Første godkjenning krever to ulike personer.
+Kjør lokalt fra prosjektmappen med én kommando per **faktisk person**.
 
 ```sh
 node scripts/cms-account.mjs skribent writer kirke

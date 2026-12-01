@@ -45,6 +45,12 @@ export class CmsError extends Error {
 export const fail = (status: number, message: string): never => {
   throw new CmsError(status, message);
 };
+export function needsAnotherPublisher(revision: Revision, publisherId: string) {
+  const ownSermonsAllowed = revision.item.site === "kirke"
+    && revision.item.kind === "sermon"
+    && revision.source === "cms";
+  return !ownSermonsAllowed && revision.reviewers.includes(publisherId);
+}
 export function canDiscardDraft(current: Revision | null | undefined, actor: Actor) {
   return current?.stage === "draft" && !actor.client &&
     (actor.role === "publisher" || current.actor === actor.id);
@@ -217,7 +223,7 @@ export function nextRevision(args: {
       if (action === "return") {
         stage = "draft";
       } else if (action === "publish" || action === "schedule") {
-        if (reviewers.includes(actor.id))
+        if (current && needsAnotherPublisher(current, actor.id))
           fail(403, "En annen person må godkjenne denne revisjonen.");
         if (item?.kind === "sermon" && !item.audio)
           fail(422, "Talen må ha en lydadresse.");

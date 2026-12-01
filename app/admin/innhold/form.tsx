@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ContentItem } from "../../../lib/types";
 import {
   canDiscardDraft,
+  needsAnotherPublisher,
   type Change,
   type Revision,
   type Role,
@@ -108,7 +109,7 @@ export default function EditorForm({
       wait(false);
     }
   }
-  const noSelf = head?.reviewers.includes(actor);
+  const needsOther = head && needsAnotherPublisher(head, actor);
   return (
     <>
       <Link className="bk-back" href="/admin">
@@ -320,7 +321,7 @@ export default function EditorForm({
           {role === "publisher" && head?.stage === "review" && (
             <>
               <button
-                disabled={busy || dirty || noSelf}
+                disabled={busy || dirty || needsOther}
                 onClick={() => act("publish")}
               >
                 Godkjenn og publiser
@@ -335,12 +336,12 @@ export default function EditorForm({
               </label>
               <button
                 className="bk-secondary"
-                disabled={busy || dirty || noSelf || !when}
+                disabled={busy || dirty || needsOther || !when}
                 onClick={() => act("schedule")}
               >
                 Godkjenn og planlegg
               </button>
-              {noSelf && (
+              {needsOther && (
                 <small>En annen person må godkjenne endringen din.</small>
               )}
               <button

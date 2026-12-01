@@ -225,6 +225,40 @@ test("personlig AI-forslag havner i kø og kan ikke godkjenne", async () =>
       /bare foreslå/,
     );
   }));
+test("publiseringsansvarlig kan publisere eller planlegge egen tale i kirkens CMS", async () =>
+  withTestDb(async () => {
+    const { reserveMedia, advanceMedia } = await import("../lib/media");
+    const path = "kirke/cc751ca6-9012-4cc1-88aa-14fd37d3edd3.mp3";
+    const audio = "https://qa.public.blob.vercel-storage.com/approved/" + path;
+    const file = { path, author: publisher.id, label: "Lydprøve", size: 1000, type: "audio/mpeg" };
+    await reserveMedia(site, file);
+    await advanceMedia(site, file, { ...file, url: audio, approvedBy: publisher.id });
+    const id = "lokal-tale";
+    const item = validateItem(site, id, {
+      kind: "sermon", title: "Lokal tale", path: "/taler/lokal-tale", date: "2026-12-01", audio,
+    });
+    await changeContent(site, publisher, { id, action: "save", expected: 0, requestId: "save", value: item });
+    await changeContent(site, publisher, { id, action: "submit", expected: 1, requestId: "submit" });
+    const publish = { id, action: "publish", expected: 2, requestId: "publish" } as const;
+    await assert.rejects(changeContent(site, writer, publish), /Publiseringsrettighet/);
+    const [review] = await getRevisions(site, id);
+    const step = { current: review, actor: publisher, expected: 2 } as const;
+    assert.throws(() => nextRevision({ ...step, action: "publish", current: {
+      ...review, item: { ...item, site: "skole" },
+    } }), /annen person/);
+    assert.throws(() => nextRevision({ ...step, action: "publish", current: {
+      ...review, source: "codex",
+    } }), /annen person/);
+    const scheduled = nextRevision({ ...step, action: "schedule",
+      scheduledAt: new Date(Date.now() + 60000).toISOString() });
+    assert.equal(scheduled.stage, "scheduled");
+    assert.equal(nextRevision({ current: { ...scheduled, scheduledAt: new Date(0).toISOString() },
+      actor: publisher, expected: 3, action: "publish" }).stage, "published");
+    assert.ok(!(await getPublishedItems(site)).some(row => row.id === id));
+    await changeContent(site, publisher, publish);
+    assert.equal((await getPublishedItems(site)).find(row => row.id === id)?.audio, audio);
+  }));
+
 test("planlegging er bundet til versjon og kan ikke åpne tidligere", () => {
   const item = validateItem(site, "schedule", {
     kind: "post",
