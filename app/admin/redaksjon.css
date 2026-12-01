@@ -320,3 +320,68 @@
     order: -1;
   }
 }
+
+.bk-admin {
+  --editor-ink: #203329;
+  --editor-muted: #4e6156;
+  --editor-action: #23543f;
+  --editor-paper: #fffefa;
+  --editor-line: #d5dbd0;
+  --editor-wash: #edf1e9;
+}
+.bk-media-library { max-width: 70rem; margin: auto; padding: 2rem 1rem; }
+.bk-admin .bk-media-field {
+  grid-template-columns: minmax(0, 1fr);
+  background: #fafbf7;
+}
+.bk-admin .bk-selected-image {
+  display: block;
+  width: min(100%, 12rem);
+  height: 7.5rem;
+  object-fit: contain;
+  border: 1px solid var(--editor-line);
+  border-radius: .4rem;
+  background: white;
+}
+.bk-media-field > a { width: fit-content; }
+.bk-media-field small, .bk-media-field > details { color: var(--editor-muted); }
+.bk-admin .bk-media-field summary, .bk-admin .bk-link-fields > summary {
+  min-height: 2.75rem;
+  padding-block: .63rem;
+}
+.bk-library-nav, .bk-gallery-heading, .bk-gallery-tools {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.bk-library-nav { border-bottom: 1px solid var(--editor-line); margin: 1.5rem 0; gap: .4rem; }
+.bk-library-nav a { padding: .65rem .8rem; text-decoration: none; }
+.bk-library-nav a[aria-current="page"] { box-shadow: inset 0 -3px var(--editor-action); font-weight: 650; }
+.bk-gallery-dialog {
+  width: min(48rem, calc(100% - 2rem));
+  max-height: 84dvh;
+  box-sizing: border-box;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--editor-line);
+  border-radius: .9rem;
+  color: var(--editor-ink);
+  background: var(--editor-paper);
+}
+.bk-gallery-dialog::backdrop { background: rgb(16 36 27 / .55); }
+.bk-gallery-heading { justify-content: space-between; margin-bottom: 1rem; }
+.bk-gallery { display: grid; gap: .85rem; }
+.bk-gallery-dialog > a { display: inline-block; margin-top: 1rem; }
+.bk-gallery-tools { align-items: end; }
+.bk-gallery-tools label:first-child { flex: 1 1 14rem; }
+.bk-gallery-grid { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr)); }
+.bk-admin .bk-file-tile {
+  display: flex; flex-direction: column; justify-content: start; align-items: stretch;
+  min-width: 0; overflow: hidden; padding: 0; text-decoration: none; text-align: left;
+  border: 1px solid var(--editor-line); border-radius: .55rem;
+  color: var(--editor-ink); background: white; font: inherit; font-weight: 600;
+}
+.bk-admin .bk-file-tile:is(:hover,[aria-pressed="true"]) { background: var(--editor-wash); border-color: var(--editor-action); }
+.bk-file-tile img, .bk-file-tile .bk-audio-tile { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; background: var(--editor-wash); }
+.bk-file-tile > span:last-child { padding: .65rem .75rem; font-size: .88rem; overflow-wrap: anywhere; }
+.bk-media-library .bk-panel { overflow-wrap: anywhere; }

@@ -2,15 +2,29 @@ import Link from "next/link";
 import { getSite } from "../../../lib/site";
 import { canApproveMedia, mediaList, privateBlobToken } from "../../../lib/media";
 import { requireEditor } from "../../../lib/cms/auth";
+import { getBaseContent } from "../../../lib/base-content";
+import { libraryFiles } from "../../../lib/cms/media-library";
+import { Gallery } from "./gallery";
 import Upload from "./upload";
-export default async function Files() {
+export default async function Files({ searchParams }: { searchParams: Promise<{ vis?: string }> }) {
   const site = getSite(),
     user = await requireEditor(site),
     media = await mediaList(site);
+  const { vis } = await searchParams;
+  const view = vis === "arkiv" || vis === "opplastinger" ? vis : "bibliotek";
+  const records = media.filter(m => view === "arkiv" ? !!m.retiredBy : !m.retiredBy);
   return (
-    <main style={{ maxWidth: 850, margin: "3rem auto", padding: 24 }}>
+    <div className="bk-media-library">
       <Link href="/admin">← Redaksjonen</Link>
       <h1>Mediebibliotek</h1>
+      <nav className="bk-library-nav" aria-label="Mediebibliotek">
+        {([["bibliotek", "Tilgjengelige filer"], ["opplastinger", "Opplastinger"], ["arkiv", "Trukket tilbake"]] as const).map(([key, title]) =>
+          <Link key={key} aria-current={view === key ? "page" : undefined}
+            href={key === "bibliotek" ? "/admin/filer" : "/admin/filer?vis=" + key}>{title}</Link>
+        )}
+      </nav>
+      {view === "bibliotek" && <Gallery files={libraryFiles(site, await getBaseContent(site), media)} />}
+      {view === "opplastinger" && <>
       <p>
         Last opp til privat gjennomgang. {site === "kirke"
           ? "En publiseringsansvarlig kan godkjenne egne MP3-filer. Bilder må godkjennes av en annen publiseringsansvarlig."
@@ -21,8 +35,10 @@ export default async function Files() {
       ) : (
         <p>Koble til privat Vercel Blob-lager for å åpne opplasting.</p>
       )}
-      {media.map((m) => (
-        <section key={m.path}>
+      </>}
+      {view === "arkiv" && !records.length && <p>Ingen filer er trukket tilbake.</p>}
+      {view !== "bibliotek" && records.map((m) => (
+        <section className="bk-panel" key={m.path}>
           <h2>{m.label}</h2>
           {m.retiredBy ? (
             <>
@@ -42,8 +58,7 @@ export default async function Files() {
           ) : m.url ? (
             <>
               <p>
-                Godkjent av {m.approvedBy}. Bruk denne adressen i bilde- eller
-                lydfeltet.
+                Godkjent av {m.approvedBy}. Du kan velge filen direkte når du redigerer innhold.
               </p>
               <input aria-label="Offentlig filadresse" readOnly value={m.url} />
             </>
@@ -109,6 +124,6 @@ export default async function Files() {
           )}
         </section>
       ))}
-    </main>
+    </div>
   );
 }

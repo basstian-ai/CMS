@@ -5,6 +5,7 @@ import { getSite } from "../../../lib/site";
 import { requireEditor } from "../../../lib/cms/auth";
 import { getRevisions } from "../../../lib/cms/store";
 import { safeId } from "../../../lib/cms/model";
+import { editorFiles } from "../../../lib/cms/media-library";
 import EditorForm from "./form";
 export default async function EditPage({
   searchParams,
@@ -15,12 +16,14 @@ export default async function EditPage({
     u = await requireEditor(site),
     { id, forkastet } = await searchParams;
   if (id && !safeId(id)) notFound();
-  const seed = id ? (await getBaseContent(site)).find((i) => i.id === id) : undefined;
+  const base = await getBaseContent(site);
+  const seed = base.find(i => i.id === id);
   const history = id ? await getRevisions(site, id) : [];
   if (id && !seed && !history.length) notFound();
   return (
     <EditorForm
       key={id ?? "new"}
+      library={await editorFiles(site, base)}
       actor={u.id}
       role={u.role}
       seed={seed}

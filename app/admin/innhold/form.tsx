@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import type { ContentItem } from "../../../lib/types";
 import {
@@ -10,7 +10,10 @@ import {
   type Role,
 } from "../../../lib/cms/model";
 import { kindLabels, shownTime, statusLabels } from "../labels";
+import { MediaField } from "./fields";
+import type { LibraryFile } from "../../../lib/cms/media-library";
 type Props = {
+  library: LibraryFile[];
   actor: string;
   role: Role;
   item: ContentItem;
@@ -19,6 +22,7 @@ type Props = {
   draftDiscarded: boolean;
 };
 export default function EditorForm({
+  library,
   actor,
   role,
   item,
@@ -31,6 +35,29 @@ export default function EditorForm({
     [when, setWhen] = useState(""),
     [busy, wait] = useState(false),
     [error, notify] = useState("");
+  const [files, setFiles] = useState(library);
+  useEffect(() => {
+    let active = true;
+    async function refresh() {
+      try {
+        const response = await fetch("/api/editor/filer", {
+          cache: "no-store",
+        });
+        if (response.ok) {
+          const current: LibraryFile[] = await response.json();
+          if (active) setFiles(current);
+        }
+      } catch {
+        /* The current file list is still usable offline. */
+      }
+    }
+    window.addEventListener("focus", refresh);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+  const images = files.filter((f) => f.type.startsWith("image/"));
   const request = useRef<{ body: string; id: string } | null>(null);
   const head = history[0],
     version = head?.number ?? 0,
@@ -196,23 +223,13 @@ export default function EditorForm({
                   onChange={(e) => modify("speaker", e.target.value)}
                 />
               </label>
-              <label>
-                Lydadresse
-                <input
-                  value={value.audio ?? ""}
-                  onChange={(e) => modify("audio", e.target.value)}
-                  placeholder="/images/stories/media/…"
-                />
-              </label>
+              <MediaField label="Lyd" value={value.audio}
+                files={files.filter(file => file.type === "audio/mpeg")}
+                onChange={url => modify("audio", url)} />
             </>
           )}
-          <label>
-            Bildeadresse
-            <input
-              value={value.image ?? ""}
-              onChange={(e) => modify("image", e.target.value)}
-            />
-          </label>
+          <MediaField label="Bilde" value={value.image} files={images}
+            onChange={url => modify("image", url)} />
           <fieldset>
             <legend>Lenker</legend>
             {value.links?.map((l, index) => (

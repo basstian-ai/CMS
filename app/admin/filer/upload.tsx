@@ -13,7 +13,7 @@ export default function Upload({ site }: { site: Site }) {
       body: JSON.stringify({ path }),
     });
     if (!r.ok) throw new Error("Mottak kunne ikke bekreftes.");
-    location.assign("/admin/filer");
+    location.assign("/admin/filer?vis=opplastinger");
   }
   return (
     <form
