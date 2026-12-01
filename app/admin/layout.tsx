@@ -1,44 +1,26 @@
-import type { Route } from "next";
-
-import { AdminBreadcrumbs } from "@/components/admin/breadcrumbs";
-import { AdminNav } from "@/components/admin/admin-nav";
-import { AdminSignOutButton } from "@/components/admin/sign-out-button";
-
-const navItems = [
-  { href: "/admin", label: "Oversikt" },
-  { href: "/admin/posts", label: "Innlegg" },
-  { href: "/admin/events", label: "Arrangementer" },
-  { href: "/admin/sermons", label: "Taler" },
-  { href: "/admin/pages", label: "Sider" },
-  { href: "/admin/media", label: "Media" },
-] satisfies { href: Route; label: string }[];
-
+import type { Metadata } from "next";
+import { getSite } from "../../lib/site";
+import "./redaksjon.css";
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: "Redaksjonen · Bykirken",
+  robots: { index: false, follow: false },
+};
 export default function AdminLayout({
   children,
-}: Readonly<{ children: React.ReactNode }>) {
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="border-b border-slate-900">
-        <div className="container-layout flex flex-wrap items-center justify-between gap-4 py-6">
-          <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-slate-500">
-              Admin
-            </p>
-            <h1 className="text-2xl font-semibold">Bykirken CMS</h1>
-          </div>
-          <AdminSignOutButton />
-        </div>
+    <div className="bk-admin">
+      <header className="bk-bar">
+        <a href="/admin">Redaksjonen</a>
+        <span>
+          {getSite() === "kirke" ? "Bykirken" : "Bykirken Kulturskole"}
+        </span>
+        <a href="/">Til nettstedet ↗</a>
       </header>
-
-      <div className="container-layout grid gap-8 py-10 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <AdminNav items={navItems} />
-        <main className="rounded-3xl border border-slate-900 bg-slate-900/40 p-6 shadow-xl">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-            <AdminBreadcrumbs />
-          </div>
-          {children}
-        </main>
-      </div>
+      <main className="bk-editor-main">{children}</main>
     </div>
   );
 }

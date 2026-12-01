@@ -1,65 +1,15 @@
-import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { type EmailOtpType } from "@supabase/supabase-js";
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse } from "next/server";
+import { exchangeEditorLink } from "../../../lib/cms/supabase-editor";
+import { getSite } from "../../../lib/site";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
-
-function sanitizeNextPath(input: string | null) {
-  if (!input || !input.startsWith("/")) {
-    return "/admin";
-  }
-
-  if (input.startsWith("//")) {
-    return "/admin";
-  }
-
-  return input;
-}
-
-export async function GET(request: NextRequest) {
-  const requestUrl = new URL(request.url);
-  const code = requestUrl.searchParams.get("code");
-  const tokenHash = requestUrl.searchParams.get("token_hash");
-  const type = requestUrl.searchParams.get("type");
-  const nextPath = sanitizeNextPath(requestUrl.searchParams.get("next"));
-  const errorRedirectPath = `/admin/login?error=${encodeURIComponent("Magic link validation failed.")}`;
-
-  const response = NextResponse.redirect(new URL(nextPath, request.url));
-  const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
-    cookies: {
-      get(name: string) {
-        return request.cookies.get(name)?.value;
-      },
-      set(name: string, value: string, options: CookieOptions) {
-        response.cookies.set({ name, value, ...options });
-      },
-      remove(name: string, options: CookieOptions) {
-        response.cookies.set({ name, value: "", ...options });
-      },
-    },
-  });
-
+export async function GET(request: Request) {
+  const next = new URL("/admin/login", request.url);
   try {
-    if (code) {
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (error) {
-        throw error;
-      }
-    } else if (tokenHash && type) {
-      const { error } = await supabase.auth.verifyOtp({
-        token_hash: tokenHash,
-        type: type as EmailOtpType,
-      });
-      if (error) {
-        throw error;
-      }
-    } else {
-      throw new Error("Missing auth code.");
-    }
-  } catch (_error) {
-    response.headers.set("Location", new URL(errorRedirectPath, request.url).toString());
+    await exchangeEditorLink(getSite(), request.url);
+  } catch {
+    next.searchParams.set("feil", "lenke");
   }
-
+  const response = NextResponse.redirect(next, 303);
+  response.headers.set("Cache-Control", "no-store");
   return response;
 }

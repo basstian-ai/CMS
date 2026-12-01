@@ -1,125 +1,155 @@
 import Link from "next/link";
-import type { Route } from "next";
-
-import { createSupabaseServerClient } from "@/lib/supabase/server";
-
-const cards = [
-  {
-    title: "Innlegg",
-    description: "Nyheter, oppdateringer og artikler.",
-    href: "/admin/posts",
-    key: "posts",
-  },
-  {
-    title: "Arrangementer",
-    description: "Kalenderinnhold som møter og gudstjenester.",
-    href: "/admin/events",
-    key: "events",
-  },
-  {
-    title: "Taler",
-    description: "Podcast og talearkiv.",
-    href: "/admin/sermons",
-    key: "sermons",
-  },
-  {
-    title: "Sider",
-    description: "Statiske infosider og landingssider.",
-    href: "/admin/pages",
-    key: "pages",
-  },
-  {
-    title: "Media",
-    description: "Bilder og podcaster lagret i Supabase.",
-    href: "/admin/media",
-    key: "media",
-  },
-] satisfies { title: string; description: string; href: Route; key: string }[];
-
-async function fetchCounts() {
-  const supabase = createSupabaseServerClient();
-
-  const [posts, events, sermons, pages, media] = await Promise.all([
-    supabase.from("posts").select("id", { count: "exact", head: true }),
-    supabase.from("events").select("id", { count: "exact", head: true }),
-    supabase.from("sermons").select("id", { count: "exact", head: true }),
-    supabase.from("pages").select("id", { count: "exact", head: true }),
-    supabase.from("media").select("id", { count: "exact", head: true }),
+import { getSite } from "../../lib/site";
+import { requireEditor } from "../../lib/cms/auth";
+import { auditTrail, getHeads, getPublishedItems } from "../../lib/cms/store";
+import { statusLabels, kindLabels, shownTime } from "./labels";
+export default async function Dashboard({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const site = getSite(),
+    u = await requireEditor(site),
+    params = await searchParams;
+  const [heads, pub, audit] = await Promise.all([
+    getHeads(site),
+    getPublishedItems(site),
+    auditTrail(site),
   ]);
-
-  return {
-    posts: posts.count ?? 0,
-    events: events.count ?? 0,
-    sermons: sermons.count ?? 0,
-    pages: pages.count ?? 0,
-    media: media.count ?? 0,
-  };
-}
-
-export default async function AdminPage() {
-  const counts = await fetchCounts();
-
+  const rows = new Map(
+    pub
+      .filter((x) => x.kind !== "event")
+      .map((i) => [i.id, { item: i, stage: "published", date: i.date ?? "" }]),
+  );
+  for (const h of heads) {
+    if (h.stage !== "discarded") rows.set(h.item.id, h);
+  }
+  const q = String(params.q ?? "")
+      .trim()
+      .toLocaleLowerCase("nb"),
+    status = String(params.status ?? "");
+  const matches = Array.from(rows.values())
+    .filter(
+      (r) =>
+        (!q ||
+          (r.item.title + " " + r.item.path)
+            .toLocaleLowerCase("nb")
+            .includes(q)) &&
+        (!status || r.stage === status),
+    )
+    .sort(
+      (a, b) =>
+        b.date.localeCompare(a.date) ||
+        a.item.title.localeCompare(b.item.title, "nb"),
+    );
+  const page = Math.min(
+    Math.ceil(matches.length / 30) || 1,
+    Math.max(1, Number(params.page) || 1),
+  );
+  const pageLink = (n: number) =>
+    "/admin?" + new URLSearchParams({ q, status, page: String(n) });
   return (
-    <div className="space-y-8">
-      <header className="space-y-2">
-        <p className="text-xs uppercase tracking-[0.3em] text-slate-500">
-          Adminoversikt
-        </p>
-        <h2 className="text-2xl font-semibold text-slate-100">
-          Velkommen tilbake
-        </h2>
-        <p className="text-sm text-slate-300">
-          Administrer innholdet ditt og opprett nye oppføringer direkte fra
-          CMS-et.
-        </p>
-      </header>
-
-      <div className="flex flex-wrap gap-3">
-        <Link
-          href="/admin/posts/new"
-          className="rounded-full bg-white px-5 py-2 text-sm font-semibold text-slate-900"
-        >
-          New post
-        </Link>
-        <Link
-          href="/admin/events/new"
-          className="rounded-full bg-white px-5 py-2 text-sm font-semibold text-slate-900"
-        >
-          New event
-        </Link>
-        <Link
-          href="/admin/sermons/new"
-          className="rounded-full bg-white px-5 py-2 text-sm font-semibold text-slate-900"
-        >
-          New sermon
-        </Link>
-        <Link
-          href="/admin/pages/new"
-          className="rounded-full bg-white px-5 py-2 text-sm font-semibold text-slate-900"
-        >
-          New page
-        </Link>
+    <>
+      <div className="bk-byline">
+        <span>
+          {u.name} ·{" "}
+          {u.role === "publisher" ? "Publiseringsansvarlig" : "Skribent"}
+        </span>
+        <form action="/api/editor/logout" method="post">
+          <button className="bk-quiet">Logg ut</button>
+        </form>
       </div>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        {cards.map((card) => (
-          <Link
-            key={card.title}
-            href={card.href}
-            className="rounded-2xl border border-slate-800 bg-slate-950/60 p-5 transition hover:border-slate-700 hover:bg-slate-950"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-slate-100">
-                {card.title}
-              </h3>
-              <span className="rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-200">
-                {counts[card.key as keyof typeof counts]}
-              </span>
-            </div>
-            <p className="mt-2 text-sm text-slate-400">{card.description}</p>
+      <div className="bk-heading">
+        <h1>Innhold</h1>
+        <div className="bk-controls">
+          {site === "kirke" && (
+            <Link href="/admin/kalender">Kalenderimport</Link>
+          )}
+          <Link href="/admin/filer">Mediebibliotek</Link>
+          <Link className="bk-button" href="/admin/innhold">
+            Opprett innhold
           </Link>
-        ))}
+        </div>
       </div>
-    </div>
+      <nav className="bk-tabs">
+        <Link aria-current={!status ? "page" : undefined} href="/admin">
+          Alt innhold
+        </Link>
+        <Link
+          aria-current={status === "draft" ? "page" : undefined}
+          href="/admin?status=draft"
+        >
+          Kladder
+        </Link>
+        <Link
+          aria-current={status === "review" ? "page" : undefined}
+          href="/admin?status=review"
+        >
+          Til godkjenning ({heads.filter((x) => x.stage === "review").length})
+        </Link>
+      </nav>
+      {params.forkastet === "1" && <p role="status">Kladden er forkastet.</p>}
+      <form className="bk-search">
+        <label className="bk-sr" htmlFor="search-content">
+          Søk i innholdet
+        </label>
+        <input
+          type="search"
+          id="search-content"
+          name="q"
+          defaultValue={q}
+          placeholder="Søk etter tittel eller nettadresse"
+        />
+        <input type="hidden" name="status" value={status} />
+        <button>Søk</button>
+      </form>
+      <ul className="bk-docs">
+        {matches.slice((page - 1) * 30, page * 30).map((r) => (
+          <li key={r.item.id}>
+            <Link href={"/admin/innhold?id=" + encodeURIComponent(r.item.id)}>
+              <span>{r.item.title}</span>
+              <small>
+                {kindLabels[r.item.kind]} · {r.item.path}
+              </small>
+            </Link>
+            <span className={"bk-status " + r.stage}>
+              {statusLabels[r.stage]}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {!matches.length && <p>Ingen treff.</p>}
+      <nav className="bk-controls">
+        {page > 1 && <Link href={pageLink(page - 1)}>← Forrige</Link>}
+        {page * 30 < matches.length && (
+          <Link href={pageLink(page + 1)}>Neste →</Link>
+        )}
+      </nav>
+      <details className="bk-panel">
+        <summary>Siste redaksjonelle handlinger</summary>
+        <ul>
+          {audit.slice(0, 30).map((a) => (
+            <li key={a.id + a.version}>
+              {shownTime(a.date)} · {a.actor} · {actionLabel[a.action]} ·{" "}
+              <Link href={"/admin/innhold?id=" + encodeURIComponent(a.id)}>
+                {rows.get(a.id)?.item.title ?? a.id}
+              </Link>{" "}
+              (v{a.version})
+            </li>
+          ))}
+        </ul>
+        {!audit.length && <p>Ingen registrerte endringer ennå.</p>}
+      </details>
+    </>
   );
 }
+const actionLabel = {
+  schedule: "Godkjent og planlagt",
+  save: "Lagret",
+  discard: "Forkastet kladd",
+  submit: "Sendt til godkjenning",
+  return: "Returnert",
+  restore: "Hentet versjon",
+  withdraw: "Avpublisert",
+  publish: "Godkjent og publisert",
+};

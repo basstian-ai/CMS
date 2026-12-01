@@ -1,0 +1,15 @@
+{
+  "title": "Om oss",
+  "summary": "Vi ser en kirke hvor alle er velkommen uansett. Der det vanlige er at nye mennesker kommer til tro på Jesus Kristus. En kirke full av barn, unge og voksne som hjelper hverandre til å leve åpne liv – og helhjertet følger Jesus.",
+  "body": "## Gudstjeneste hver søndag kl. 11.00\nPå gudstjenesten synger vi lovsang, ber, får undervisning fra Bibelen og samler inn en frivillig gave. Du kan også få forbønn. Etterpå møtes vi i kaféen for å bli kjent og bygge fellesskap.\n\nUnder gudstjenesten har barn fra 3 år til 8. klasse sitt eget opplegg, INPUT, med lek, fellesskap og rom for å bli kjent med Guds kjærlighet.\n\n## Ungdomsmøte hver fredag kl. 19.30\nPACE er Bykirkens ungdomsarbeid. Vi samles til lovsang, lek og forkynnelse. Etter møtet er det mat og sosialt i kaféen, med mulighet for å kjøpe kioskvarer.\n\n## Småfellesskap\nVi har grupper for voksne, ungdom og betweens (5.–7. klasse). Gruppene møtes i ukedagene, noen hjemme hos hverandre og noen i Bykirken.\n\n## Hverdagsliv\nEt sted for alle å møtes midt i uka. Vi serverer rimelig hverdagsmiddag fram til kl. 17.30, og det er kaffe, kake og tid til en prat.\n\n## Bønnemøte\nVi møtes til bønn i Bykirken omtrent annenhver uke. Se kalenderen for oppdatert tid og sted.\n\n## Andre samlinger\nVi har jevnlige teamsamlinger for medarbeidere, menighetsweekend hver høst og sommerkirke gjennom sommerferien. Følg med i kalenderen, på Facebook eller på Instagram.",
+  "image": "/om-oss/fellesskap.webp",
+  "links": [
+    { "label": "Kalender", "url": "/kalender" },
+    { "label": "INPUT", "url": "/input" },
+    { "label": "PACE", "url": "/ungdom" },
+    { "label": "Smågrupper", "url": "/lifegrupper" },
+    { "label": "Facebook", "url": "https://www.facebook.com/bykirkentonsberg" },
+    { "label": "Instagram", "url": "https://www.instagram.com/bykirken/" },
+    { "label": "Se filmen «Bykirken – velkommen uansett»", "url": "https://www.youtube.com/watch?v=mRWILxHw1zs" }
+  ]
+}

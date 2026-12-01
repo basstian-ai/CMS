@@ -1,0 +1,64 @@
+<!doctype html><html lang="nb"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src file:; object-src 'none'; base-uri 'none'">
+<title>Gjennomgang av lydarkivet</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:96rem;margin:auto;padding:1.5rem;color:#18221e;background:#fafbf8}button,input,select{font:inherit;padding:.45rem;border:1px solid #8f9e93;border-radius:.35rem;background:#fff}button{cursor:pointer}input[type=search]{width:min(100%,26rem)}label{display:block;margin:.5rem 0}article{border-top:1px solid #d3d8d0;padding:.85rem 0;display:grid;grid-template-columns:minmax(18rem,3fr) minmax(10rem,1fr);gap:.8rem}small{overflow-wrap:anywhere}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #297449}fieldset{border:1px solid #aab5ab}h1{font-size:1.9rem}#status{font-weight:600}audio{width:100%;max-width:26rem}details input{width:90%}@media(max-width:760px){article{display:block}}
+</style>
+<h1>Gjennomgang av lydarkivet</h1>
+<p>Her kan du lytte til de gjenværende opptakene på denne Mac-en og velge hvilke som kan legges ut som taler. Filen med valgene brukes ved neste import. Den eksisterende abonnentfeeden beholder sine episoder.</p>
+<p id="counts"></p>
+<fieldset><legend>Redaksjonell avgjørelse</legend>
+<label>Navn på den som har publiseringsrett <input id="actor" required></label>
+<label>Grunnlag for publisering <input id="rights" required placeholder="Avtale eller rettighetsbeslutning"></label>
+<button id="group" type="button">Velg opptak med bekreftede album- og datofelt</button> <button id="reset" type="button">Nullstill valgene</button> <button id="download" type="button">Lagre avgjørelser som JSON</button>
+</fieldset>
+<p id="status" role="status"></p><label>Søk etter tale, fil eller album <input id="search" type="search"></label>
+<div id="list"></div>
+<script id="manifest" type="application/json"><!--MANIFEST--></script>
+<script>
+const data=JSON.parse(document.getElementById('manifest').textContent)
+const rows=data.rows.map(r=>({...r,decision:''}))
+const el=id=>document.getElementById(id)
+function node(tag,txt){const n=document.createElement(tag);n.textContent=txt;return n}
+const count=()=>el('status').textContent=rows.filter(r=>r.decision==='episode').length+' valgt for publisering. '+rows.filter(r=>r.decision==='withhold'||r.decision==='other').length+' valgt for å holde tilbake.'
+el('counts').textContent=rows.length+' opptak gjenstår. '+rows.filter(r=>r.date).length+' opprinnelige forslag har unikt filinnhold, Bykirken-album, tittel, artist og samsvarende dato i filnavn og albumår.'
+function render(){
+ const list=el('list');list.replaceChildren()
+ for(const r of rows){
+  if(![r.file,r.title,r.speaker,r.album].join(' ').toLocaleLowerCase('nb').includes(el('search').value.toLocaleLowerCase('nb')))continue
+  const article=node('article',''),info=node('div','')
+  info.append(node('strong',r.title||'Uten registrert tittel'),node('br',''),node('small',[r.speaker,r.album,r.file].filter(Boolean).join(' · ')))
+  const details=node('details','');details.append(node('summary','Lytt og rediger opplysninger'))
+  details.addEventListener('toggle',()=>{
+    if(!details.open||details.querySelector('audio'))return
+    const audio=node('audio','');audio.controls=true;audio.preload='none';audio.src=r.local;details.append(audio)
+    for(const [key,name] of [['title','Tittel'],['speaker','Taler'],['date','Dato']]){
+      const label=node('label',name+' '),input=node('input','');input.type=key==='date'?'date':'text';input.value=r[key];input.oninput=()=>r[key]=input.value;label.append(input);details.append(label)
+    }
+  })
+  info.append(details)
+  const select=node('select','');select.setAttribute('aria-label','Avgjørelse for '+(r.title||r.file))
+  for(const [key,label] of [['','Avvent'],['episode','Publiser som tale'],['withhold','Hold tilbake'],['other','Annen lyd']]){
+   const o=node('option',label);o.value=key;select.append(o)
+  }
+  select.value=r.decision;select.onchange=()=>{r.decision=select.value;count()};article.append(info,select);list.append(article)
+ }
+ count()
+}
+el('search').oninput=render
+el('group').onclick=()=>{for(const [i,r] of rows.entries())if(data.rows[i].date && !r.decision)r.decision='episode';render()}
+el('reset').onclick=()=>{for(const r of rows)r.decision='';render()}
+el('download').onclick=()=>{
+ const actor=el('actor').value.trim(),rights=el('rights').value.trim()
+ if(!actor||!rights){el('status').textContent='Fyll inn ansvarlig og grunnlag før du lagrer.';return}
+ const out={manifestHash:data.hash,actor,at:new Date().toISOString(),audio:{}}
+ for(const r of rows.filter(x=>x.decision)){
+  if(r.decision==='episode' && !r.title.trim()){el('status').textContent='En tale som skal publiseres mangler tittel. Åpne opptaket og fyll den ut.';return}
+  out.audio[r.file]={sha256:r.sha256,decision:r.decision,title:r.title,speaker:r.speaker,date:r.date,rights,path:r.file.slice(3)}
+ }
+ if(!Object.keys(out.audio).length){el('status').textContent='Velg minst ett opptak.';return}
+ const url=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}))
+ const a=node('a','');a.href=url;a.download='bykirken-lydavgjorelser.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
+}
+render()
+</script></html>

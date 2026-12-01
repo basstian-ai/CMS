@@ -1,0 +1,569 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import {
+  changeContent,
+  getPublishedItems,
+  getRevisions,
+} from "../lib/cms/store";
+import { nextRevision, validateItem } from "../lib/cms/model";
+import { canApproveMedia } from "../lib/media";
+import { verifyTotp } from "../lib/cms/auth";
+import { key } from "../lib/cms/persistence";
+const site = "kirke",
+  writer = { id: "skribent", role: "writer" } as const,
+  publisher = { id: "ansvarlig", role: "publisher" } as const;
+test("publiseringsansvarlig i kirken kan godkjenne egen MP3", () => {
+  const editor = { ...publisher, site } as const;
+  const audio = { author: editor.id, type: "audio/mpeg" };
+  const image = { author: editor.id, type: "image/jpeg" };
+  assert.ok(canApproveMedia(editor, audio));
+  assert.equal(canApproveMedia(editor, image), false);
+  assert.ok(canApproveMedia(editor, { ...image, author: writer.id }));
+  assert.equal(canApproveMedia({ ...editor, role: "writer" }, audio), false);
+  assert.equal(canApproveMedia({ ...editor, site: "skole" }, audio), false);
+});
+
+async function withTestDb(fn: () => Promise<void>) {
+  const vars = [
+    "BK_CMS_LOCAL_DIR",
+    "UPSTASH_REDIS_REST_URL",
+    "UPSTASH_REDIS_REST_TOKEN",
+    "BK_KIRKE_UPSTASH_REDIS_REST_URL",
+    "BK_KIRKE_UPSTASH_REDIS_REST_TOKEN",
+    "KV_REST_API_URL",
+    "KV_REST_API_TOKEN",
+    "VERCEL_ENV",
+    "VERCEL",
+    "BK_READONLY_PREVIEW",
+    "NODE_ENV",
+  ];
+  const env = Object.fromEntries(vars.map((k) => [k, process.env[k]]));
+  const dir = await mkdtemp(path.join(tmpdir(), "bk-cms-test-"));
+  for (const k of vars) delete process.env[k];
+  process.env.BK_CMS_LOCAL_DIR = dir;
+  try {
+    await fn();
+  } finally {
+    for (const k of vars) {
+      if (env[k] === undefined) delete process.env[k];
+      else process.env[k] = env[k];
+    }
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+test("samtidig lagring, personlig godkjenning, tilbakestilling og avpublisering", async () =>
+  withTestDb(async () => {
+    const item = {
+      id: "test-post",
+      site,
+      kind: "post",
+      path: "/test-nyhet",
+      title: "Test",
+      summary: "Ingress",
+      body: "Tekst",
+    } as const;
+    const first = {
+      action: "save",
+      id: item.id,
+      expected: 0,
+      requestId: "lagre",
+      value: item,
+    } as const;
+    assert.equal(await changeContent(site, writer, first), 1);
+    assert.equal(await changeContent(site, writer, first), 1);
+    await assert.rejects(
+      changeContent(site, writer, {
+        ...first,
+        value: { ...item, title: "Uventet" },
+      }),
+      /Forespørsels-ID/,
+    );
+    assert.equal(
+      (await getPublishedItems(site)).some((i) => i.id === item.id),
+      false,
+    );
+    const attempts = await Promise.allSettled(
+      ["a", "b"].map((ticket) =>
+        changeContent(site, writer, {
+          ...first,
+          expected: 1,
+          requestId: ticket,
+          value: { ...item, title: ticket },
+        }),
+      ),
+    );
+    assert.equal(attempts.filter((r) => r.status === "fulfilled").length, 1);
+    await changeContent(site, writer, {
+      action: "submit",
+      id: item.id,
+      expected: 2,
+      requestId: "send",
+    });
+    await assert.rejects(
+      changeContent(
+        site,
+        { ...publisher, id: writer.id },
+        { action: "publish", id: item.id, expected: 3, requestId: "self" },
+      ),
+      /annen person/,
+    );
+    assert.equal(
+      await changeContent(site, publisher, {
+        action: "publish",
+        id: item.id,
+        expected: 3,
+        requestId: "pub",
+      }),
+      4,
+    );
+    const live = (await getPublishedItems(site)).find((i) => i.id === item.id);
+    assert.ok(live);
+    await changeContent(site, writer, {
+      action: "restore",
+      id: item.id,
+      expected: 4,
+      target: 1,
+      requestId: "restore",
+    });
+    assert.equal(
+      (await getPublishedItems(site)).find((i) => i.id === item.id)?.title,
+      live.title,
+    );
+    await changeContent(site, publisher, {
+      action: "discard",
+      id: item.id,
+      expected: 5,
+      requestId: "forkast-etter-publisering",
+    });
+    assert.deepEqual((await getPublishedItems(site)).find((i) => i.id === item.id), live);
+    assert.equal((await getRevisions(site, item.id))[0].publishedVersion, 4);
+    await changeContent(site, publisher, {
+      action: "withdraw",
+      id: item.id,
+      expected: 6,
+      requestId: "withdraw",
+    });
+    assert.equal(
+      (await getPublishedItems(site)).some((i) => i.id === item.id),
+      false,
+    );
+    assert.equal((await getRevisions(site, item.id)).length, 7);
+    assert.equal((await getRevisions("skole", item.id)).length, 0);
+  }));
+test("forkasting fjerner kladden fra aktiv behandling og bevarer publisert Om oss", async () =>
+  withTestDb(async () => {
+    const original = (await getPublishedItems(site)).find((item) => item.path === "/om-oss")!;
+    const save = {
+      action: "save",
+      id: original.id,
+      expected: 0,
+      requestId: "om-oss-kladd",
+      value: { ...original, title: "Forslag til ny tittel" },
+    } as const;
+    const discard = { action: "discard", id: original.id, expected: 1, requestId: "forkast" } as const;
+    await changeContent(site, writer, save);
+    await assert.rejects(
+      changeContent(site, { id: "annen", role: "writer" }, discard),
+      /publiseringsansvarlig/,
+    );
+    assert.equal(await changeContent(site, writer, discard), 2);
+    assert.equal(await changeContent(site, writer, discard), 2);
+    const [head, draft] = await getRevisions(site, original.id);
+    assert.equal(head.stage, "discarded");
+    assert.equal(head.publishedVersion, 0);
+    assert.deepEqual(head.item, original);
+    assert.equal(draft.item.title, save.value.title);
+    assert.deepEqual((await getPublishedItems(site)).find((item) => item.id === original.id), original);
+    await assert.rejects(
+      changeContent(site, publisher, { ...discard, expected: 2, requestId: "forkast-pa-nytt" }),
+      /lagret kladd/,
+    );
+
+    const id = "upublisert-test";
+    await changeContent(site, writer, {
+      ...save,
+      id,
+      requestId: "ny-kladd",
+      value: { ...save.value, path: "/upublisert-test" },
+    });
+    await changeContent(site, publisher, { ...discard, id, requestId: "forkast-upublisert" });
+    const [unpublished] = await getRevisions(site, id);
+    assert.equal(unpublished.stage, "discarded");
+    assert.equal(unpublished.publishedVersion, null);
+    assert.equal((await getPublishedItems(site)).some((item) => item.id === id), false);
+  }));
+
+test("personlig AI-forslag havner i kø og kan ikke godkjenne", async () =>
+  withTestDb(async () => {
+    const item = {
+      id: "ai-forslag",
+      site,
+      kind: "page",
+      path: "/forslag",
+      title: "Test",
+      summary: "",
+      body: "Tekst",
+    } as const;
+    const ai = { ...writer, client: "codex" };
+    await changeContent(site, ai, {
+      action: "save",
+      id: item.id,
+      expected: 0,
+      requestId: "forslag",
+      value: item,
+    });
+    assert.equal((await getRevisions(site, item.id))[0].stage, "review");
+    await assert.rejects(
+      changeContent(
+        site,
+        { ...publisher, client: "codex" },
+        { action: "publish", id: item.id, expected: 1, requestId: "bad" },
+      ),
+      /bare foreslå/,
+    );
+  }));
+test("publiseringsansvarlig kan publisere eller planlegge egen tale i kirkens CMS", async () =>
+  withTestDb(async () => {
+    const { reserveMedia, advanceMedia } = await import("../lib/media");
+    const path = "kirke/cc751ca6-9012-4cc1-88aa-14fd37d3edd3.mp3";
+    const audio = "https://qa.public.blob.vercel-storage.com/approved/" + path;
+    const file = { path, author: publisher.id, label: "Lydprøve", size: 1000, type: "audio/mpeg" };
+    await reserveMedia(site, file);
+    await advanceMedia(site, file, { ...file, url: audio, approvedBy: publisher.id });
+    const id = "lokal-tale";
+    const item = validateItem(site, id, {
+      kind: "sermon", title: "Lokal tale", path: "/taler/lokal-tale", date: "2026-12-01", audio,
+    });
+    await changeContent(site, publisher, { id, action: "save", expected: 0, requestId: "save", value: item });
+    await changeContent(site, publisher, { id, action: "submit", expected: 1, requestId: "submit" });
+    const publish = { id, action: "publish", expected: 2, requestId: "publish" } as const;
+    await assert.rejects(changeContent(site, writer, publish), /Publiseringsrettighet/);
+    const [review] = await getRevisions(site, id);
+    const step = { current: review, actor: publisher, expected: 2 } as const;
+    assert.throws(() => nextRevision({ ...step, action: "publish", current: {
+      ...review, item: { ...item, site: "skole" },
+    } }), /annen person/);
+    assert.throws(() => nextRevision({ ...step, action: "publish", current: {
+      ...review, source: "codex",
+    } }), /annen person/);
+    const scheduled = nextRevision({ ...step, action: "schedule",
+      scheduledAt: new Date(Date.now() + 60000).toISOString() });
+    assert.equal(scheduled.stage, "scheduled");
+    assert.equal(nextRevision({ current: { ...scheduled, scheduledAt: new Date(0).toISOString() },
+      actor: publisher, expected: 3, action: "publish" }).stage, "published");
+    assert.ok(!(await getPublishedItems(site)).some(row => row.id === id));
+    await changeContent(site, publisher, publish);
+    assert.equal((await getPublishedItems(site)).find(row => row.id === id)?.audio, audio);
+  }));
+
+test("planlegging er bundet til versjon og kan ikke åpne tidligere", () => {
+  const item = validateItem(site, "schedule", {
+    kind: "post",
+    path: "/tid",
+    title: "En samling",
+    summary: "",
+    body: "Beskrivelse",
+  });
+  const draft = nextRevision({
+    current: null,
+    actor: writer,
+    action: "save",
+    expected: 0,
+    value: item,
+  });
+  const review = nextRevision({
+    current: draft,
+    actor: writer,
+    action: "submit",
+    expected: 1,
+  });
+  const scheduled = nextRevision({
+    current: review,
+    actor: publisher,
+    action: "schedule",
+    expected: 2,
+    scheduledAt: new Date(Date.now() + 3600000).toISOString(),
+  });
+  assert.equal(scheduled.stage, "scheduled");
+  assert.equal(scheduled.publishedVersion, null);
+  assert.throws(
+    () =>
+      nextRevision({
+        current: scheduled,
+        actor: publisher,
+        action: "publish",
+        expected: 3,
+      }),
+    /ikke forfalt/,
+  );
+});
+test("TOTP verifiserer RFC 6238-vektoren og skiller miljøer", () => {
+  assert.equal(
+    verifyTotp("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", "287082", 59000),
+    1,
+  );
+  assert.equal(
+    verifyTotp("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", "111111", 59000),
+    null,
+  );
+  assert.ok(key("kirke", "heads").includes(":kirke:"));
+  assert.notEqual(key("kirke", "heads"), key("skole", "heads"));
+});
+test("uklare lenker og beskyttede stier avvises", () => {
+  const item = {
+    kind: "page" as const,
+    title: "Tittel",
+    body: "",
+    summary: "",
+  };
+  for (const path of [
+    "//example.org",
+    "/admin/side",
+    "/login/moterapport",
+    "/%2E%2E/a",
+    "/a?b",
+    "/",
+  ])
+    assert.throws(() => validateItem(site, "id", { ...item, path }));
+  assert.throws(() =>
+    validateItem(site, "id", {
+      ...item,
+      path: "/test",
+      audio: "javascript:test",
+    }),
+  );
+});
+
+test("skrivebeskyttet Git-preview uten Redis og ingen produksjonsfallback", async () =>
+  withTestDb(async () => {
+    const { readonlyPreview } = await import("../lib/cms/persistence");
+    process.env.VERCEL_ENV = "preview";
+    assert.equal(readonlyPreview(), true);
+    assert.ok((await getPublishedItems("kirke")).length > 0);
+    await assert.rejects(
+      changeContent(site, writer, {
+        action: "submit",
+        id: "test",
+        expected: 0,
+        requestId: "preview",
+      }),
+      /skrivebeskyttet/,
+    );
+    process.env.VERCEL_ENV = "production";
+    process.env.VERCEL = "1";
+    assert.equal(readonlyPreview(), false);
+    await assert.rejects(
+      getPublishedItems("kirke"),
+      /Databasen er ikke konfigurert/,
+    );
+  }));
+
+test("OAuth binder engangskode og roterende fornyelse til samtykke, klient, ressurs og PKCE", async () =>
+  withTestDb(async () => {
+    const { createHash, randomBytes } = await import("node:crypto");
+    const { exchange, authorization, issueCode, readAccess } =
+      await import("../lib/cms/oauth-local");
+    const vars = [
+      "BK_ASSISTANT_RESOURCE",
+      "BK_ASSISTANT_CLIENTS",
+      "BK_ASSISTANT_ISSUER",
+    ];
+    const old = Object.fromEntries(vars.map((k) => [k, process.env[k]]));
+    const resource = "https://test.example/api/assistant",
+      redirect = "https://app.example/callback",
+      secret = randomBytes(32).toString("hex"),
+      client_id = "test";
+    const verifier = randomBytes(36).toString("base64url"),
+      challenge = createHash("sha256").update(verifier).digest("base64url");
+    try {
+      delete process.env.BK_ASSISTANT_ISSUER;
+      process.env.BK_ASSISTANT_RESOURCE = resource;
+      process.env.BK_ASSISTANT_CLIENTS = JSON.stringify([
+        {
+          id: client_id,
+          name: "Test",
+          redirects: [redirect],
+          secretHash: createHash("sha256").update(secret).digest("hex"),
+        },
+      ]);
+      const params = {
+        client_id,
+        redirect_uri: redirect,
+        resource,
+        state: "test",
+        code_challenge: challenge,
+        code_challenge_method: "S256",
+        response_type: "code",
+      };
+      assert.throws(() =>
+        authorization(
+          new URLSearchParams({
+            ...params,
+            resource: "https://wrong.example/",
+          }),
+        ),
+      );
+      const grant = { id: "test-person", version: "test-v1" };
+      const binding = async () => grant;
+      const code = await issueCode(
+        site,
+        grant,
+        authorization(new URLSearchParams(params)),
+      );
+      const token = {
+        client_id,
+        client_secret: secret,
+        grant_type: "authorization_code",
+        code_verifier: verifier,
+        redirect_uri: redirect,
+        resource,
+        code,
+      };
+      await assert.rejects(
+        exchange(
+          site,
+          new URLSearchParams({ ...token, code_verifier: "X".repeat(48) }),
+          null,
+          binding,
+        ),
+        /PKCE/,
+      );
+      const access = await exchange(
+        site,
+        new URLSearchParams(token),
+        null,
+        binding,
+      );
+      assert.equal(
+        (await readAccess(site, access.access_token))?.user,
+        grant.id,
+      );
+      assert.equal(await readAccess("skole", access.access_token), null);
+      await assert.rejects(
+        exchange(site, new URLSearchParams(token), null, binding),
+      );
+      const refresh = new URLSearchParams({
+        client_id,
+        client_secret: secret,
+        grant_type: "refresh_token",
+        refresh_token: access.refresh_token,
+        resource,
+      });
+      await assert.rejects(
+        exchange(site, refresh, null, async () => null),
+        /tilbakekalt/,
+      );
+      assert.ok((await exchange(site, refresh, null, binding)).refresh_token);
+      await assert.rejects(exchange(site, refresh, null, binding));
+      process.env.BK_ASSISTANT_CLIENTS = "[]";
+      assert.equal(await readAccess(site, access.access_token), null);
+    } finally {
+      for (const k of vars) {
+        if (old[k] === undefined) delete process.env[k];
+        else process.env[k] = old[k];
+      }
+    }
+  }));
+
+test("tilbaketrukket medium sperres atomisk ved publisering og fjernes fra synlige sider", async () =>
+  withTestDb(async () => {
+    const {
+      reserveMedia,
+      advanceMedia,
+      getMedia,
+      finishRetirement,
+      hideRetiredMedia,
+    } = await import("../lib/media");
+    const p = "kirke/cc751ca6-9012-4cc1-88aa-14fd37d3edd3.png",
+      url = "https://qa.public.blob.vercel-storage.com/approved/" + p;
+    const base = {
+      path: p,
+      author: "skribent",
+      label: "prøve",
+      size: 22,
+      type: "image/png",
+      expectedSize: 22,
+      phase: "private" as const,
+    };
+    await reserveMedia(site, base);
+    const approving = {
+      ...base,
+      phase: "approving" as const,
+      operation: "én",
+      leaseUntil: Date.now() + 300000,
+    };
+    assert.equal(await advanceMedia(site, base, approving), true);
+    const approved = {
+      ...base,
+      phase: "approved" as const,
+      url,
+      approvedBy: "ansvarlig",
+    };
+    assert.equal(await advanceMedia(site, approving, approved), true);
+    const id = "bilde-test",
+      value = {
+        id,
+        site,
+        kind: "post",
+        path: "/medieproeve",
+        title: "Bildetest",
+        body: "",
+        summary: "",
+        image: url,
+        links: [{ url, label: "Fil" }],
+      } as const;
+    const proposed = { ...value, links: [...value.links] };
+    await changeContent(site, writer, {
+      action: "save",
+      id,
+      expected: 0,
+      requestId: "m1",
+      value: proposed,
+    });
+    await changeContent(site, writer, {
+      action: "submit",
+      id,
+      expected: 1,
+      requestId: "m2",
+    });
+    const retired = {
+      ...approved,
+      url: undefined,
+      retiredUrl: url,
+      phase: "retiring" as const,
+      retiredBy: "ansvarlig",
+      retiredAt: new Date().toISOString(),
+      retiredReason: "Tillatelse trukket tilbake",
+    };
+    assert.equal(await advanceMedia(site, approved, retired), true);
+    assert.equal(await advanceMedia(site, approving, approved), false);
+    await assert.rejects(
+      changeContent(site, publisher, {
+        action: "publish",
+        id,
+        expected: 2,
+        requestId: "m3",
+      }),
+      /mistet publiseringsretten/,
+    );
+    assert.deepEqual((await hideRetiredMedia(site, [proposed]))[0].links, []);
+    const removed: string[] = [];
+    assert.equal(
+      await finishRetirement(site, retired, async (path) => {
+        removed.push(path);
+      }),
+      true,
+    );
+    assert.deepEqual(removed, ["approved/" + p, p]);
+    const latest = await getMedia(site, p);
+    assert.equal(latest?.phase, "retired");
+    assert.equal(
+      await finishRetirement(site, latest!, async () => {
+        throw new Error("andre sletting");
+      }),
+      true,
+    );
+  }));

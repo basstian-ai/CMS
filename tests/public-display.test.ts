@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  eventWhen,
+  upcoming,
+  fold,
+  mediaUrl,
+  localUrl,
+} from "../components/public/content";
+import type { ContentItem } from "../lib/types";
+
+const allDay: ContentItem = {
+  id: "event1",
+  kind: "event",
+  site: "kirke",
+  path: "/kalender/test",
+  title: "Samling",
+  summary: "",
+  body: "",
+  date: "2026-05-15",
+  end: "2026-05-17",
+};
+test("Heldag viser siste besøksdag og går ut ved lokal midnatt", () => {
+  const label = eventWhen(allDay, "nb");
+  assert.match(label, /15\. mai/);
+  assert.match(label, /16\. mai/);
+  assert.doesNotMatch(label, /17\. mai|02:00/);
+  assert.deepEqual(upcoming([allDay], Date.parse("2026-05-16T21:59:00Z")), [
+    allDay,
+  ]);
+  assert.deepEqual(upcoming([allDay], Date.parse("2026-05-16T22:00:00Z")), []);
+});
+test("Tidsbestemt samling gjengis i Oslo-tid på engelsk", () => {
+  assert.match(
+    eventWhen(
+      { date: "2026-03-29T09:00:00Z", end: "2026-03-29T11:00:00Z" },
+      "en",
+    ),
+    /11:00.*13:00/,
+  );
+});
+test("Norsk søk, språklenker og tillatte medier", () => {
+  assert.equal(fold("Ærlig bønn på Ås"), "aerlig bonn pa as");
+  assert.equal(localUrl("/sok?q=kor", "en"), "/sok?q=kor&lang=en");
+  assert.equal(mediaUrl("javascript:alert(1)"), undefined);
+  assert.equal(mediaUrl("//example.com/file.mp3"), undefined);
+  assert.equal(mediaUrl("mailto:test@example.invalid"), undefined);
+  assert.equal(
+    mediaUrl("/images/stories/media/test.mp3"),
+    "/images/stories/media/test.mp3",
+  );
+});
