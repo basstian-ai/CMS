@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ArticleText } from "../components/public/article-text";
 import { parseCalendar } from "../lib/calendar-parser";
 import { parseByteRange } from "../lib/audio-range";
 import { renderFeed } from "../lib/podcast";
@@ -36,6 +39,7 @@ test("Søndagsserie holder lokal tid rundt sommertid og tar med flytting én gan
   const master = ve(
     "UID:s1",
     "SUMMARY:Gudstjeneste",
+    "DESCRIPTION:Velkommen til gudstjeneste",
     "DTSTART;TZID=Europe/Oslo:20260322T110000",
     "DTEND;TZID=Europe/Oslo:20260322T130000",
     "RRULE:FREQ=WEEKLY;COUNT=4",
@@ -61,7 +65,32 @@ test("Søndagsserie holder lokal tid rundt sommertid og tar med flytting én gan
     ],
   );
   assert.equal(new Set(rows.map((r) => r.id)).size, 3);
+  assert.deepEqual(rows.map((r) => r.body), Array(3).fill("Velkommen til gudstjeneste"));
 });
+
+test("Kalenderbeskrivelsen vises med avsnitt og lenker på arrangementssiden", () => {
+  const [item] = parseCalendar(
+    ics(
+      ve(
+        "UID:open",
+        "SUMMARY:Åpen kveld",
+        "LOCATION:Bykirken",
+        'DESCRIPTION:<p>Velkommen\\, alle!</p>\\n<div>Mat &amp; musikk<br><a h',
+        ' ref="https://example.org/pamelding">Meld deg på</a></div>',
+        "DTSTART:20260410T080000Z",
+        "DTEND:20260410T090000Z",
+      ),
+    ),
+    new Date("2026-04-01"),
+  );
+  assert.equal(item.summary, "Bykirken");
+  const markup = renderToStaticMarkup(createElement(ArticleText, { item, locale: "nb" }));
+  assert.equal(
+    markup,
+    '<p>Velkommen, alle!</p><p>Mat &amp; musikk</p><p><a href="https://example.org/pamelding">Meld deg på</a></p>',
+  );
+});
+
 test("Privat, opptatt, kansellert og avbrutt kalender", () => {
   const fields = ["DTSTART:20260410T080000Z", "DTEND:20260410T090000Z"];
   const data = ics(
@@ -80,6 +109,7 @@ test("Heldag beholder eksklusiv sluttdato", () => {
       ve(
         "UID:d",
         "SUMMARY:Leir",
+        "DESCRIPTION:  To dager sammen\\nTa med sovepose.  ",
         "DTSTART;VALUE=DATE:20260515",
         "DTEND;VALUE=DATE:20260517",
       ),
@@ -88,6 +118,7 @@ test("Heldag beholder eksklusiv sluttdato", () => {
   );
   assert.equal(r.date, "2026-05-15");
   assert.equal(r.end, "2026-05-17");
+  assert.equal(r.body, "To dager sammen\nTa med sovepose.");
 });
 test("HTTP delvis levering", () => {
   assert.deepEqual(parseByteRange("bytes=4-", 10), { start: 4, end: 9 });
