@@ -16,6 +16,7 @@ import { redirect } from "next/navigation";
 import type { Site } from "../types";
 import { CmsError, fail, type Actor, type Role } from "./model";
 import { dbOp, getText, key, limit } from "./persistence";
+import { supabaseEditor } from "./supabase-editor";
 const scrypt = promisify(deriveKey);
 const cookieName = () =>
   process.env.NODE_ENV === "production"
@@ -122,12 +123,18 @@ export async function login(
     if (counter === null) fail(401, "Innloggingen kunne ikke bekreftes.");
     await limit(site, "otp:" + sha(id) + ":" + counter, 120, 1);
   }
+  await issueSession(site, { id: user.id, version: sha(JSON.stringify(user)) });
+}
+type EditorSession =
+  | { id: string; version: string; kind?: undefined }
+  | { id: string; kind: "supabase" };
+
+async function issueSession(site: Site, session: EditorSession) {
   const token = randomBytes(32).toString("base64url"),
     k = "session:" + sha(token),
     ttl = 8 * 3600;
   const record = JSON.stringify({
-    id: user.id,
-    version: sha(JSON.stringify(user)),
+    ...session,
     until: Date.now() + ttl * 1000,
   });
   await dbOp(site, ["SET", key(site, k), record, "EX", ttl], true, (db) => {
@@ -142,29 +149,37 @@ export async function login(
     maxAge: ttl,
   });
 }
-async function signedIn(site: Site): Promise<User | null> {
+export async function issueSupabaseEditorSession(person: Editor) {
+  await issueSession(person.site, { id: person.id, kind: "supabase" });
+}
+async function readSession(site: Site): Promise<(EditorSession & { until: number }) | null> {
   const token = (await cookies()).get(cookieName())?.value;
   if (!token || !/^[\w-]{43}$/.test(token)) return null;
   const raw = await getText(site, "session:" + sha(token));
   if (!raw) return null;
-  const rec = JSON.parse(raw);
-  if (rec.until <= Date.now()) return null;
+  const rec = JSON.parse(raw) as EditorSession & { until: number };
+  return rec.until > Date.now() ? rec : null;
+}
+async function localUser(rec: EditorSession | null): Promise<User | null> {
+  if (!rec || rec.kind === "supabase") return null;
   const u = (await users()).find((x) => x.id === rec.id);
   return u && sha(JSON.stringify(u)) === rec.version ? u : null;
 }
 export async function currentEditor(site: Site): Promise<Editor | null> {
-  return editor((await signedIn(site)) ?? undefined, site);
+  const rec = await readSession(site);
+  if (rec?.kind === "supabase") return supabaseEditor(site, rec.id);
+  return editor((await localUser(rec)) ?? undefined, site);
 }
 export async function activePublisher(site: Site, id: string) {
   return (
     editor(
       (await users()).find((u) => u.id === id),
       site,
-    )?.role === "publisher"
+    )?.role === "publisher" || (await supabaseEditor(site, id))?.role === "publisher"
   );
 }
 export async function reportMember(site: Site) {
-  const u = await signedIn(site);
+  const u = await localUser(await readSession(site));
   return u?.groups?.[site]?.includes("reports")
     ? { id: u.id, canWrite: u.sites[site] === "publisher" }
     : null;
