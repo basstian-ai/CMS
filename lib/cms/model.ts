@@ -1,4 +1,4 @@
-import type { ContentItem, Site } from "../types";
+import { pageLayouts, type ContentItem, type Site } from "../types";
 
 export type Role = "writer" | "publisher";
 export type Actor = { id: string; role: Role; client?: string };
@@ -140,6 +140,9 @@ export function validateItem(
     fail(422, "Velg en ledig innholdsadresse som begynner med /.");
   if (raw.links && (!Array.isArray(raw.links) || raw.links.length > 100))
     fail(422, "For mange lenker.");
+  if (raw.pageLayout !== undefined &&
+      (kind !== "page" || !pageLayouts.includes(raw.pageLayout)))
+    fail(422, "Velg et gyldig sideoppsett.");
   if (raw.people !== undefined && (!Array.isArray(raw.people) || raw.people.length > 150 ||
       site !== "kirke" || canonicalPath(path) !== "/om-oss" || kind !== "page"))
     fail(422, "Kontroller personlisten på Om oss.");
@@ -156,6 +159,7 @@ export function validateItem(
     title: cleanText(raw.title, 250, "Tittel", true),
     summary: cleanText(raw.summary ?? "", 2000, "Ingress"),
     body: cleanText(raw.body ?? "", 150000, "Tekst"),
+    ...(raw.pageLayout && { pageLayout: raw.pageLayout }),
     date: timestamp(raw.date, "Dato"),
     end: timestamp(raw.end, "Slutt"),
     speaker: raw.speaker ? cleanText(raw.speaker, 200, "Taler") : undefined,

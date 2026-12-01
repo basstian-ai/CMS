@@ -41,6 +41,7 @@ function content(available: PublicData, path: string, query: Query) {
         title: translation!.title,
         summary: translation!.summary,
         body: translation!.body,
+        pageLayout: translation!.pageLayout ?? original!.pageLayout,
         links: translation!.links ?? original!.links,
       }
     : original;

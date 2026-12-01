@@ -10,6 +10,10 @@
 4. Bruk **Avpubliser** for å trekke innhold tilbake. For å gjenbruke en eldre versjon, velg **Bruk som ny kladd** i historikken og gå gjennom godkjenning på nytt. Varsle driftsansvarlig ved tilbaketrekking av en lydfil eller et bilde som også er tilgjengelig via en direkte filadresse.
 5. Ved konflikt, kopier egen tekst, last nyeste versjon og sammenlign. Nettverksfeil kan bety at lagringen allerede er gjennomført. Samme knapp med uendret innhold kan prøves igjen uten dobbelt publisering.
 
+Under **Sideoppsett** kan du velge **Leseside** for sammenhengende tekst eller **Seksjonskort** for en oversikt over flere temaer. Hver mellomtittel og teksten som følger den, samles i et kort. Tekst før første mellomtittel vises over kortene. **Automatisk** bruker seksjonskort på Om oss og leseside på vanlige sider.
+
+Feltet **Bilde** velger hovedbildet ved siden av tittelen og ingressen. For flere bilder setter du markøren på ønsket linje i tekstfeltet og velger **Bilde i teksten**. Velg et bilde og beskriv kort hva det viser i **Alternativ tekst**. Bildet legges på en egen linje. Bruk forhåndsvisningen av kladden for å se oppsettet slik leserne får det.
+
 Bruk **Forside** til velkomsttekst og bilde, og **Hovedmeny** til lenker og rekkefølge. Begge forhåndsvises på forsiden. På kirkens nettsted åpner **Personer** personlisten på Om oss. Der kan du endre navn, rolle, gruppe og portrett. Kulturskolens side `/pamelding` samler semesterets påmeldingsinformasjon. På beskyttede `/login/moterapport` kan en person i rapportgruppen lese siste interne rapport. Bare gruppe­medlemmer med publiseringsrett kan lagre rapporttekst her. Begrens personopplysninger til det behandleransvarlig har godkjent. Avtalt slettefrist gjelder også historikk og sikkerhetskopier.
 
 ## Opplasting og tilbaketrekking

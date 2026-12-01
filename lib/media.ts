@@ -1,4 +1,4 @@
-import { inlineLinkPattern, inlineUrls } from "./article-text";
+import { inlineImagePattern, inlineLinkPattern, inlineUrls } from "./article-text";
 import { getMap, getText, dbOp, key } from "./cms/persistence";
 import { head, del, BlobNotFoundError } from "@vercel/blob";
 import { fail } from "./cms/model";
@@ -288,7 +288,11 @@ export async function hideRetiredMedia(site: Site, items: ContentItem[]) {
   }
   return items.map((i) => ({
     ...i,
-    body: i.body.replace(inlineLinkPattern, (match, label, url) => visible(url) ? match : label),
+    body: i.body.split("\n").map((line) => {
+      const image = i.kind === "page" && inlineImagePattern.exec(line.trim());
+      if (image && !visible(image[2])) return "";
+      return line.replace(inlineLinkPattern, (match, label, url) => visible(url) ? match : label);
+    }).join("\n"),
     people: i.people?.map(p => visible(p.photo) ? p : { ...p, photo: undefined }),
     image: visible(i.image) ? i.image : undefined,
     audio: visible(i.audio) ? i.audio : undefined,

@@ -12,6 +12,7 @@ import {
 import { CmsError, fail, safeId } from "../../../lib/cms/model";
 import { json, readObject, errorResponse } from "../../../lib/cms/http";
 import { oauthConfig } from "../../../lib/cms/oauth";
+import { pageLayouts } from "../../../lib/types";
 const strings = { type: "string" },
   number = { type: "integer", minimum: 0 };
 function tool(
@@ -59,6 +60,7 @@ const tools = [
           path: strings,
           summary: strings,
           body: strings,
+          pageLayout: { enum: pageLayouts },
           date: strings,
           speaker: strings,
           audio: strings,
