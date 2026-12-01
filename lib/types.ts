@@ -1,5 +1,7 @@
 export type Site = "kirke" | "skole";
 export type Person = { group: string; name: string; role: string; photo?: string };
+export const pageLayouts = ["reading", "sections"] as const;
+export type PageLayout = (typeof pageLayouts)[number];
 export type ContentItem = {
   id: string;
   site: Site;
@@ -8,6 +10,7 @@ export type ContentItem = {
   title: string;
   summary: string;
   body: string;
+  pageLayout?: PageLayout;
   date?: string;
   end?: string;
   speaker?: string;

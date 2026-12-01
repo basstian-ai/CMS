@@ -1,7 +1,7 @@
 "use client";
 import { useState, useRef, useMemo, useEffect } from "react";
 import Link from "next/link";
-import type { ContentItem } from "../../../lib/types";
+import { pageLayouts, type ContentItem } from "../../../lib/types";
 import {
   canDiscardDraft,
   canonicalPath,
@@ -181,6 +181,7 @@ export default function EditorForm({
   function modify<K extends keyof ContentItem>(k: K, v: ContentItem[K]) {
     set((previous) => {
       const next = { ...previous, [k]: v };
+      if (k === "kind" && next.kind !== "page") delete next.pageLayout;
       if (!manualPath && !lockedAddress && (k === "title" || k === "kind"))
         next.path = suggestedAddress(item.site, next.kind, next.title, taken);
       return next;
@@ -308,9 +309,9 @@ export default function EditorForm({
               <details key={k} open>
                 <summary>{fieldNames[k as keyof typeof fieldNames]}</summary>
                 <p>Nyeste versjon</p>
-                <pre>{display(item[k])}</pre>
+                <pre>{display(k, item[k])}</pre>
                 <p>Din lokale endring</p>
-                <pre>{display(local.older!.value[k])}</pre>
+                <pre>{display(k, local.older!.value[k])}</pre>
               </details>
             ))}
           <button
@@ -384,8 +385,33 @@ export default function EditorForm({
               <small id="summary-hint" className="bk-field-hint">Kort introduksjon til leseren. {value.summary.length} av 2 000 tegn.</small>
             </label>
           )}
+          {!section && value.kind === "page" && (
+            <label>
+              <span id="page-layout-label">Sideoppsett</span>
+              <select
+                value={value.pageLayout ?? ""}
+                aria-labelledby="page-layout-label"
+                aria-describedby="page-layout-hint"
+                onChange={(e) =>
+                  modify("pageLayout", pageLayouts.find((layout) => layout === e.target.value))
+                }
+              >
+                <option value="">Automatisk</option>
+                {pageLayouts.map((layout) => (
+                  <option key={layout} value={layout}>{pageLayoutLabels[layout]}</option>
+                ))}
+              </select>
+              <small id="page-layout-hint" className="bk-field-hint">
+                Automatisk gir leseside for vanlige sider og seksjonskort på Om oss. Seksjonskort bruker mellomtitlene i teksten.
+              </small>
+            </label>
+          )}
           {!section && (
-            <BodyField value={value.body} change={(v) => modify("body", v)} />
+            <BodyField
+              value={value.body}
+              change={(v) => modify("body", v)}
+              images={value.kind === "page" ? images : undefined}
+            />
           )}
           {!section && (
             <label>
@@ -488,7 +514,7 @@ export default function EditorForm({
               open={isMenu || !!item.links?.length}
             >
               <summary>
-                {isMenu ? "Menypunkter" : "Lenker under teksten"}
+                {isMenu ? "Menypunkter" : value.kind === "page" ? "Lenker på siden" : "Lenker under teksten"}
               </summary>
               <fieldset>
                 <legend className="bk-sr">Lenker</legend>
@@ -732,9 +758,9 @@ export default function EditorForm({
               <details key={k}>
                 <summary>{fieldNames[k]}</summary>
                 <p>Publisert</p>
-                <pre>{display(baseline?.[k])}</pre>
+                <pre>{display(k, baseline?.[k])}</pre>
                 <p>Forslag</p>
-                <pre>{display(head.item[k])}</pre>
+                <pre>{display(k, head.item[k])}</pre>
               </details>
             ))}
         </section>
@@ -797,6 +823,7 @@ const fieldNames = {
   path: "Adresse",
   summary: "Ingress",
   body: "Tekst",
+  pageLayout: "Sideoppsett",
   speaker: "Taler",
   audio: "Lyd",
   image: "Bilde",
@@ -804,7 +831,10 @@ const fieldNames = {
   date: "Dato",
   people: "Personer",
 };
-function display(v: unknown) {
+const pageLayoutLabels = { reading: "Leseside", sections: "Seksjonskort" };
+function display(field: keyof ContentItem, v: unknown) {
+  if (field === "pageLayout")
+    return v === "reading" || v === "sections" ? pageLayoutLabels[v] : "Automatisk";
   return Array.isArray(v)
     ? v
         .map((l) =>

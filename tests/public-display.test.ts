@@ -61,10 +61,9 @@ test("datovelgeren viser samme Oslo-dag som nyheten", async () => {
 test("Om oss viser portretter fra tillatte bildekilder", async () => {
   const { createElement } = await import("react");
   const { renderToStaticMarkup } = await import("react-dom/server");
-  const { AboutDetails } = await import("../components/public/about");
-  const markup = renderToStaticMarkup(createElement(AboutDetails, {
+  const { AboutPeople } = await import("../components/public/about");
+  const markup = renderToStaticMarkup(createElement(AboutPeople, {
     locale: "nb",
-    email: "mailto:test@example.invalid",
     people: [
       { group: "Stab", name: "Kari", role: "Redaktør", photo: "/om-oss/kari.webp" },
       { group: "Stab", name: "Ola", role: "Leder", photo: "https://qa.public.blob.vercel-storage.com/approved/ola.webp" },
@@ -74,7 +73,39 @@ test("Om oss viser portretter fra tillatte bildekilder", async () => {
   assert.match(markup, /src="\/om-oss\/kari\.webp"/);
   assert.match(markup, /src="https:\/\/qa\.public\.blob\.vercel-storage\.com\/approved\/ola\.webp"/);
   assert.doesNotMatch(markup, /outside\.example\.invalid/);
-  assert.match(markup, /<h3>Per<\/h3>/);
+  assert.match(markup, /<h4>Per<\/h4>/);
+});
+
+test("sideoppsettet grupperer mellomtitler og viser godkjente bilder med alternativ tekst", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { ContentPage } = await import("../components/public/content-page");
+  const item = {
+    ...allDay,
+    kind: "page" as const,
+    body: "Innledning\n## Program\n![Folk i kaféen](/om-oss/fellesskap.webp)\n## Kafé\nÅpen for alle.\n![Ukjent](https://outside.example.invalid/picture.webp)",
+  };
+  const props = {
+    item,
+    locale: "nb" as const,
+    contentLocale: "nb" as const,
+    breadcrumb: null,
+    entryMeta: null,
+    audio: null,
+    links: [],
+    subpages: [],
+    contactForm: null,
+  };
+  const reading = renderToStaticMarkup(createElement(ContentPage, props));
+  assert.doesNotMatch(reading, /class="bk-section-card/);
+  const sections = renderToStaticMarkup(createElement(ContentPage, {
+    ...props,
+    item: { ...item, pageLayout: "sections" },
+  }));
+  assert.match(sections, /<p>Innledning<\/p><div class="bk-section-cards">/);
+  assert.match(sections, /<section class="bk-section-card"><h2>Program<\/h2><figure[^>]*><img src="\/om-oss\/fellesskap.webp" alt="Folk i kaféen"/);
+  assert.match(sections, /<section class="bk-section-card"><h2>Kafé<\/h2><p>Åpen for alle.<\/p>/);
+  assert.doesNotMatch(sections, /outside\.example\.invalid/);
 });
 
 test("redaktørens mellomtitler, punktlister og tekstlenker blir publisert i artikkelen", async () => {

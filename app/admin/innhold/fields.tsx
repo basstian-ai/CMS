@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { Gallery } from "../filer/gallery";
-import { safeUrl } from "../../../components/public/content";
+import { publicImage, safeUrl } from "../../../components/public/content";
 import type { Person } from "../../../lib/types";
 import type { LibraryFile } from "../../../lib/cms/media-library";
 
@@ -55,7 +55,7 @@ export function MediaField({
       <details open={!!value && !selected}>
         <summary>Bruk filadresse</summary>
         <label>
-          {label}adresse
+          Filadresse
           <input
             inputMode="url"
             autoCapitalize="none"
@@ -76,15 +76,22 @@ export function MediaField({
 export function BodyField({
   value,
   change,
+  images,
 }: {
   value: string;
   change: (v: string) => void;
+  images?: LibraryFile[];
 }) {
   const input = useRef<HTMLTextAreaElement>(null);
   const [link, setLink] = useState<{
     start: number;
     end: number;
     text: string;
+    url: string;
+  } | null>(null);
+  const [image, setImage] = useState<{
+    position: number;
+    alt: string;
     url: string;
   } | null>(null);
   function replace(start: number, end: number, text: string) {
@@ -113,9 +120,11 @@ export function BodyField({
         .join("\n"),
     );
     setLink(null);
+    setImage(null);
   }
   function openLink() {
     const { selectionStart: start, selectionEnd: end } = input.current!;
+    setImage(null);
     setLink(
       link ? null : { start, end, text: value.slice(start, end), url: "" },
     );
@@ -132,6 +141,21 @@ export function BodyField({
       "[" + link.text.trim() + "](" + address + ")",
     );
     setLink(null);
+  }
+  function openImage() {
+    const { selectionEnd } = input.current!;
+    const nextLine = value.indexOf("\n", selectionEnd);
+    const position = nextLine < 0 ? value.length : nextLine;
+    setLink(null);
+    setImage(image ? null : { position, alt: "", url: "" });
+  }
+  const imageAddress = image?.url.trim().replaceAll("(", "%28").replaceAll(")", "%29");
+  function insertImage() {
+    if (!image || !imageAddress) return;
+    const { position, alt } = image;
+    const newline = position > 0 && value[position - 1] !== "\n" ? "\n" : "";
+    replace(position, position, newline + "![" + alt.trim() + "](" + imageAddress + ")");
+    setImage(null);
   }
   return (
     <div className="bk-body-field">
@@ -159,6 +183,16 @@ export function BodyField({
         >
           Lenke i teksten
         </button>
+        {images && (
+          <button
+            type="button"
+            className="bk-secondary"
+            aria-expanded={image !== null}
+            onClick={openImage}
+          >
+            Bilde i teksten
+          </button>
+        )}
       </div>
       {link && (
         <div className="bk-controls">
@@ -205,6 +239,45 @@ export function BodyField({
           </button>
         </div>
       )}
+      {images && image && (
+        <div className="bk-controls">
+          <MediaField
+            label="Bilde i teksten"
+            files={images}
+            value={image.url}
+            onChange={(url) => setImage({ ...image, url })}
+          />
+          <label>
+            <span id="inline-image-label">Alternativ tekst</span>
+            <input
+              maxLength={250}
+              aria-labelledby="inline-image-label"
+              aria-describedby="inline-image-hint"
+              value={image.alt}
+              onChange={(e) => setImage({ ...image, alt: e.target.value })}
+            />
+            <small id="inline-image-hint" className="bk-field-hint">Beskriv kort hva bildet viser.</small>
+          </label>
+          <button
+            type="button"
+            disabled={
+              !image.alt.trim() ||
+              /[\[\]]/.test(image.alt) ||
+              !publicImage({ image: imageAddress }) ||
+              /\s/.test(imageAddress ?? "")
+            }
+            onClick={insertImage}
+          >
+            Sett inn bilde
+          </button>
+          <button type="button" className="bk-quiet" onClick={() => {
+            setImage(null);
+            input.current?.focus();
+          }}>
+            Avbryt
+          </button>
+        </div>
+      )}
       <textarea
         maxLength={150000}
         id="article-body"
@@ -213,6 +286,7 @@ export function BodyField({
         value={value}
         onChange={(e) => {
           setLink(null);
+          setImage(null);
           change(e.target.value);
         }}
       />

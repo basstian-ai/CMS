@@ -3,7 +3,7 @@ import { Arrow } from "./frame";
 import { persistentDatabaseConfigured } from "@/lib/cms/persistence";
 import { ContactForm } from "./contact-form";
 import { AudioPlayer } from "./audio-player";
-import { AboutDetails } from "./about";
+import { ContentPage } from "./content-page";
 import {
   CONTACT,
   dated,
@@ -115,9 +115,15 @@ export function Article({
     process.env.BK_READONLY_PREVIEW !== "1" &&
     persistentDatabaseConfigured(data.site)
   );
-  const contactForm = contact && (
+  const form = contact && (
     <ContactForm english={en} fallback={directMail} deliveryEnabled={deliveryEnabled} />
   );
+  const contactForm = contact && preview ? (
+    <>
+      <p>Kontaktskjemaet er deaktivert i forhåndsvisningen.</p>
+      <div inert>{form}</div>
+    </>
+  ) : form;
   const links = (item.links || []).flatMap((l) => (safeUrl(l.url) ? [l] : []));
   const children = data.items.filter(
     (x) =>
@@ -127,41 +133,67 @@ export function Article({
         normalized(item.path),
   );
   const audio = mediaUrl(item.audio);
+  const player = audio && (
+    <div className="bk-full-player">
+      <AudioPlayer title={item.title} url={audio} english={en} />
+      <a href={audio}>
+        {en ? "Open audio file" : "Åpne lydfil"} <Arrow />
+      </a>
+    </div>
+  );
+  const entryMeta = (item.kind !== "page" || item.speaker) && (
+    <div className="bk-entry-meta">
+      {item.date && (
+        <time dateTime={item.date}>
+          {item.kind === "event" ? eventWhen(item, locale) : dated(item.date, locale)}
+        </time>
+      )}
+      {item.speaker && <span>{item.speaker}</span>}
+    </div>
+  );
   const enrolmentNews =
     school &&
     item.kind === "post" &&
     /søkere|søk (?:nå|i ?dag)|påmelding|søknader|kulturskoleplasser/i.test(
       item.title,
     );
+  const breadcrumb = (
+    <nav className="bk-crumb" aria-label={en ? "Breadcrumb" : "Brødsmuler"}>
+      <a href={localUrl("/", locale)}>{en ? "Home" : "Forsiden"}</a>{" "}
+      {parent && (
+        <>
+          {" "}
+          / <a href={localUrl(parent[0], locale)}>{parent[1]}</a>
+        </>
+      )}{" "}
+      / <span aria-current="page" lang={contentLocale}>{item.title}</span>
+    </nav>
+  );
+  if (item.kind === "page") {
+    return (
+      <ContentPage
+        item={item}
+        locale={locale}
+        contentLocale={contentLocale}
+        breadcrumb={breadcrumb}
+        entryMeta={entryMeta}
+        audio={player}
+        links={links}
+        subpages={children}
+        aboutEmail={about ? directMail : undefined}
+        contactForm={contactForm}
+      />
+    );
+  }
   return (
     <article className="bk-shell bk-inner-page">
-      <nav className="bk-crumb" aria-label={en ? "Breadcrumb" : "Brødsmuler"}>
-        <a href={localUrl("/", locale)}>{en ? "Home" : "Forsiden"}</a>{" "}
-        {parent && (
-          <>
-            {" "}
-            / <a href={localUrl(parent[0], locale)}>{parent[1]}</a>
-          </>
-        )}{" "}
-        / <span lang={contentLocale}>{item.title}</span>
-      </nav>
-      <div className={about ? "bk-story bk-about" : "bk-story"}>
+      {breadcrumb}
+      <div className="bk-story">
         <h1 lang={contentLocale}>{item.title}</h1>
         {en && contentLocale === "nb" && (
           <p className="bk-count">This content is available in Norwegian.</p>
         )}
-        {(item.kind !== "page" || item.speaker) && (
-          <div className="bk-entry-meta">
-            {item.date && (
-              <time dateTime={item.date}>
-                {item.kind === "event"
-                  ? eventWhen(item, locale)
-                  : dated(item.date, locale)}
-              </time>
-            )}
-            {item.speaker && <span>{item.speaker}</span>}
-          </div>
-        )}
+        {entryMeta}
         {enrolmentNews && (
           <aside className="bk-admission-note">
             {en
@@ -180,17 +212,10 @@ export function Article({
               {item.summary}
             </p>
           )}
-        {audio && (
-          <div className="bk-full-player">
-            <AudioPlayer title={item.title} url={audio} english={en} />
-            <a href={audio}>
-              {en ? "Open audio file" : "Åpne lydfil"} <Arrow />
-            </a>
-          </div>
-        )}
+        {player}
         {publicImage(item) && (
           <img
-            className={about ? "bk-article-image bk-about-banner" : "bk-article-image"}
+            className="bk-article-image"
             src={publicImage(item)}
             alt=""
           />
@@ -205,7 +230,7 @@ export function Article({
           >
             {links.map((l, n) => (
               <a key={n} href={localUrl(l.url, locale)}>
-                {l.label || l.url} {!about && <Arrow diagonal={!l.url.startsWith("/")} />}
+                {l.label || l.url} <Arrow diagonal={!l.url.startsWith("/")} />
               </a>
             ))}
           </nav>
@@ -220,13 +245,7 @@ export function Article({
             ))}
           </div>
         )}
-        {about && <AboutDetails locale={locale} email={directMail} people={item.people} />}
-        {contact && preview ? (
-          <>
-            <p>Kontaktskjemaet er deaktivert i forhåndsvisningen.</p>
-            <div inert>{contactForm}</div>
-          </>
-        ) : contactForm}
+        {contactForm}
       </div>
     </article>
   );
