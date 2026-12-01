@@ -15,7 +15,7 @@ Bruk Node 22. Installer med `npm ci` og start med `npm run dev`. Kirken åpner p
 | Les en skjermet møterapport | `/login/moterapport` med tildelt lesergruppe |
 | Se kurs og påmelding | Skolens `/kurstilbud` og `/pamelding` |
 
-[Redaktørveiledning og AI-tilkobling](docs/cms.md) · [Import og lokal lydgjennomgang](docs/import.md) · [Drift og lansering](docs/drift.md) · [Opprinnelig byggeplan](docs/byggeplan.md)
+[Designsystem for nettstedene og CMS-et](docs/designsystem.md) · [Redaktørveiledning og AI-tilkobling](docs/cms.md) · [Import og lokal lydgjennomgang](docs/import.md) · [Drift og lansering](docs/drift.md) · [Opprinnelig byggeplan](docs/byggeplan.md)
 
 ## Teknisk oversikt
 

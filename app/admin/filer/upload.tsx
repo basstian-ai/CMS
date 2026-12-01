@@ -17,6 +17,7 @@ export default function Upload({ site }: { site: Site }) {
   }
   return (
     <form
+      className="bk-form"
       onSubmit={async (e) => {
         e.preventDefault();
         const file = new FormData(e.currentTarget).get("file");
@@ -55,14 +56,17 @@ export default function Upload({ site }: { site: Site }) {
       }}
     >
       <label>
-        Velg lydfil eller bilde{" "}
+        <span id="upload-label">Velg lydfil eller bilde</span>
         <input
+          aria-labelledby="upload-label"
+          aria-describedby="upload-formats"
           type="file"
           name="file"
           required
           accept=".mp3,.jpg,.jpeg,.webp,.png"
         />
-      </label>{" "}
+        <small className="bk-field-hint" id="upload-formats">MP3, JPG, PNG eller WebP.</small>
+      </label>
       <button disabled={busy}>Last opp privat</button>
       {pending && (
         <button

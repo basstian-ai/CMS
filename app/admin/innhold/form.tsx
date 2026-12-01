@@ -361,7 +361,7 @@ export default function EditorForm({
           )}
           {!isMenu && (
             <label>
-              Tittel
+              Tittel (påkrevd)
               <input
                 value={value.title}
                 required
@@ -372,12 +372,16 @@ export default function EditorForm({
           )}
           {!isMenu && (
             <label>
-              Ingress
+              <span id="summary-label">Ingress</span>
               <textarea
                 rows={3}
+                aria-labelledby="summary-label"
+                aria-describedby="summary-hint"
+                maxLength={2000}
                 value={value.summary}
                 onChange={(e) => modify("summary", e.target.value)}
               />
+              <small id="summary-hint" className="bk-field-hint">Kort introduksjon til leseren. {value.summary.length} av 2 000 tegn.</small>
             </label>
           )}
           {!section && (
@@ -388,6 +392,11 @@ export default function EditorForm({
               Nettadresse
               <input
                 aria-label="Nettadresse"
+                aria-describedby="path-hint"
+                inputMode="url"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={500}
                 value={value.path}
                 readOnly={lockedAddress}
                 required
@@ -396,7 +405,7 @@ export default function EditorForm({
                   modify("path", e.target.value);
                 }}
               />
-              <small>
+              <small id="path-hint" className="bk-field-hint">
                 {lockedAddress
                   ? "Publiserte adresser beholdes så gamle lenker virker."
                   : "Foreslås fra tittelen. Du kan endre adressen selv."}
@@ -408,19 +417,20 @@ export default function EditorForm({
               {value.kind === "post" ? "Nyhetsdato" : "Dato"}
               <input
                 aria-label={value.kind === "post" ? "Nyhetsdato" : "Dato"}
+                aria-describedby={archive || (value.kind === "post" && !value.date) ? "date-hint" : undefined}
                 type={archive ? "text" : "date"}
                 readOnly={archive}
                 value={archive ? (value.date ?? "") : editorDate(value.date)}
                 onChange={(e) => modify("date", e.target.value)}
               />
               {value.kind === "post" && !value.date && (
-                <small>
+                <small id="date-hint" className="bk-field-hint">
                   Publiseringsdato settes automatisk. Velg en dato her for å
                   overstyre.
                 </small>
               )}
               {archive && (
-                <small>Opprinnelig dato beholdes for podkastabonnenter.</small>
+                <small id="date-hint" className="bk-field-hint">Opprinnelig dato beholdes for podkastabonnenter.</small>
               )}
             </label>
           )}
@@ -429,6 +439,7 @@ export default function EditorForm({
               <label>
                 Taler
                 <input
+                  maxLength={200}
                   value={value.speaker ?? ""}
                   onChange={(e) => modify("speaker", e.target.value)}
                 />
@@ -438,10 +449,11 @@ export default function EditorForm({
                   Lydadresse
                   <input
                     aria-label="Lydadresse"
+                    aria-describedby="audio-hint"
                     readOnly
                     value={value.audio ?? ""}
                   />
-                  <small>
+                  <small id="audio-hint" className="bk-field-hint">
                     Arkivopptakets lydadresse beholdes for podkastabonnenter.
                   </small>
                 </label>
@@ -485,6 +497,8 @@ export default function EditorForm({
                     <label>
                       Lenketekst
                       <input
+                        maxLength={200}
+                        required
                         value={l.label}
                         onChange={(e) =>
                           modify(
@@ -499,6 +513,11 @@ export default function EditorForm({
                     <label>
                       Adresse
                       <input
+                        inputMode="url"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        maxLength={2000}
+                        required
                         value={l.url}
                         onChange={(e) =>
                           modify(
@@ -610,13 +629,16 @@ export default function EditorForm({
             </a>
           )}
           <label>
-            Kommentar
+            <span id="comment-label">Kommentar</span>
             <textarea
               rows={3}
+              maxLength={1000}
+              aria-labelledby="comment-label"
+              aria-describedby="comment-hint"
               value={reason}
               onChange={(e) => comment(e.target.value)}
-              placeholder="Til den som gjennomgår endringen"
             />
+            <small id="comment-hint" className="bk-field-hint">Til den som gjennomgår endringen.</small>
           </label>
           {head?.stage === "draft" && !dirty && (
             <button disabled={busy || dirty} onClick={() => act("submit")}>

@@ -143,8 +143,7 @@ export function Home({ data, locale }: { data: PublicData; locale: Locale }) {
                     : "Se kurstilbud"
                   : en
                     ? "See the calendar"
-                    : "Se kalenderen"}{" "}
-                <Arrow />
+                    : "Se kalenderen"}
               </a>
               <a
                 className="bk-button bk-quiet"
@@ -156,8 +155,7 @@ export function Home({ data, locale }: { data: PublicData; locale: Locale }) {
                     : "Påmelding"
                   : en
                     ? "Visit us"
-                    : "Besøk oss"}{" "}
-                <Arrow />
+                    : "Besøk oss"}
               </a>
             </div>
           </div>

@@ -51,13 +51,11 @@ export default async function Dashboard({
   const pages = Math.max(1, Math.ceil(matches.length / pageSize));
   const page = Math.min(pages, Math.max(1, Math.floor(Number(params.page)) || 1));
   const first = (page - 1) * pageSize;
-  const tabs = [
+  const statusCards = [
     { stage: "", text: "Alt innhold", count: filtered.length },
     { stage: "draft", text: "Kladder", count: statusCount("draft") },
     { stage: "review", text: "Til godkjenning", count: statusCount("review") },
-    ...["scheduled", "withdrawn", "published"].filter(stage =>
-      stage === status || (stage !== "published" && statusCount(stage) > 0),
-    ).map(stage => ({ stage, text: statusLabels[stage], count: statusCount(stage) })),
+    ...["scheduled", "withdrawn", "published"].filter(stage => stage === status || statusCount(stage) > 0).map(stage => ({ stage, text: statusLabels[stage], count: statusCount(stage) })),
   ];
   const peoplePage = Array.from(rows.values()).find(({ item }) =>
     item.kind === "page" && item.path.replace(/\/+$/, "") === "/om-oss",
@@ -70,31 +68,32 @@ export default async function Dashboard({
         <form action="/api/editor/logout" method="post"><button className="bk-quiet">Logg ut</button></form>
       </div>
       <div className="bk-heading">
-        <h1>Innhold</h1>
+        <h1>Redaksjonsoversikt</h1>
         <nav aria-label="Opprett innhold" className="bk-create-actions">
           <Link className="bk-button" href="/admin/innhold?type=post">Ny nyhet</Link>
           <Link className="bk-button bk-secondary" href="/admin/innhold?type=page">Ny side</Link>
           {site === "kirke" && <Link className="bk-button bk-secondary" href="/admin/innhold?type=sermon">Ny tale</Link>}
         </nav>
       </div>
+      <nav className="bk-metrics" aria-label="Publiseringsstatus">
+        {statusCards.map(card => (
+          <Link key={card.stage} href={listUrl(q, kind, card.stage)} aria-current={card.stage === status ? "page" : undefined}>
+            <span>{card.text}</span>
+            <strong>{card.count}</strong>
+          </Link>
+        ))}
+      </nav>
       <nav aria-label="Rediger nettstedet" className="bk-shortcuts">
+        <span>Rediger</span>
         <Link href="/admin/innhold?del=forside">Forside</Link>
         <Link href="/admin/innhold?del=hovedmeny">Hovedmeny</Link>
         {site === "kirke" && peoplePage && (
           <Link href={"/admin/innhold?id=" + encodeURIComponent(peoplePage.item.id) + "#personer"}>Personer</Link>
         )}
-        <Link href="/admin/filer">Mediebibliotek</Link>
-        {site === "kirke" && <Link href="/admin/kalender">Kalenderimport</Link>}
       </nav>
       {params.forkastet === "1" && <p role="status">Kladden er forkastet.</p>}
       <section className="bk-library" aria-label="Innholdsoversikt">
-        <nav className="bk-tabs" aria-label="Publiseringsstatus">
-          {tabs.map(tab => (
-            <Link key={tab.stage} href={listUrl(q, kind, tab.stage)} aria-current={tab.stage === status ? "page" : undefined}>
-              {tab.text} <span className="bk-count">{tab.count}</span>
-            </Link>
-          ))}
-        </nav>
+        <h2>Innholdsbibliotek</h2>
         <form className="bk-search" role="search" key={q + "/" + kind}>
           <label htmlFor="search-content">Søk i innholdet
             <input type="search" id="search-content" name="q" defaultValue={q} placeholder="Tittel eller nettadresse" />

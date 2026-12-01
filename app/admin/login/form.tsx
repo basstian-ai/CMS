@@ -57,15 +57,17 @@ export default function LoginForm({
         />
       </label>
       <label>
-        Engangskode
+        <span id="code-label">Engangskode</span>
         <input
           name="code"
           inputMode="numeric"
           pattern="[0-9]{6}"
           maxLength={6}
           autoComplete="one-time-code"
-          placeholder="6 sifre"
+          aria-labelledby="code-label"
+          aria-describedby="code-hint"
         />
+        <small className="bk-field-hint" id="code-hint">Seks sifre fra autentiseringsappen hvis kontoen bruker tofaktor.</small>
       </label>
       <button disabled={busy}>{busy ? "Logger inn …" : "Logg inn"}</button>
       <p role="alert">{message}</p>

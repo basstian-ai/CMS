@@ -60,7 +60,7 @@ export default function SupabaseLoginForm({ mode }: { mode: Mode }) {
           )}
           {!setup && (
             <label>
-              Kode fra autentiseringsappen
+              Sekssifret kode fra autentiseringsappen
               <input name="code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" required />
             </label>
           )}

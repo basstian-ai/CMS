@@ -60,7 +60,9 @@ export default async function Files({ searchParams }: { searchParams: Promise<{ 
               <p>
                 Godkjent av {m.approvedBy}. Du kan velge filen direkte når du redigerer innhold.
               </p>
-              <input aria-label="Offentlig filadresse" readOnly value={m.url} />
+              <label>Offentlig filadresse
+                <input readOnly value={m.url} />
+              </label>
             </>
           ) : (
             <>

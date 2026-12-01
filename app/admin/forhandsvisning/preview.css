@@ -2,9 +2,9 @@
   position: sticky;
   top: 0;
   z-index: 8;
-  background: #193632;
+  background: var(--bk-dark);
   color: #fff;
-  font: 500 0.9rem/1.4 system-ui, sans-serif;
+  font: 500 0.9rem/1.4 var(--bk-type);
 }
 .bk-revision-bar > div,
 .bk-revision-bar > div > div {
@@ -18,7 +18,7 @@
   padding-block: 0.65rem;
 }
 .bk-revision-bar span {
-  color: #d5e2da;
+  color: var(--bk-wash);
 }
 .bk-revision-bar a {
   color: #fff;

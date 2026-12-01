@@ -1,0 +1,26 @@
+:root {
+  --bk-type: "Libre Franklin", "Helvetica Neue", Arial, sans-serif;
+  --bk-display: var(--bk-type);
+  --bk-paper: #ffffff;
+  --bk-ink: #24292e;
+  --bk-muted: #545e66;
+  --bk-line: #d8dce0;
+  --bk-field-line: #7b858c;
+  --bk-canvas: #f5f6f7;
+  --bk-dark: #293d50;
+  --bk-action: #365771;
+  --bk-wash: #edf2f5;
+  --bk-accent: #deb388;
+  --bk-focus: #116ab0;
+  --bk-error: #963626;
+  --bk-radius: .625rem;
+  --bk-control-height: 2.875rem;
+  --bk-photo-curve: clamp(2.5rem, 6vw, 5.5rem);
+}
+
+html[data-site="skole"] {
+  --bk-dark: #493447;
+  --bk-action: #754766;
+  --bk-wash: #f5edf1;
+  --bk-accent: #dba4b3;
+}

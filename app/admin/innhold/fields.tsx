@@ -57,6 +57,10 @@ export function MediaField({
         <label>
           {label}adresse
           <input
+            inputMode="url"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={2000}
             value={value ?? ""}
             onChange={(e) => onChange(e.target.value)}
           />
@@ -170,6 +174,9 @@ export function BodyField({
             Lenkeadresse
             <input
               autoFocus={!!link.text}
+              inputMode="url"
+              autoCapitalize="none"
+              spellCheck={false}
               value={link.url}
               onChange={(e) => setLink({ ...link, url: e.target.value })}
             />
@@ -199,6 +206,7 @@ export function BodyField({
         </div>
       )}
       <textarea
+        maxLength={150000}
         id="article-body"
         rows={12}
         ref={input}
@@ -233,6 +241,7 @@ export function PeopleField({
           <label>
             Navn
             <input
+              maxLength={200}
               value={person.name}
               onChange={(e) => update(i, "name", e.target.value)}
             />
@@ -241,6 +250,7 @@ export function PeopleField({
             Rolle
             <input
               required
+              maxLength={250}
               value={person.role}
               onChange={(e) => update(i, "role", e.target.value)}
             />
