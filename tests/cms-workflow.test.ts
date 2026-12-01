@@ -121,18 +121,69 @@ test("samtidig lagring, personlig godkjenning, tilbakestilling og avpublisering"
       live.title,
     );
     await changeContent(site, publisher, {
-      action: "withdraw",
+      action: "discard",
       id: item.id,
       expected: 5,
+      requestId: "forkast-etter-publisering",
+    });
+    assert.deepEqual((await getPublishedItems(site)).find((i) => i.id === item.id), live);
+    assert.equal((await getRevisions(site, item.id))[0].publishedVersion, 4);
+    await changeContent(site, publisher, {
+      action: "withdraw",
+      id: item.id,
+      expected: 6,
       requestId: "withdraw",
     });
     assert.equal(
       (await getPublishedItems(site)).some((i) => i.id === item.id),
       false,
     );
-    assert.equal((await getRevisions(site, item.id)).length, 6);
+    assert.equal((await getRevisions(site, item.id)).length, 7);
     assert.equal((await getRevisions("skole", item.id)).length, 0);
   }));
+test("forkasting fjerner kladden fra aktiv behandling og bevarer publisert Om oss", async () =>
+  withTestDb(async () => {
+    const original = (await getPublishedItems(site)).find((item) => item.path === "/om-oss")!;
+    const save = {
+      action: "save",
+      id: original.id,
+      expected: 0,
+      requestId: "om-oss-kladd",
+      value: { ...original, title: "Forslag til ny tittel" },
+    } as const;
+    const discard = { action: "discard", id: original.id, expected: 1, requestId: "forkast" } as const;
+    await changeContent(site, writer, save);
+    await assert.rejects(
+      changeContent(site, { id: "annen", role: "writer" }, discard),
+      /publiseringsansvarlig/,
+    );
+    assert.equal(await changeContent(site, writer, discard), 2);
+    assert.equal(await changeContent(site, writer, discard), 2);
+    const [head, draft] = await getRevisions(site, original.id);
+    assert.equal(head.stage, "discarded");
+    assert.equal(head.publishedVersion, 0);
+    assert.deepEqual(head.item, original);
+    assert.equal(draft.item.title, save.value.title);
+    assert.deepEqual((await getPublishedItems(site)).find((item) => item.id === original.id), original);
+    await assert.rejects(
+      changeContent(site, publisher, { ...discard, expected: 2, requestId: "forkast-pa-nytt" }),
+      /lagret kladd/,
+    );
+
+    const id = "upublisert-test";
+    await changeContent(site, writer, {
+      ...save,
+      id,
+      requestId: "ny-kladd",
+      value: { ...save.value, path: "/upublisert-test" },
+    });
+    await changeContent(site, publisher, { ...discard, id, requestId: "forkast-upublisert" });
+    const [unpublished] = await getRevisions(site, id);
+    assert.equal(unpublished.stage, "discarded");
+    assert.equal(unpublished.publishedVersion, null);
+    assert.equal((await getPublishedItems(site)).some((item) => item.id === id), false);
+  }));
+
 test("personlig AI-forslag havner i kø og kan ikke godkjenne", async () =>
   withTestDb(async () => {
     const item = {

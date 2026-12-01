@@ -9,11 +9,11 @@ import EditorForm from "./form";
 export default async function EditPage({
   searchParams,
 }: {
-  searchParams: Promise<{ id?: string }>;
+  searchParams: Promise<{ id?: string; forkastet?: string }>;
 }) {
   const site = getSite(),
     u = await requireEditor(site),
-    { id } = await searchParams;
+    { id, forkastet } = await searchParams;
   if (id && !safeId(id)) notFound();
   const seed = id ? (await getBaseContent(site)).find((i) => i.id === id) : undefined;
   const history = id ? await getRevisions(site, id) : [];
@@ -25,6 +25,7 @@ export default async function EditPage({
       role={u.role}
       seed={seed}
       history={history}
+      draftDiscarded={forkastet === "1" && history[0]?.stage === "discarded"}
       item={
         history[0]?.item ??
         seed ?? {

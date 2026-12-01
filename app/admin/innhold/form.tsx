@@ -2,7 +2,12 @@
 import { useState, useRef } from "react";
 import Link from "next/link";
 import type { ContentItem } from "../../../lib/types";
-import type { Change, Revision, Role } from "../../../lib/cms/model";
+import {
+  canDiscardDraft,
+  type Change,
+  type Revision,
+  type Role,
+} from "../../../lib/cms/model";
 import { kindLabels, shownTime, statusLabels } from "../labels";
 type Props = {
   actor: string;
@@ -10,6 +15,7 @@ type Props = {
   item: ContentItem;
   seed?: ContentItem;
   history: Revision[];
+  draftDiscarded: boolean;
 };
 export default function EditorForm({
   actor,
@@ -17,6 +23,7 @@ export default function EditorForm({
   item,
   seed,
   history,
+  draftDiscarded,
 }: Props) {
   const [value, set] = useState(item),
     [reason, comment] = useState(""),
@@ -33,15 +40,24 @@ export default function EditorForm({
       : history.find((r) => r.number === head.publishedVersion)?.item
     : seed;
   const dirty = JSON.stringify(value) !== JSON.stringify(item);
+  const displayStage = stage === "discarded" && baseline ? "published" : stage;
   function modify(k: keyof ContentItem, v: unknown) {
     set({ ...value, [k]: v });
   }
   async function act(action: Change, target?: number) {
-    if (action !== "save" && dirty) {
+    if (action !== "save" && action !== "discard" && dirty) {
       notify("Lagre kladden før du fortsetter.");
       return;
     }
     if (action === "withdraw" && !confirm("Vil du avpublisere innholdet nå?"))
+      return;
+    if (
+      action === "discard" &&
+      !confirm(
+        "Forkaste kladden? Du kan hente den fra historikken." +
+          (dirty ? " Ulagrede endringer går tapt." : ""),
+      )
+    )
       return;
     if (
       action === "schedule" &&
@@ -75,9 +91,15 @@ export default function EditorForm({
       });
       const result = await r.json();
       if (!r.ok) throw new Error(result.error);
-      window.location.assign(
-        "/admin/innhold?id=" + encodeURIComponent(item.id) + "&lagret=1",
-      );
+      const editUrl = "/admin/innhold?id=" + encodeURIComponent(item.id);
+      if (action === "discard") {
+        const destination = baseline
+          ? editUrl + "&forkastet=1"
+          : "/admin?status=draft&forkastet=1";
+        window.location.assign(destination);
+      } else {
+        window.location.assign(editUrl + "&lagret=1");
+      }
     } catch (e) {
       notify(
         e instanceof Error ? e.message : "Handlingen kunne ikke fullføres.",
@@ -94,8 +116,9 @@ export default function EditorForm({
       </Link>
       <div className="bk-heading">
         <h1>{item.title || "Opprett innhold"}</h1>
-        <span className={"bk-status " + stage}>{statusLabels[stage]}</span>
+        <span className={"bk-status " + displayStage}>{statusLabels[displayStage]}</span>
       </div>
+      {draftDiscarded && <p role="status">Kladden er forkastet.</p>}
       <div className="bk-columns">
         <form
           className="bk-form"
@@ -284,6 +307,16 @@ export default function EditorForm({
               Send til godkjenning
             </button>
           )}
+          {canDiscardDraft(head, { id: actor, role }) && (
+            <button
+              type="button"
+              className="bk-secondary"
+              disabled={busy}
+              onClick={() => act("discard")}
+            >
+              Forkast kladd
+            </button>
+          )}
           {role === "publisher" && head?.stage === "review" && (
             <>
               <button
@@ -351,7 +384,7 @@ export default function EditorForm({
           <p role="alert">{error}</p>
         </aside>
       </div>
-      {head && (
+      {head && stage !== "discarded" && (
         <section className="bk-panel">
           <h2>Endringer fra publisert versjon</h2>
           {(

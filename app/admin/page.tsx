@@ -21,7 +21,9 @@ export default async function Dashboard({
       .filter((x) => x.kind !== "event")
       .map((i) => [i.id, { item: i, stage: "published", date: i.date ?? "" }]),
   );
-  for (const h of heads) rows.set(h.item.id, h);
+  for (const h of heads) {
+    if (h.stage !== "discarded") rows.set(h.item.id, h);
+  }
   const q = String(params.q ?? "")
       .trim()
       .toLocaleLowerCase("nb"),
@@ -86,6 +88,7 @@ export default async function Dashboard({
           Til godkjenning ({heads.filter((x) => x.stage === "review").length})
         </Link>
       </nav>
+      {params.forkastet === "1" && <p role="status">Kladden er forkastet.</p>}
       <form className="bk-search">
         <label className="bk-sr" htmlFor="search-content">
           Søk i innholdet
@@ -143,6 +146,7 @@ export default async function Dashboard({
 const actionLabel = {
   schedule: "Godkjent og planlagt",
   save: "Lagret",
+  discard: "Forkastet kladd",
   submit: "Sendt til godkjenning",
   return: "Returnert",
   restore: "Hentet versjon",

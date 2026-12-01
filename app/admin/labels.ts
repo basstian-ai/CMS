@@ -4,6 +4,7 @@ export const statusLabels: Record<string, string> = {
   review: "Til godkjenning",
   published: "Publisert",
   withdrawn: "Avpublisert",
+  discarded: "Kladd forkastet",
 };
 export const kindLabels: Record<string, string> = {
   page: "Side",

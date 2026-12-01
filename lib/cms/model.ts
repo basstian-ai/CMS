@@ -4,6 +4,7 @@ export type Role = "writer" | "publisher";
 export type Actor = { id: string; role: Role; client?: string };
 export type Change =
   | "save"
+  | "discard"
   | "submit"
   | "return"
   | "publish"
@@ -11,7 +12,7 @@ export type Change =
   | "withdraw"
   | "schedule";
 export type Stage =
-  "scheduled" | "draft" | "review" | "published" | "withdrawn";
+  "scheduled" | "draft" | "review" | "published" | "withdrawn" | "discarded";
 export type Revision = {
   scheduledAt?: string;
   number: number;
@@ -44,6 +45,10 @@ export class CmsError extends Error {
 export const fail = (status: number, message: string): never => {
   throw new CmsError(status, message);
 };
+export function canDiscardDraft(current: Revision | null | undefined, actor: Actor) {
+  return current?.stage === "draft" && !actor.client &&
+    (actor.role === "publisher" || current.actor === actor.id);
+}
 export function safeId(value: unknown): value is string {
   return typeof value === "string" && /^[\w.:-]{1,180}$/.test(value);
 }
@@ -150,6 +155,7 @@ export function nextRevision(args: {
   expected: number;
   value?: ContentItem;
   historical?: ContentItem;
+  publishedItem?: ContentItem;
   reason?: string;
   scheduledAt?: string;
 }): Revision {
@@ -174,6 +180,17 @@ export function nextRevision(args: {
       reviewers = [];
     reviewers = [...new Set([...reviewers, actor.id])];
     stage = actor.client ? "review" : "draft";
+  } else if (action === "discard") {
+    if (!current || current.stage !== "draft")
+      return fail(409, "Bare en lagret kladd kan forkastes.");
+    if (!canDiscardDraft(current, actor))
+      return fail(403, "Bare den som lagret kladden eller en publiseringsansvarlig kan forkaste den.");
+    if (published !== null) {
+      if (!args.publishedItem) return fail(409, "Den publiserte versjonen kunne ikke finnes.");
+      item = args.publishedItem;
+    }
+    reviewers = [];
+    stage = "discarded";
   } else if (action === "submit") {
     if (current?.stage !== "draft")
       fail(409, "Bare en lagret kladd kan sendes inn.");

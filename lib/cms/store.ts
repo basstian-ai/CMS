@@ -100,6 +100,7 @@ export async function changeContent(
   if (
     ![
       "save",
+      "discard",
       "submit",
       "return",
       "publish",
@@ -143,6 +144,11 @@ export async function changeContent(
     input.target === 0
       ? seed
       : entries.find((r) => r.number === input.target)?.item;
+  const publishedItem = action === "discard"
+    ? current?.publishedVersion === 0
+      ? seed
+      : entries.find((r) => r.number === current?.publishedVersion)?.item
+    : undefined;
   const next = nextRevision({
     current,
     seed,
@@ -151,6 +157,7 @@ export async function changeContent(
     expected,
     value,
     historical,
+    publishedItem,
     reason: input.reason,
     scheduledAt: input.scheduledAt,
   });
@@ -209,12 +216,11 @@ export async function changeContent(
     seedItems.some((i) => i.id !== id && canonicalPath(i.path) === normalized)
   )
     fail(409, "Nettadressen er opptatt.");
-  const route =
-    next.stage === "published" || next.stage === "scheduled" ? normalized : "";
+  const route = action === "publish" || action === "schedule" ? normalized : "";
   const published =
-    next.stage === "published"
+    action === "publish"
       ? JSON.stringify(next.item)
-      : next.stage === "withdrawn"
+      : action === "withdraw"
         ? "null"
         : "";
   const entry: Audit = {
