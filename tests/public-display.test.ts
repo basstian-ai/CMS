@@ -39,6 +39,32 @@ test("Tidsbestemt samling gjengis i Oslo-tid på engelsk", () => {
     /11:00.*13:00/,
   );
 });
+test("Kalenderoversikten viser beskrivelsen og tekstlenker direkte under arrangementet", async (t) => {
+  t.mock.method(Date, "now", () => Date.parse("2026-05-14T12:00:00Z"));
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { Directory } = await import("../components/public/directory");
+  const items = [
+    {
+      ...allDay,
+      summary: "Bykirken",
+      body: "Bykirken\nTa med sovepose.\n[Meld deg på](https://example.org/pamelding).",
+    },
+    { ...allDay, id: "event2", path: "/kalender/test-2", title: "Søndagssamling" },
+  ];
+  const markup = renderToStaticMarkup(createElement(Directory, {
+    data: { site: "kirke", items },
+    path: "/kalender",
+    locale: "nb",
+    query: {},
+  }));
+  assert.match(markup, /href="\/kalender\/test"/);
+  assert.match(
+    markup,
+    /<p lang="nb">Bykirken<\/p><div class="bk-calendar-description" lang="nb"><p>Ta med sovepose\.<\/p><p><a href="https:\/\/example\.org\/pamelding">Meld deg på<\/a>\.<\/p><\/div>/,
+  );
+  assert.equal((markup.match(/class="bk-calendar-description"/g) || []).length, 1);
+});
 test("Norsk søk, språklenker og tillatte medier", () => {
   assert.equal(fold("Ærlig bønn på Ås"), "aerlig bonn pa as");
   assert.equal(localUrl("/sok?q=kor", "en"), "/sok?q=kor&lang=en");
