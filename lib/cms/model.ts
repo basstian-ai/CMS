@@ -101,11 +101,20 @@ function publicUrl(
   }
   return fail(422, "Ugyldig adresse i «" + label + "».");
 }
+function parseTimestamp(text: unknown) {
+  if (typeof text !== "string") return NaN;
+  const isoDateTime = /^(\d{4}-\d{2}-\d{2})(?:T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+  const date = isoDateTime.exec(text)?.[1];
+  if (!date) return NaN;
+  const midnight = Date.parse(date);
+  if (!Number.isFinite(midnight) || new Date(midnight).toISOString().slice(0, 10) !== date)
+    return NaN;
+  return Date.parse(text);
+}
 function timestamp(value: unknown, label: string) {
   if (!value) return undefined;
   const text = cleanText(value, 64, label);
-  const parsed = Date.parse(text);
-  if (!Number.isFinite(parsed) || (/^\d{4}-\d{2}-\d{2}$/.test(text) && new Date(parsed).toISOString().slice(0, 10) !== text))
+  if (!Number.isFinite(parseTimestamp(text)))
     fail(422, "Ugyldig dato i «" + label + "».");
   return text;
 }
@@ -188,6 +197,7 @@ export function nextRevision(args: {
   let item = current?.item ?? seed;
   let published = current ? current.publishedVersion : seed ? 0 : null;
   let reviewers = [...(current?.reviewers ?? [])];
+  let scheduledAt: string | undefined;
   let stage: Stage;
   if (action === "save" || action === "restore" || (action === "submit" && args.value)) {
     if (action === "restore" && !args.historical)
@@ -240,12 +250,10 @@ export function nextRevision(args: {
         if (item?.kind === "sermon" && !item.audio)
           fail(422, "Talen må ha en lydadresse.");
         if (action === "schedule") {
-          if (
-            !args.scheduledAt ||
-            !Number.isFinite(Date.parse(args.scheduledAt)) ||
-            Date.parse(args.scheduledAt) <= Date.now()
-          )
+          const instant = parseTimestamp(args.scheduledAt);
+          if (!Number.isFinite(instant) || instant <= Date.now())
             fail(422, "Velg et tidspunkt frem i tid.");
+          scheduledAt = new Date(instant).toISOString();
           stage = "scheduled";
         } else {
           stage = "published";
@@ -257,10 +265,7 @@ export function nextRevision(args: {
   }
   if (!item) return fail(404, "Innholdet finnes ikke.");
   return {
-    scheduledAt:
-      stage === "scheduled"
-        ? new Date(args.scheduledAt!).toISOString()
-        : undefined,
+    scheduledAt,
     number: expected + 1,
     previous: expected,
     item,

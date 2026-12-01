@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -9,9 +9,10 @@ import {
   getRevisions,
 } from "../lib/cms/store";
 import { nextRevision, validateItem } from "../lib/cms/model";
-import { canApproveMedia } from "../lib/media";
+import { advanceMedia, canApproveMedia, reserveMedia } from "../lib/media";
 import { verifyTotp } from "../lib/cms/auth";
-import { key } from "../lib/cms/persistence";
+import { dbOp, key } from "../lib/cms/persistence";
+import { runDuePublications } from "../lib/cms/schedule";
 const site = "kirke",
   writer = { id: "skribent", role: "writer" } as const,
   publisher = { id: "ansvarlig", role: "publisher" } as const;
@@ -29,6 +30,8 @@ test("publiseringsansvarlig i kirken kan godkjenne egen MP3", () => {
 async function withTestDb(fn: () => Promise<void>) {
   const vars = [
     "BK_CMS_LOCAL_DIR",
+    "BK_CMS_USERS",
+    "BK_DATABASE",
     "UPSTASH_REDIS_REST_URL",
     "UPSTASH_REDIS_REST_TOKEN",
     "BK_KIRKE_UPSTASH_REDIS_REST_URL",
@@ -280,6 +283,13 @@ test("planlegging er bundet til versjon og kan ikke åpne tidligere", () => {
     action: "submit",
     expected: 1,
   });
+  assert.throws(
+    () => nextRevision({
+      current: review, actor: publisher, action: "schedule", expected: 2,
+      scheduledAt: "2099-02-29T10:00:00Z",
+    }),
+    /tidspunkt frem i tid/,
+  );
   const scheduled = nextRevision({
     current: review,
     actor: publisher,
@@ -300,6 +310,78 @@ test("planlegging er bundet til versjon og kan ikke åpne tidligere", () => {
     /ikke forfalt/,
   );
 });
+
+test("innholdsdatoer må finnes i kalenderen også når de har klokkeslett", () => {
+  const value = { kind: "post", path: "/dato", title: "Dato" } as const;
+  for (const date of [
+    "2026-02-29", "2026-02-30T10:00", "2026-02-29T23:15:00+01:00",
+    "2026-04-31T10:00:00.000Z",
+  ]) {
+    assert.throws(() => validateItem(site, "dato", { ...value, date }), /Ugyldig dato/);
+    assert.throws(() => validateItem(site, "dato", { ...value, end: date }), /Ugyldig dato/);
+  }
+  for (const date of [
+    "2024-02-29", "2024-02-29T00:15", "2024-02-29T00:15:00+01:00",
+    "2024-02-29T10:00:00.123Z",
+  ]) {
+    assert.equal(validateItem(site, "dato", { ...value, date }).date, date);
+  }
+});
+
+test("eldre jobber som krever ny vurdering blokkerer ikke publiseringskøen", async (t) =>
+  withTestDb(async () => {
+    await writeFile(path.join(process.env.BK_CMS_LOCAL_DIR!, "users.json"), JSON.stringify([
+      { id: publisher.id, name: "Ansvarlig", password: "test", sites: { [site]: "publisher" } },
+    ]));
+    const id = "etter-blokkerte-jobber";
+    const retiredId = "jobb-med-trukket-bilde";
+    const due = Date.now() + 60_000;
+    const file = {
+      path: "kirke/cc751ca6-9012-4cc1-88aa-14fd37d3edd3.png",
+      author: writer.id, label: "Bilde", size: 10, type: "image/png",
+    };
+    const url = "https://qa.public.blob.vercel-storage.com/approved/" + file.path;
+    const approved = { ...file, url, approvedBy: publisher.id };
+    await reserveMedia(site, file);
+    assert.ok(await advanceMedia(site, file, approved));
+    for (const job of [
+      { id: retiredId, image: url, date: due - 500 },
+      { id, image: undefined, date: due },
+    ]) {
+      await changeContent(site, writer, {
+        id: job.id, action: "save", expected: 0, requestId: `lagre-${job.id}`,
+        value: { kind: "post", path: `/nyheter/${job.id}`, title: job.id, image: job.image },
+      });
+      await changeContent(site, writer, {
+        id: job.id, action: "submit", expected: 1, requestId: `send-${job.id}`,
+      });
+      await changeContent(site, publisher, {
+        id: job.id, action: "schedule", expected: 2, requestId: `planlegg-${job.id}`,
+        scheduledAt: new Date(job.date).toISOString(),
+      });
+    }
+    assert.ok(await advanceMedia(site, approved, {
+      ...approved, phase: "retiring", url: undefined, retiredUrl: url, retiredBy: publisher.id,
+    }));
+    await dbOp(site, [], true, (db) => {
+      for (let i = 0; i < 30; i++) {
+        const blocked = `blokkert-${i}`;
+        db[`scheduled/${blocked}`] = JSON.stringify({
+          id: blocked, expected: 3, actor: "fjernet", date: new Date(due - 1000).toISOString(),
+        });
+      }
+    });
+    const clock = t.mock.method(Date, "now", () => due + 1000);
+    try {
+      assert.deepEqual(await runDuePublications(site), { published: 1, conflicts: 0, requiresReview: 31 });
+      assert.equal((await getRevisions(site, id))[0].stage, "published");
+      assert.equal((await getRevisions(site, retiredId))[0].stage, "scheduled");
+      assert.deepEqual(await runDuePublications(site), { published: 0, conflicts: 0, requiresReview: 31 });
+    } finally {
+      clock.mock.restore();
+    }
+  }));
+
 test("TOTP verifiserer RFC 6238-vektoren og skiller miljøer", () => {
   assert.equal(
     verifyTotp("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", "287082", 59000),
