@@ -6,7 +6,7 @@ export function supabaseConfig() {
   const explicit = process.env.BK_DATABASE === "supabase";
   if (!explicit && process.env.VERCEL_ENV !== "production") return null;
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const token = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const token = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!explicit && !url && !token) return null;
   if (!url?.startsWith("https://") || !token)
     throw new CmsError(503, "Supabase er ikke konfigurert.");
@@ -15,14 +15,18 @@ export function supabaseConfig() {
 
 type Config = NonNullable<ReturnType<typeof supabaseConfig>>;
 
+export function supabaseHeaders(apiKey: string, userToken?: string) {
+  const headers = new Headers({ apikey: apiKey, "Content-Type": "application/json" });
+  // Legacy API keys are JWTs. Modern API keys go only in the apikey header.
+  const bearer = userToken ?? (apiKey.startsWith("sb_") ? undefined : apiKey);
+  if (bearer) headers.set("Authorization", "Bearer " + bearer);
+  return headers;
+}
+
 async function rpc<T>(config: Config, name: string, body: object): Promise<T> {
   const response = await fetch(new URL("/rest/v1/rpc/" + name, config.url), {
     method: "POST",
-    headers: {
-      apikey: config.token,
-      Authorization: "Bearer " + config.token,
-      "Content-Type": "application/json",
-    },
+    headers: supabaseHeaders(config.token),
     body: JSON.stringify(body),
     cache: "no-store",
     signal: AbortSignal.timeout(8000),

@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import { limit, persistentDatabaseConfigured } from "../../../lib/cms/persistence";
 import { CmsError } from "../../../lib/cms/model";
 import { getSite } from "../../../lib/site";
+import { nativeFormResponse } from "../../../lib/native-form";
 export async function POST(req: Request) {
   const json = (text: string, status: number) =>
     Response.json(
@@ -10,6 +11,8 @@ export async function POST(req: Request) {
       { status },
     );
   if (!sameOrigin(req)) return json("Ugyldig forespørsel", 403);
+  const fallback = nativeFormResponse(req);
+  if (fallback) return fallback;
   if (!req.headers.get("content-type")?.includes("application/json"))
     return json("Bruk kontaktskjemaet på nytt", 415);
   if (Number(req.headers.get("content-length")) > 16384)

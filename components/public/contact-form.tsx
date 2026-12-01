@@ -24,7 +24,7 @@ export function ContactForm({
     const fields = Object.fromEntries(new FormData(form).entries());
     setState("sending");
     try {
-      const response = await fetch("/api/contact", {
+      const response = await fetch(form.action, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(fields),
@@ -40,6 +40,8 @@ export function ContactForm({
   return (
     <form
       className="bk-contact"
+      method="post"
+      action="/api/contact"
       onSubmit={submit}
       onChange={(event) => {
         const fields = new FormData(event.currentTarget);

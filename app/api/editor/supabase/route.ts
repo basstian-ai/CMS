@@ -3,10 +3,13 @@ import { json, readObject, errorResponse } from "../../../../lib/cms/http";
 import { fail } from "../../../../lib/cms/model";
 import { sendEditorLink, enrollEditorFactor, verifyEditorFactor } from "../../../../lib/cms/supabase-editor";
 import { getSite } from "../../../../lib/site";
+import { nativeFormResponse } from "../../../../lib/native-form";
 
 export async function POST(request: Request) {
   try {
     requireOrigin(request);
+    const fallback = nativeFormResponse(request);
+    if (fallback) return fallback;
     const body = await readObject(request);
     const site = getSite();
     if (body.action === "email") {

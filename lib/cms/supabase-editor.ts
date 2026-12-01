@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { dbOp, getText, key, limit } from "./persistence";
-import { supabaseConfig } from "./supabase";
+import { supabaseConfig, supabaseHeaders } from "./supabase";
 import { fail } from "./model";
 import type { Editor } from "./auth";
 import type { Site } from "../types";
@@ -17,7 +17,7 @@ function config(site: Site) {
   const ids = (process.env.BK_SUPABASE_EDITOR_IDS ?? "").split(",").map((id) => id.trim()).filter(Boolean);
   if (site !== "kirke" || !ids.length) return null;
   const database = supabaseConfig();
-  const publicKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const origin = process.env.BK_SUPABASE_EDITOR_ORIGIN;
   if (!database || !publicKey || !origin || !/^https:\/\/[^/]+$/.test(origin) || !ids.every((id) => uuid.test(id)))
     return fail(503, "Supabase-innloggingen er ikke konfigurert.");
@@ -47,11 +47,7 @@ async function request<T>(cfg: Config, path: string, options: {
   const apiKey = options.service ? cfg.token : cfg.publicKey;
   const response = await fetch(new URL(path, cfg.url), {
     method: options.body ? "POST" : "GET",
-    headers: {
-      apikey: apiKey,
-      Authorization: "Bearer " + (options.access ?? apiKey),
-      "Content-Type": "application/json",
-    },
+    headers: supabaseHeaders(apiKey, options.access),
     body: options.body && JSON.stringify(options.body),
     cache: "no-store",
     signal: AbortSignal.timeout(8000),

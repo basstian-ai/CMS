@@ -2,6 +2,8 @@
 
 Stian forvalter Vercel-prosjektet `cms` og databasen. En Vercel Preview kan brukes uten domenebytte. Beskytt miljøet med Vercel Authentication. Hvert nettsted får en fast `BK_SITE` og egne produksjonsressurser. Skolens produksjonsutgivelse besluttes separat. Lokale prøvepassord gjelder bare lokalt.
 
+Begge nettstedene bygges og testes i hver pull request til `main`. Ved manuell skoleutgivelse velger utgivelsesansvarlig en versjon fra `main` som har bestått kontrollene. Bygg fra en ren utsjekk av denne versjonen og registrer hele commit-ID-en i Vercel med `--meta sourceCommit="$(git rev-parse HEAD)"`. Kontroller at Vercel viser samme ID og prosjektet `bykirken-kulturskole` før utgaven får skolens domene.
+
 ## Klargjøringen 30. november 2026
 
 Begge forhåndsvisningene i Vercel-prosjektet `cms` har Vercel-innlogging og bruker den separate Upstash-databasen `bykirken-cms-preview` i Frankfurt. Kirke og skole bruker hvert sitt nøkkelrom. Automatisk oppgradering og utkastelse av data er slått av på testdatabasen. Prøveidentitetene er knyttet til utviklingsgrenen og skal utløpe ved avsluttet akseptansetest. Fjern prøvevariablene og redaktørtilgangen når miljøet avvikles.
@@ -20,7 +22,7 @@ For å prøve redigering, åpne `/admin` på ønsket Vercel-forhåndsvisning. Lo
 
 | Område | Konfigurasjon og prøve |
 |---|---|
-| Redaksjon | Produksjon bruker det eksisterende Supabase-prosjektet når `SUPABASE_URL` og `SUPABASE_SERVICE_ROLE_KEY` er satt. Bruk `BK_DATABASE=supabase` for testing mot Supabase utenfor produksjon. Sett `BK_CMS_USERS` med personlige MFA-kontoer. Test redigering med to personer, tilbakekalling og gjenoppretting. I en lesevisning med `BK_READONLY_PREVIEW=1` kommer data fra de klarerte filene i repoet. |
+| Redaksjon | Sett `SUPABASE_URL` og `SUPABASE_SECRET_KEY` bare i produksjonsmiljøet for det aktuelle nettstedet. Kirkens e-postinnlogging bruker også `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. De eldre variablene `SUPABASE_SERVICE_ROLE_KEY` og `NEXT_PUBLIC_SUPABASE_ANON_KEY` støttes under nøkkelbyttet. Bruk egne testressurser ved testing med `BK_DATABASE=supabase`. I en lesevisning med `BK_READONLY_PREVIEW=1` kommer data fra de klarerte filene i repoet. Sett `BK_CMS_USERS` med personlige MFA-kontoer. Test redigering med to personer, tilbakekalling og gjenoppretting. |
 | Kalender | Legg til `GOOGLE_CALENDAR_ICS_URL` fra Bykirkens bekreftede Google-kalender og `CRON_SECRET`. Sist innleste, rensede kalender ligger i data/calendar.json og er tilgjengelig ved første oppstart. Den automatiske synken erstatter uttrekket atomisk ved vellykket import. Interne merknader, deltakere og private avtaler utelates. |
 | Tidsstyring | Vercel-prosjektet bruker Pro. Kalenderen oppdateres hvert kvarter og publiseringskøen hvert minutt i produksjon. Et godkjent tidspunkt er tidligste publisering. Funksjonene kjøres i Frankfurt. Begge endepunktene krever Authorization: Bearer med CRON_SECRET. Hvis skolen bruker samme oppsett, fjern kirkens kalendersynk fra skolens prosjekt. |
 | Arkivlyd | Bekreft en fungerende offentlig HTTPS-opprinnelse som overlever DNS-bytte. Sett `BK_AUDIO_BASE_URL` til en katalog med de eksakte filnavnene. Alternativt kopieres kun klarerte filer til Blob med verktøyet under. Sett `BK_ARCHIVE_BLOB_ORIGIN` til det offentlige Blob-lagerets HTTPS-origin. Avprøv alle historiske adresser på nytt. |

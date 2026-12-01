@@ -2,9 +2,12 @@ import { getSite } from "../../../../lib/site";
 import { login, requireOrigin } from "../../../../lib/cms/auth";
 import { json, readObject, errorResponse } from "../../../../lib/cms/http";
 import { fail } from "../../../../lib/cms/model";
+import { nativeFormResponse } from "../../../../lib/native-form";
 export async function POST(req: Request) {
   try {
     requireOrigin(req);
+    const fallback = nativeFormResponse(req);
+    if (fallback) return fallback;
     const data = await readObject(req);
     if (
       typeof data.id !== "string" ||
