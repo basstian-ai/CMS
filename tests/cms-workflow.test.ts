@@ -8,7 +8,7 @@ import {
   getPublishedItems,
   getRevisions,
 } from "../lib/cms/store";
-import { nextRevision, validateItem } from "../lib/cms/model";
+import { canPublishDirectly, nextRevision, validateItem } from "../lib/cms/model";
 import { advanceMedia, canApproveMedia, reserveMedia } from "../lib/media";
 import { verifyTotp } from "../lib/cms/auth";
 import { dbOp, key } from "../lib/cms/persistence";
@@ -811,4 +811,40 @@ test("felles kladd og nettstedsinnstillinger må fortsatt sendes til godkjenning
     await assert.rejects(changeContent(site, { id: "taleredaktor", role: "sermon-publisher" }, {
       id: "ny-side", action: "publish", expected: 0, requestId: "publiser-side", value,
     }), /egne, nye taler/);
+  }));
+
+test("gjenopprettede forslag må godkjennes av en annen publiseringsansvarlig", async () =>
+  withTestDb(async () => {
+    const approver = { id: "annen-publiseringsansvarlig", role: "publisher" } as const;
+    for (const author of [writer, { ...publisher, client: "codex" }]) {
+      const id = `gjenopprett-${author.id}`;
+      const value = { kind: "page", path: `/${id}`, title: "Publisert side" } as const;
+      await changeContent(site, publisher, { id, action: "publish", expected: 0, requestId: `${id}-ny`, value });
+      await changeContent(site, author, {
+        id, action: "save", expected: 1, requestId: `${id}-forslag`, value: { ...value, title: "Eldre forslag" },
+      });
+      const assistant = "client" in author;
+      const draftVersion = assistant ? 3 : 2;
+      if (assistant) {
+        await changeContent(site, approver, { id, action: "return", expected: 2, requestId: `${id}-returner` });
+      }
+      await changeContent(site, approver, { id, action: "discard", expected: draftVersion, requestId: `${id}-forkast` });
+      const version = await changeContent(site, publisher, {
+        id, action: "restore", expected: draftVersion + 1, requestId: `${id}-gjenopprett`, target: 2,
+      });
+      const [restored, ...history] = await getRevisions(site, id);
+      assert.equal(restored.restored, true);
+      assert.equal(canPublishDirectly(publisher, restored.item, [{ ...restored, restored: undefined }, ...history]), false);
+      await assert.rejects(changeContent(site, publisher, {
+        id, action: "publish", expected: version, requestId: `${id}-egen`,
+      }), /sendes til godkjenning/);
+      await changeContent(site, publisher, {
+        id, action: "save", expected: version, requestId: `${id}-rediger`, value: { ...restored.item, body: "Redigert" },
+      });
+      await changeContent(site, publisher, { id, action: "submit", expected: version + 1, requestId: `${id}-send` });
+      const publish = { id, action: "publish", expected: version + 2, requestId: `${id}-godkjenn` } as const;
+      await assert.rejects(changeContent(site, publisher, publish), /annen person/);
+      assert.equal(await changeContent(site, approver, publish), version + 3);
+      assert.equal((await getPublishedItems(site)).find(item => item.id === id)?.title, "Eldre forslag");
+    }
   }));

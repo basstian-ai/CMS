@@ -15,6 +15,7 @@ export type Stage =
   "scheduled" | "draft" | "review" | "published" | "withdrawn" | "discarded";
 export type Revision = {
   scheduledAt?: string;
+  restored?: boolean;
   number: number;
   previous: number;
   item: ContentItem;
@@ -53,6 +54,11 @@ export function needsAnotherPublisher(revision: Revision, publisherId: string) {
 }
 export const sectionPaths = new Set(["/forside", "/hovedmeny"]);
 
+function contentSnapshot({ path, ...content }: ContentItem) {
+  // A restoration can replace an obsolete address with the published address.
+  return JSON.stringify(content);
+}
+
 export function canPublishDirectly(actor: Actor, item: ContentItem, history: Revision[]) {
   if (
     actor.role !== "publisher" || actor.client ||
@@ -61,13 +67,22 @@ export function canPublishDirectly(actor: Actor, item: ContentItem, history: Rev
     history[0]?.stage === "scheduled"
   ) return false;
 
-  for (const revision of history) {
+  const legacySnapshots = new Set<string>();
+  for (const [index, revision] of history.entries()) {
     if (revision.stage === "published" ||
-      (revision.stage === "discarded" && revision.publishedVersion !== null)) break;
+      (revision.stage === "discarded" && revision.publishedVersion !== null)) {
+      // Older revisions did not record a restore. Check for copies of earlier proposals.
+      return !legacySnapshots.size || !history.slice(index + 1).some(earlier =>
+        earlier.stage !== "published" &&
+        (earlier.restored || earlier.source !== "cms" || earlier.reviewers.some(id => id !== actor.id)) &&
+        legacySnapshots.has(contentSnapshot(earlier.item)),
+      );
+    }
     if (revision.stage === "withdrawn" || revision.stage === "discarded") continue;
     // Saving or returning an assistant proposal changes its source on the head.
-    if (revision.source !== "cms" || revision.reviewers.some(id => id !== actor.id))
+    if (revision.restored || revision.source !== "cms" || revision.reviewers.some(id => id !== actor.id))
       return false;
+    if (revision.restored === undefined) legacySnapshots.add(contentSnapshot(revision.item));
   }
   return true;
 }
@@ -316,6 +331,7 @@ export function nextRevision(args: {
   if (!item) return fail(404, "Innholdet finnes ikke.");
   return {
     scheduledAt,
+    restored: action === "restore",
     number: expected + 1,
     previous: expected,
     item,
