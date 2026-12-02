@@ -3,6 +3,100 @@ import { normalized, sectionName } from "../../components/public/content";
 import type { ContentItem, Site } from "../../lib/types";
 
 const number = new Intl.NumberFormat("nb-NO");
+const percent = new Intl.NumberFormat("nb-NO", {
+  style: "percent", signDisplay: "exceptZero", maximumFractionDigits: 0,
+});
+const shortDate = new Intl.DateTimeFormat("nb-NO", {
+  day: "numeric", month: "short", timeZone: "UTC",
+});
+const fullDate = new Intl.DateTimeFormat("nb-NO", {
+  weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
+});
+
+function Metric({ label, current, previous }: {
+  label: string;
+  current: number | undefined;
+  previous: number | undefined;
+}) {
+  const change = current !== undefined && previous ? (current - previous) / previous : undefined;
+  const direction = change === undefined || Math.round(Math.abs(change) * 100) === 0
+    ? undefined : change > 0 ? "up" : "down";
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd className="bk-analytics-total">
+        {current === undefined ? <small>Utilgjengelig</small> : number.format(current)}
+      </dd>
+      {change !== undefined && (
+        <dd className="bk-analytics-change">
+          <strong data-direction={direction}>
+            {percent.format(change)}
+          </strong>{" "}mot foregående {analyticsDays} dager
+        </dd>
+      )}
+      {current !== undefined && previous === 0 && (
+        <dd className="bk-analytics-change">Ingen registrert i forrige periode</dd>
+      )}
+    </div>
+  );
+}
+
+function VisitorChart({ daily }: {
+  daily: { day: number; visitors: number | undefined }[] | undefined;
+}) {
+  const peak = daily ? Math.max(0, ...daily.map(({ visitors }) => visitors ?? 0)) : 0;
+  const axisStep = peak > 10 ? Math.ceil(peak / 20) * 10 : Math.max(1, Math.ceil(peak / 2));
+  const axisMax = 2 * axisStep;
+
+  return (
+    <section className="bk-analytics-chart" aria-labelledby="bk-analytics-chart-title">
+      <h3 id="bk-analytics-chart-title">Besøkende per dag</h3>
+      {daily === undefined ? <p>Dagsgrafen er utilgjengelig.</p> :
+        peak === 0 ? <p>Ingen besøk registrert i perioden.</p> : (
+          <>
+            <div className="bk-analytics-plot" aria-hidden="true">
+              <div className="bk-analytics-axis">
+                {[axisMax, axisStep, 0].map(tick => <span key={tick}>{number.format(tick)}</span>)}
+              </div>
+              <div className="bk-analytics-columns">
+                {daily.map(({ day, visitors }) => (
+                  <span key={day} data-missing={visitors === undefined} title={fullDate.format(day) + " · " +
+                    (visitors === undefined ? "Ingen data" : number.format(visitors) + " besøkende")}
+                  >
+                    {visitors !== undefined && (
+                      <i style={{ height: visitors / axisMax * 100 + "%" }} />
+                    )}
+                  </span>
+                ))}
+              </div>
+              <div className="bk-analytics-dates">
+                {[0, 10, 20, daily.length - 1].map(index => (
+                  <span key={index} style={{ gridColumn: index + 1 }}>{shortDate.format(daily[index].day)}</span>
+                ))}
+              </div>
+            </div>
+            {daily.some(({ visitors }) => visitors === undefined) && (
+              <p className="bk-analytics-chart-note">Skraverte dager mangler målinger.</p>
+            )}
+            <details className="bk-analytics-daily">
+              <summary>Se dagstall</summary>
+              <table>
+                <thead><tr><th scope="col">Dato</th><th scope="col">Besøkende</th></tr></thead>
+                <tbody>
+                  {daily.map(({ day, visitors }) => (
+                    <tr key={day}>
+                      <th scope="row">{fullDate.format(day)}</th>
+                      <td>{visitors === undefined ? "Ingen data" : number.format(visitors)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          </>
+        )}
+    </section>
+  );
+}
 
 export async function AnalyticsPanel({ site, published }: {
   site: Site;
@@ -10,42 +104,51 @@ export async function AnalyticsPanel({ site, published }: {
 }) {
   const stats = await getSiteAnalytics(site);
   const titles = new Map(published.map(item => [normalized(item.path), item.title]));
+  const mostViews = stats?.pages?.[0]?.views ?? 1;
 
   return (
     <section className="bk-panel bk-analytics" aria-labelledby="bk-analytics-title">
       <h2 id="bk-analytics-title">Besøksstatistikk</h2>
-      <p className="bk-analytics-period">Siste {analyticsDays} dager</p>
       {!stats ? <p>Besøksstatistikk er ikke koblet til.</p> : (
-        <div className="bk-analytics-grid">
-          <dl>
-            <dt>Unike besøkende</dt>
-            <dd>{stats.visitors === undefined ? <small>Utilgjengelig</small> : number.format(stats.visitors)}</dd>
-            {site === "kirke" && <>
-              <dt>Taleavspillinger på nettstedet</dt>
-              <dd>{stats.sermonPlays === undefined ? <small>Utilgjengelig</small> : number.format(stats.sermonPlays)}</dd>
-            </>}
+        <>
+          <p className="bk-analytics-period">
+            {shortDate.formatRange(stats.start, stats.lastDay)} · Siste {analyticsDays} hele dager
+          </p>
+          <dl className="bk-analytics-metrics">
+            <Metric label="Unike besøkende" current={stats.visitors} previous={stats.previousVisitors} />
+            {site === "kirke" && (
+              <Metric label="Taleavspillinger på nettstedet" current={stats.sermonPlays} previous={stats.previousSermonPlays} />
+            )}
           </dl>
-          <div>
-            <h3>Mest besøkte sider</h3>
+          <VisitorChart daily={stats.dailyVisitors} />
+          <section className="bk-analytics-pages" aria-labelledby="bk-analytics-pages-title">
+            <header>
+              <h3 id="bk-analytics-pages-title">Mest besøkte sider</h3>
+              {!!stats.pages?.length && <span aria-hidden="true">Sidevisninger</span>}
+            </header>
             {stats.pages === undefined ? <p>Sidevisninger er utilgjengelige.</p> :
               stats.pages.length === 0 ? <p>Ingen sidevisninger registrert i perioden.</p> : (
-                <ol>
+                <ol role="list">
                   {stats.pages.map(({ path, views }) => {
                     const key = normalized(path);
                     const title = key === "/" ? "Forsiden" : sectionName(key, "nb") ?? titles.get(key) ?? path;
                     return (
                       <li key={path}>
-                        <div>
-                          <a href={path}>{title}</a>
-                          <span>{number.format(views)} {views === 1 ? "visning" : "visninger"}</span>
-                        </div>
+                        <a href={path}>{title}</a>
+                        <span className="bk-analytics-page-bar" aria-hidden="true">
+                          <i style={{ width: views / mostViews * 100 + "%" }} />
+                        </span>
+                        <span className="bk-analytics-views">
+                          {number.format(views)}
+                          <span className="bk-analytics-sr-only"> {views === 1 ? "sidevisning" : "sidevisninger"}</span>
+                        </span>
                       </li>
                     );
                   })}
                 </ol>
               )}
-          </div>
-        </div>
+          </section>
+        </>
       )}
     </section>
   );
