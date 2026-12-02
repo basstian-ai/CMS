@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPublicContent } from "@/lib/public-data";
 import { publicOrigin } from "@/lib/site";
+import { analyticsEnabled } from "@/lib/site-analytics";
+import { PublicAnalytics } from "./analytics";
 import { Enrolment } from "./enrolment";
 import { Home } from "./home";
 import { Frame } from "./frame";
@@ -167,9 +169,10 @@ export function SitePage({
         preview={preview}
       />
     );
-  return (
+  const page = (
     <Frame data={data} locale={locale} path={url} query={query}>
       {view}
     </Frame>
   );
+  return !preview && analyticsEnabled() ? <PublicAnalytics>{page}</PublicAnalytics> : page;
 }

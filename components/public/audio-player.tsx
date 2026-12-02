@@ -1,18 +1,25 @@
 "use client";
-import { useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
+import { track } from "@vercel/analytics";
+import { sermonPlaybackEvent } from "@/lib/site-analytics";
+import { PublicAnalyticsEnabled } from "./analytics";
 
 export function AudioPlayer({
   url,
   title,
   english = false,
   compact = false,
+  trackPlayback = false,
 }: {
   url: string;
   title: string;
   english?: boolean;
   compact?: boolean;
+  trackPlayback?: boolean;
 }) {
   const audio = useRef<HTMLAudioElement>(null);
+  const analytics = useContext(PublicAnalyticsEnabled);
+  const trackedUrl = useRef<string | null>(null);
   const [open, setOpen] = useState(!compact);
   const [failed, setFailed] = useState(false);
   function play() {
@@ -55,6 +62,12 @@ export function AudioPlayer({
         src={url}
         aria-label={title}
         onError={() => setFailed(true)}
+        onPlaying={() => {
+          if (!analytics || !trackPlayback || trackedUrl.current === url) return;
+          trackedUrl.current = url;
+          track(sermonPlaybackEvent);
+        }}
+        onEnded={() => { trackedUrl.current = null; }}
       />
       {failed && (
         <div className="bk-player-error">

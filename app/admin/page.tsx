@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { getSite } from "../../lib/site";
 import { requireEditor } from "../../lib/cms/auth";
@@ -5,6 +6,7 @@ import { auditTrail, getHeads, getPublishedItems } from "../../lib/cms/store";
 import { isOwnNewSermon } from "../../lib/cms/model";
 import { statusLabels, kindLabels, shownTime } from "./labels";
 import { PageHelp } from "./page-help";
+import { AnalyticsPanel } from "./analytics-panel";
 
 const pageSize = 30;
 const day = new Intl.DateTimeFormat("nb-NO", {
@@ -116,6 +118,11 @@ export default async function Dashboard({
           <Link href={"/admin/innhold?id=" + encodeURIComponent(peoplePage.item.id) + "#personer"}>Personer</Link>
         )}
       </nav>}
+      {!sermonOnly && (
+        <Suspense fallback={null}>
+          <AnalyticsPanel site={site} published={published} />
+        </Suspense>
+      )}
       {params.forkastet === "1" && <p role="status">Kladden er forkastet.</p>}
       <section className="bk-library" aria-label="Innholdsoversikt">
         <h2>Innholdsbibliotek</h2>
