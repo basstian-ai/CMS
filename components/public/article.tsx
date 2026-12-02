@@ -1,6 +1,7 @@
 import { ArticleText } from "./article-text";
 import { Arrow } from "./frame";
 import { persistentDatabaseConfigured } from "@/lib/cms/persistence";
+import { analyticsEnabled } from "@/lib/site-analytics";
 import { ContactForm } from "./contact-form";
 import { AudioPlayer } from "./audio-player";
 import { ContentPage } from "./content-page";
@@ -41,6 +42,19 @@ export function Privacy({
             ? "You can read pages and search without signing in. We use no Google Analytics or Google Tag Manager. The services that host the website process technical request information to deliver pages and keep the service running."
             : "Du kan lese sidene og søke uten å logge inn. Vi bruker ingen Google Analytics eller Google Tag Manager. Leverandørene som drifter nettstedet, behandler tekniske opplysninger om forespørselen for å levere sidene og holde tjenesten i drift."}
         </p>
+        {analyticsEnabled() && (
+          <p>
+            {en
+              ? "We use Vercel Web Analytics to measure visits and page views."
+              : "Vi bruker Vercel Web Analytics til å måle besøk og sidevisninger."}
+            {!school && (en
+              ? " We also count sermons played on the website."
+              : " Vi teller også taleavspillinger på nettstedet.")}
+            {en
+              ? " This measurement does not use cookies."
+              : " Målingen bruker ikke informasjonskapsler."}
+          </p>
+        )}
         <h2>{en ? "Links and media" : "Lenker og medier"}</h2>
         <p>
           {en
@@ -135,7 +149,7 @@ export function Article({
   const audio = mediaUrl(item.audio);
   const player = audio && (
     <div className="bk-full-player">
-      <AudioPlayer title={item.title} url={audio} english={en} />
+      <AudioPlayer title={item.title} url={audio} english={en} trackPlayback={item.kind === "sermon" && !school} />
       <a href={audio}>
         {en ? "Open audio file" : "Åpne lydfil"} <Arrow />
       </a>
