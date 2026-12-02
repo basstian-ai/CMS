@@ -37,6 +37,8 @@ export async function POST(req: Request) {
             return fail(422, "Ugyldige filopplysninger.");
           }
           const type = mediaTypes[path.split(".").pop()!];
+          if (user.role === "sermon-publisher" && type !== "audio/mpeg")
+            return fail(403, "Taleredaktører kan laste opp MP3-filer.");
           if (
             typeof info.name !== "string" ||
             !Number.isSafeInteger(info.size) ||

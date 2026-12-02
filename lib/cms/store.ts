@@ -169,6 +169,8 @@ export async function changeContent(
         : entries.find((r) => r.number === current?.publishedVersion)?.item
       : undefined;
   const publications = entries.filter((r) => r.stage === "published");
+  if (actor.role === "sermon-publisher" && publications.length)
+    fail(403, "Publiserte taler redigeres av en publiseringsansvarlig.");
   const latestPublished = publications[0];
   const firstPublished = publications.at(-1);
   const next = nextRevision({
@@ -231,7 +233,8 @@ export async function changeContent(
           f.type === "audio/mpeg" &&
           f.size > 0 &&
           f.approvedBy &&
-          !f.retiredBy,
+          !f.retiredBy &&
+          (actor.role !== "sermon-publisher" || f.author === actor.id),
       )
     )
       fail(422, "Velg en godkjent MP3 fra mediebiblioteket før publisering.");

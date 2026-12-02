@@ -262,6 +262,44 @@ test("publiseringsansvarlig kan publisere eller planlegge egen tale i kirkens CM
     assert.equal((await getPublishedItems(site)).find(row => row.id === id)?.audio, audio);
   }));
 
+test("taleredaktør kan bare publisere egne, nye taler med egen MP3", async () =>
+  withTestDb(async () => {
+    const actor = { id: "taleredaktor", role: "sermon-publisher", site } as const;
+    const path = "kirke/cc751ca6-9012-4cc1-88aa-14fd37d3edd3.mp3";
+    const audio = "https://qa.public.blob.vercel-storage.com/approved/" + path;
+    const file = { path, author: actor.id, label: "Lydprøve", size: 1000, type: "audio/mpeg" };
+    assert.ok(canApproveMedia(actor, file));
+    assert.equal(canApproveMedia(actor, { ...file, author: writer.id }), false);
+    assert.equal(canApproveMedia(actor, { ...file, type: "image/png" }), false);
+    assert.equal(canApproveMedia({ ...actor, site: "skole" }, file), false);
+    await reserveMedia(site, file);
+    const approved = { ...file, url: audio, approvedBy: publisher.id, author: writer.id };
+    await advanceMedia(site, file, approved);
+
+    const id = "ny-tale";
+    const value = validateItem(site, id, {
+      kind: "sermon", title: "Ny tale", path: "/taler/ny-tale", date: "2026-12-01", audio,
+    });
+    const save = { id, action: "save", expected: 0, requestId: "save", value } as const;
+    await assert.rejects(changeContent(site, actor, { ...save, value: { ...value, kind: "post" } }), /egne, nye taler/);
+    await assert.rejects(changeContent(site, actor, { ...save, value: { ...value, path: "/utenfor-taler" } }), /egne, nye taler/);
+    await assert.rejects(changeContent("skole", actor, save), /egne, nye taler/);
+    await changeContent(site, actor, save);
+    await assert.rejects(changeContent(site, { ...actor, id: "annen-taleredaktor" }, {
+      ...save, expected: 1,
+    }), /egne, nye taler/);
+    await changeContent(site, actor, { id, action: "submit", expected: 1, requestId: "submit" });
+    assert.equal((await getPublishedItems(site)).some(item => item.id === id), false);
+    const publish = { id, action: "publish", expected: 2, requestId: "publish" } as const;
+    await assert.rejects(changeContent(site, actor, { ...publish, action: "schedule" }), /egne, nye taler/);
+    await assert.rejects(changeContent(site, actor, publish), /godkjent MP3/);
+    await advanceMedia(site, approved, { ...approved, author: actor.id, approvedBy: actor.id });
+    assert.equal(await changeContent(site, actor, publish), 3);
+    assert.equal((await getPublishedItems(site)).find(item => item.id === id)?.audio, audio);
+    await assert.rejects(changeContent(site, actor, { ...publish, action: "withdraw", expected: 3, requestId: "withdraw" }), /Publiserte taler/);
+    await assert.rejects(changeContent(site, actor, { ...save, expected: 3, requestId: "edit" }), /Publiserte taler/);
+  }));
+
 test("planlegging er bundet til versjon og kan ikke åpne tidligere", () => {
   const item = validateItem(site, "schedule", {
     kind: "post",

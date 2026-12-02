@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getSite } from "../../lib/site";
 import { requireEditor } from "../../lib/cms/auth";
 import { auditTrail, getHeads, getPublishedItems } from "../../lib/cms/store";
+import { isOwnNewSermon } from "../../lib/cms/model";
 import { statusLabels, kindLabels, shownTime } from "./labels";
 
 const pageSize = 30;
@@ -26,15 +27,19 @@ export default async function Dashboard({
   const site = getSite();
   const user = await requireEditor(site);
   const params = await searchParams;
+  const sermonOnly = user.role === "sermon-publisher";
   const [heads, published, audit] = await Promise.all([
-    getHeads(site), getPublishedItems(site), auditTrail(site),
+    getHeads(site),
+    sermonOnly ? [] : getPublishedItems(site),
+    sermonOnly ? [] : auditTrail(site),
   ]);
   const rows = new Map(
     published.filter(i => i.kind !== "event")
       .map(item => [item.id, { item, stage: "published", date: item.date ?? "" }]),
   );
   for (const head of heads) {
-    if (head.stage !== "discarded") rows.set(head.item.id, head);
+    if (sermonOnly ? isOwnNewSermon(head, user.id) : head.stage !== "discarded")
+      rows.set(head.item.id, head);
   }
 
   const q = String(params.q ?? "").trim();
@@ -64,14 +69,16 @@ export default async function Dashboard({
   return (
     <>
       <div className="bk-account">
-        <span>{user.name} <span aria-hidden="true">·</span> {user.role === "publisher" ? "Publiseringsansvarlig" : "Skribent"}</span>
+        <span>{user.name} <span aria-hidden="true">·</span> {sermonOnly ? "Taleredaktør" : user.role === "publisher" ? "Publiseringsansvarlig" : "Skribent"}</span>
         <form action="/api/editor/logout" method="post"><button className="bk-quiet">Logg ut</button></form>
       </div>
       <div className="bk-heading">
         <h1>Redaksjonsoversikt</h1>
         <nav aria-label="Opprett innhold" className="bk-create-actions">
-          <Link className="bk-button" href="/admin/innhold?type=post">Ny nyhet</Link>
-          <Link className="bk-button bk-secondary" href="/admin/innhold?type=page">Ny side</Link>
+          {!sermonOnly && <>
+            <Link className="bk-button" href="/admin/innhold?type=post">Ny nyhet</Link>
+            <Link className="bk-button bk-secondary" href="/admin/innhold?type=page">Ny side</Link>
+          </>}
           {site === "kirke" && <Link className="bk-button bk-secondary" href="/admin/innhold?type=sermon">Ny tale</Link>}
         </nav>
       </div>
@@ -83,14 +90,14 @@ export default async function Dashboard({
           </Link>
         ))}
       </nav>
-      <nav aria-label="Rediger nettstedet" className="bk-shortcuts">
+      {!sermonOnly && <nav aria-label="Rediger nettstedet" className="bk-shortcuts">
         <span>Rediger</span>
         <Link href="/admin/innhold?del=forside">Forside</Link>
         <Link href="/admin/innhold?del=hovedmeny">Hovedmeny</Link>
         {site === "kirke" && peoplePage && (
           <Link href={"/admin/innhold?id=" + encodeURIComponent(peoplePage.item.id) + "#personer"}>Personer</Link>
         )}
-      </nav>
+      </nav>}
       {params.forkastet === "1" && <p role="status">Kladden er forkastet.</p>}
       <section className="bk-library" aria-label="Innholdsoversikt">
         <h2>Innholdsbibliotek</h2>
@@ -98,7 +105,7 @@ export default async function Dashboard({
           <label htmlFor="search-content">Søk i innholdet
             <input type="search" id="search-content" name="q" defaultValue={q} placeholder="Tittel eller nettadresse" />
           </label>
-          <label>Innholdstype
+          {!sermonOnly && <label>Innholdstype
             <select name="type" defaultValue={kind}>
               <option value="">Alle typer</option>
               <option value="page">Sider</option>
@@ -106,7 +113,7 @@ export default async function Dashboard({
               {(site === "kirke" || kind === "sermon" || published.some(i => i.kind === "sermon") ||
                 heads.some(h => h.item.kind === "sermon")) && <option value="sermon">Taler</option>}
             </select>
-          </label>
+          </label>}
           <input type="hidden" name="status" value={status} />
           <button>Søk</button>
         </form>
@@ -144,7 +151,7 @@ export default async function Dashboard({
           {page < pages && <Link rel="next" href={listUrl(q, kind, status, page + 1)}>Neste →</Link>}
         </nav>}
       </section>
-      <details className="bk-panel">
+      {!sermonOnly && <details className="bk-panel">
         <summary>Siste redaksjonelle handlinger</summary>
         {audit.length > 0 ? <ul>
           {audit.slice(0, 30).map(a => (
@@ -157,7 +164,7 @@ export default async function Dashboard({
             </li>
           ))}
         </ul> : <p>Ingen registrerte endringer ennå.</p>}
-      </details>
+      </details>}
     </>
   );
 }

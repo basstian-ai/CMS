@@ -11,7 +11,11 @@ const destinations = [
   { segment: "kalender", href: "/admin/kalender", label: "Kalenderimport", icon: "M3 6h18v15H3z M7 3v6 M17 3v6 M3 11h18" },
 ];
 
-export default function AdminShell({ site, children }: { site: Site; children: ReactNode }) {
+export default function AdminShell({ site, sermonOnly, children }: {
+  site: Site;
+  sermonOnly: boolean;
+  children: ReactNode;
+}) {
   const segment = useSelectedLayoutSegment();
   if (segment === "forhandsvisning") return children;
   const showNavigation = segment !== "login" && segment !== "assistent";
@@ -24,7 +28,7 @@ export default function AdminShell({ site, children }: { site: Site; children: R
         <span className="bk-rail-title">Redaksjonen</span>
         {showNavigation && (
           <nav aria-label="Redaksjonen">
-            {destinations.filter(item => item.segment !== "kalender" || site === "kirke").map(item => (
+            {destinations.filter(item => item.segment !== "kalender" || (site === "kirke" && !sermonOnly)).map(item => (
               <a key={item.href} href={item.href} aria-current={item.segment === segment ? "page" : undefined}>
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round">
                   <path d={item.icon} />

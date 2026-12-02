@@ -21,18 +21,21 @@ export async function POST(req: Request) {
   try {
     requireOrigin(req);
     const user = await currentEditor(site);
-    if (!user || user.role !== "publisher")
+    if (!user || user.role === "writer")
       return fail(403, "Publiseringsrettighet kreves");
     const form = await req.formData(),
       path = String(form.get("path"));
     if (!validMediaPath(site, path)) return fail(422, "Ugyldig filreferanse.");
+    const record = await getMedia(site, path);
+    if (!record || record.retiredBy || !canApproveMedia(user, record) ||
+      form.get("rights") !== "on")
+      return fail(403, "Filen krever godkjenning fra en publiseringsansvarlig med rett til å godkjenne den.");
     await confirmUpload(site, path);
     const file = await getMedia(site, path);
     if (
       !file ||
       file.retiredBy ||
-      !canApproveMedia(user, file) ||
-      form.get("rights") !== "on"
+      !canApproveMedia(user, file)
     )
       return fail(403, "Filen krever godkjenning fra en publiseringsansvarlig med rett til å godkjenne den.");
     if (

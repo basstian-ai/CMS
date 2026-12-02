@@ -9,8 +9,9 @@ export default async function CalendarAdmin({
   searchParams: Promise<{ resultat?: string }>;
 }) {
   if (getSite() !== "kirke") notFound();
-  const user = await requireEditor("kirke"),
-    calendar = await readCalendar();
+  const user = await requireEditor("kirke");
+  if (user.role === "sermon-publisher") notFound();
+  const calendar = await readCalendar();
   const ready = Boolean(process.env.GOOGLE_CALENDAR_ICS_URL);
   const { resultat } = await searchParams;
   return (

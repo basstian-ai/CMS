@@ -1,6 +1,6 @@
 import { pageLayouts, type ContentItem, type Site } from "../types";
 
-export type Role = "writer" | "publisher";
+export type Role = "writer" | "publisher" | "sermon-publisher";
 export type Actor = { id: string; role: Role; client?: string };
 export type Change =
   | "save"
@@ -50,6 +50,13 @@ export function needsAnotherPublisher(revision: Revision, publisherId: string) {
     && revision.item.kind === "sermon"
     && revision.source === "cms";
   return !ownSermonsAllowed && revision.reviewers.includes(publisherId);
+}
+export function isOwnNewSermon(revision: Revision, actorId: string) {
+  return revision.item.site === "kirke" && revision.item.kind === "sermon" &&
+    revision.source === "cms" && revision.actor === actorId &&
+    revision.publishedVersion === null &&
+    (revision.stage === "draft" || revision.stage === "review") &&
+    revision.reviewers.length === 1 && revision.reviewers[0] === actorId;
 }
 export function canDiscardDraft(current: Revision | null | undefined, actor: Actor) {
   return current?.stage === "draft" && !actor.client &&
@@ -198,6 +205,14 @@ export function nextRevision(args: {
     );
   if (actor.client && action !== "save")
     fail(403, "Assistenten kan bare foreslå en endring.");
+  if (actor.role === "sermon-publisher") {
+    const item = args.value ?? current?.item;
+    if (actor.client || seed || (current && !isOwnNewSermon(current, actor.id)) ||
+      item?.site !== "kirke" || item.kind !== "sermon" ||
+      !/^\/taler\/[^/]+$/.test(canonicalPath(item.path)) ||
+      !["save", "submit", "discard", "publish"].includes(action))
+      fail(403, "Tilgangen gjelder egne, nye taler.");
+  }
   let item = current?.item ?? seed;
   let published = current ? current.publishedVersion : seed ? 0 : null;
   let reviewers = [...(current?.reviewers ?? [])];
@@ -228,7 +243,8 @@ export function nextRevision(args: {
       fail(409, "Bare en lagret kladd kan sendes inn.");
     stage = "review";
   } else {
-    if (actor.role !== "publisher") fail(403, "Publiseringsrettighet kreves.");
+    if (actor.role !== "publisher" && actor.role !== "sermon-publisher")
+      fail(403, "Publiseringsrettighet kreves.");
     if (action === "withdraw") {
       if (published === null) fail(409, "Innholdet er allerede avpublisert.");
       published = null;
