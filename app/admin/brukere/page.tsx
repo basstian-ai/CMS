@@ -18,7 +18,7 @@ export default async function Users() {
       <PageHelp>
         <ul>
           <li><strong>Skribent</strong> redigerer innhold og sender det til godkjenning.</li>
-          <li><strong>Publiseringsansvarlig</strong> kan i tillegg godkjenne og publisere innhold.</li>
+          <li><strong>Publiseringsansvarlig</strong> kan publisere egne sider og nyheter direkte og godkjenne innhold fra andre.</li>
           <li><strong>Taleredaktør</strong> kan laste opp lyd og publisere egne, nye taler.</li>
           <li>Velg <strong>Sperret</strong> og lagre for å stenge brukerens tilgang til redaksjonen.</li>
         </ul>

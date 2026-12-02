@@ -4,6 +4,7 @@ import Link from "next/link";
 import { pageLayouts, type ContentItem } from "../../../lib/types";
 import {
   canDiscardDraft,
+  canPublishDirectly,
   canonicalPath,
   needsAnotherPublisher,
   type Change,
@@ -77,6 +78,8 @@ export default function EditorForm({
   const displayStage = stage === "discarded" && baseline ? "published" : stage;
   const isNew = !version && !seed;
   const sermonOnly = role === "sermon-publisher";
+  const showDirectPublish = canPublishDirectly({ id: actor, role }, value, history) &&
+    (isNew || dirty || stage === "draft" || stage === "review");
   const lockedAddress =
     !!section || publishedAddressLocked(item.site, seed, history);
   const archive = seed?.kind === "sermon";
@@ -191,7 +194,8 @@ export default function EditorForm({
   }
   async function act(action: Change, target?: number) {
     const includeValue =
-      action === "save" || (action === "submit" && (dirty || isNew));
+      action === "save" ||
+      ((action === "submit" || (action === "publish" && showDirectPublish)) && (dirty || isNew));
     if (!includeValue && action !== "discard" && dirty) {
       notify("Lagre kladden før du fortsetter.");
       return;
@@ -286,7 +290,7 @@ export default function EditorForm({
       </div>
       <ContentHelp kind={value.kind} section={section} archive={archive} isPeople={isPeople} hasAudio={!!value.audio} />
       {head && (
-        <a className="bk-jump" href="#publisering">
+        <a className="bk-jump" href={showDirectPublish ? "#publiser-na" : "#publisering"}>
           Til publisering ↓
         </a>
       )}
@@ -344,7 +348,8 @@ export default function EditorForm({
             e.preventDefault();
             const button = (e.nativeEvent as SubmitEvent)
               .submitter as HTMLButtonElement | null;
-            void act(button?.value === "submit" ? "submit" : "save");
+            const action = button?.value;
+            void act(action === "publish" || action === "submit" ? action : "save");
           }}
         >
           {!section && isNew && !sermonOnly && (
@@ -606,9 +611,14 @@ export default function EditorForm({
             </details>
           )}
           <div className="bk-controls">
-            <button disabled={busy || (!isNew && !dirty && !reason)}>
+            <button className={showDirectPublish ? "bk-secondary" : undefined} disabled={busy || (!isNew && !dirty && !reason)}>
               Lagre kladd
             </button>
+            {showDirectPublish && (
+              <button id="publiser-na" value="publish" disabled={busy}>
+                Publiser nå
+              </button>
+            )}
             {(isNew || dirty) && (
               <button value="submit" className="bk-secondary" disabled={busy}>
                 Send til godkjenning
@@ -636,7 +646,7 @@ export default function EditorForm({
         </form>
         <aside className="bk-side" id="publisering">
           <h2>Publisering</h2>
-          <PublishingHelp role={role} stage={stage} needsOther={!!needsOther} dirty={dirty} />
+          <PublishingHelp role={role} stage={stage} needsOther={!!needsOther} dirty={dirty} direct={showDirectPublish} />
           <p>
             {version
               ? "Versjon " + version
@@ -670,7 +680,7 @@ export default function EditorForm({
               value={reason}
               onChange={(e) => comment(e.target.value)}
             />
-            <small id="comment-hint" className="bk-field-hint">Til den som gjennomgår endringen.</small>
+            <small id="comment-hint" className="bk-field-hint">Kommentaren lagres i historikken.</small>
           </label>
           {head?.stage === "draft" && !dirty && (
             <button disabled={busy || dirty} onClick={() => act("submit")}>
@@ -689,12 +699,14 @@ export default function EditorForm({
           )}
           {(role === "publisher" || sermonOnly) && head?.stage === "review" && (
             <>
-              <button
-                disabled={busy || dirty || needsOther}
-                onClick={() => act("publish")}
-              >
-                Godkjenn og publiser
-              </button>
+              {!showDirectPublish && (
+                <button
+                  disabled={busy || dirty || needsOther}
+                  onClick={() => act("publish")}
+                >
+                  Godkjenn og publiser
+                </button>
+              )}
               {!sermonOnly && (
                 <>
                   <label>
@@ -713,7 +725,9 @@ export default function EditorForm({
                     Godkjenn og planlegg
                   </button>
                   {needsOther && (
-                    <small>En annen person må godkjenne endringen din.</small>
+                    <small>{showDirectPublish
+                      ? "Planlegging krever godkjenning fra en annen publiseringsansvarlig."
+                      : "En annen person må godkjenne endringen din."}</small>
                   )}
                   <button
                     className="bk-secondary"
