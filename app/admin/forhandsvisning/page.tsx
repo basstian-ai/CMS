@@ -10,6 +10,7 @@ import { isOwnNewSermon, safeId } from "../../../lib/cms/model";
 import { hideRetiredMedia } from "../../../lib/media";
 import { getPublicContent } from "../../../lib/public-data";
 import { statusLabels } from "../labels";
+import { PageHelp } from "../page-help";
 import "./preview.css";
 
 export default async function Preview({
@@ -54,6 +55,12 @@ export default async function Preview({
           <Link href={"/admin/innhold?id=" + encodeURIComponent(id)}>
             ← Til redigering
           </Link>
+          <PageHelp>
+            <ol>
+              <li>{draft.kind === "sermon" ? "Sjekk tittel og dato. Prøv å spille av opptaket." : "Sjekk teksten, oppsettet og at lenkene åpner riktig side."}</li>
+              <li>Bruk <strong>Til redigering</strong> for å rette eller jobbe videre med saken.</li>
+            </ol>
+          </PageHelp>
         </div>
       </aside>
       <SitePage available={available} path={path} query={{}} preview />

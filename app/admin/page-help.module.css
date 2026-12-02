@@ -1,0 +1,27 @@
+.help {
+  margin-block: .5rem 1rem;
+  color: var(--bk-help-color, var(--bk-ink));
+  font: .9rem/1.5 var(--bk-type);
+}
+
+.help > summary {
+  width: fit-content;
+  padding: .65rem .75rem;
+  border-radius: var(--bk-radius);
+  color: var(--bk-help-color, var(--bk-action));
+  background: var(--bk-help-background, var(--bk-wash));
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.help > summary:hover { text-decoration: underline; }
+
+.help > summary:focus-visible {
+  outline: 3px solid var(--bk-help-focus, var(--bk-focus));
+  outline-offset: 3px;
+}
+
+.content { max-width: 65ch; padding: .6rem .75rem 0; }
+.content :is(ol, ul) { margin: 0; padding-inline-start: 1.3em; }
+.content li + li { margin-top: .35rem; }
+.content p { margin: 0; }

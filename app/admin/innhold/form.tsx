@@ -20,6 +20,7 @@ import { defaultPeople } from "../../../lib/people";
 import { BodyField, MediaField, PeopleField } from "./fields";
 import type { LibraryFile } from "../../../lib/cms/media-library";
 import { useLocalDraft, type LocalDraft } from "./local-draft";
+import { ContentHelp, PublishingHelp } from "./help";
 
 const confirmations: Partial<Record<Change, string>> = {
   save: "Kladd lagret.",
@@ -283,6 +284,7 @@ export default function EditorForm({
           {statusLabels[displayStage]}
         </span>
       </div>
+      <ContentHelp kind={value.kind} section={section} archive={archive} isPeople={isPeople} hasAudio={!!value.audio} />
       {head && (
         <a className="bk-jump" href="#publisering">
           Til publisering ↓
@@ -634,6 +636,7 @@ export default function EditorForm({
         </form>
         <aside className="bk-side" id="publisering">
           <h2>Publisering</h2>
+          <PublishingHelp role={role} stage={stage} needsOther={!!needsOther} dirty={dirty} />
           <p>
             {version
               ? "Versjon " + version

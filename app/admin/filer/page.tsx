@@ -6,6 +6,7 @@ import { getBaseContent } from "../../../lib/base-content";
 import { libraryFiles } from "../../../lib/cms/media-library";
 import { Gallery } from "./gallery";
 import Upload from "./upload";
+import { PageHelp } from "../page-help";
 export default async function Files({ searchParams }: { searchParams: Promise<{ vis?: string }> }) {
   const site = getSite(),
     user = await requireEditor(site),
@@ -15,10 +16,43 @@ export default async function Files({ searchParams }: { searchParams: Promise<{ 
   const { vis } = await searchParams;
   const view = vis === "arkiv" || vis === "opplastinger" ? vis : "bibliotek";
   const records = files.filter(m => view === "arkiv" ? !!m.retiredBy : !m.retiredBy);
+  const uploadsReady = Boolean(privateBlobToken());
   return (
     <div className="bk-media-library">
       <Link href="/admin">← Redaksjonen</Link>
       <h1>Mediebibliotek</h1>
+      <PageHelp key={view}>
+        {view === "bibliotek" && (
+          <ul>
+            <li>Bruk <strong>Søk i biblioteket</strong> for å finne {audioOnly ? "et opptak" : "et bilde eller en lydfil"}. Trykk på filen for å åpne den.</li>
+            <li>Du kan også velge filen under <strong>{audioOnly ? "Lyd" : "Bilde eller Lyd"}</strong> når du redigerer innhold.</li>
+          </ul>
+        )}
+        {view === "opplastinger" && (
+          <ol>
+            {uploadsReady ? (
+              <li>Velg {audioOnly ? "MP3-filen" : "filen"} og trykk <strong>Last opp privat</strong>.</li>
+            ) : (
+              <li>Kontakt driftsansvarlig hvis du trenger å få åpnet opplasting.</li>
+            )}
+            {user.role === "writer" ? (
+              <li>Be en publiseringsansvarlig kontrollere og godkjenne filen. Deretter finner du den under <strong>Tilgjengelige filer</strong>.</li>
+            ) : (
+              <>
+                <li>Velg <strong>Åpne fil til kontroll</strong>. Sjekk filen og at dere har rett til å dele den offentlig.</li>
+                <li>Kryss av for kontrollen og velg <strong>Godkjenn offentlig fil</strong> når knappen er tilgjengelig.</li>
+              </>
+            )}
+            {user.role === "publisher" && <li>Bruk <strong>Trekk filen tilbake</strong> på filen hvis den må fjernes.</li>}
+          </ol>
+        )}
+        {view === "arkiv" && (
+          <ul>
+            <li>Finn filen i listen for å se hvem som trakk den tilbake, når og hvorfor.</li>
+            {user.role === "publisher" && <li>Hvis statusen er <strong>Tilbaketrekking pågår</strong>, åpne <strong>Fullfør tilbaketrekking</strong> for å prøve igjen.</li>}
+          </ul>
+        )}
+      </PageHelp>
       <nav className="bk-library-nav" aria-label="Mediebibliotek">
         {([["bibliotek", "Tilgjengelige filer"], ["opplastinger", "Opplastinger"], ["arkiv", "Trukket tilbake"]] as const).map(([key, title]) =>
           <Link key={key} aria-current={view === key ? "page" : undefined}
@@ -36,7 +70,7 @@ export default async function Files({ searchParams }: { searchParams: Promise<{ 
           ? "En publiseringsansvarlig kan godkjenne egne MP3-filer. Bilder må godkjennes av en annen publiseringsansvarlig."
           : "En annen publiseringsansvarlig må godkjenne filen."}
       </p>
-      {privateBlobToken() ? (
+      {uploadsReady ? (
         <Upload site={site} audioOnly={audioOnly} />
       ) : (
         <p>Koble til privat Vercel Blob-lager for å åpne opplasting.</p>

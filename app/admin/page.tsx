@@ -4,6 +4,7 @@ import { requireEditor } from "../../lib/cms/auth";
 import { auditTrail, getHeads, getPublishedItems } from "../../lib/cms/store";
 import { isOwnNewSermon } from "../../lib/cms/model";
 import { statusLabels, kindLabels, shownTime } from "./labels";
+import { PageHelp } from "./page-help";
 
 const pageSize = 30;
 const day = new Intl.DateTimeFormat("nb-NO", {
@@ -82,6 +83,23 @@ export default async function Dashboard({
           {site === "kirke" && <Link className="bk-button bk-secondary" href="/admin/innhold?type=sermon">Ny tale</Link>}
         </nav>
       </div>
+      <PageHelp>
+        <ul>
+          {sermonOnly ? (
+            <>
+              <li>Velg <strong>Ny tale</strong> for å legge inn et opptak.</li>
+              <li>Bruk <strong>Søk i innholdet</strong> eller <strong>Kladder</strong> for å finne en tale du jobber med.</li>
+              <li>Åpne <strong>Til godkjenning</strong> for å finne talene du kan publisere.</li>
+            </>
+          ) : (
+            <>
+              <li>Bruk <strong>Søk i innholdet</strong>, <strong>Innholdstype</strong> eller statusfiltrene for å finne en sak.</li>
+              <li>Opprett innhold med <strong>Ny nyhet</strong>, <strong>Ny side</strong>{site === "kirke" && <> eller <strong>Ny tale</strong></>}.</li>
+              <li>Åpne <strong>Til godkjenning</strong> for å {user.role === "publisher" ? "finne saker som venter på gjennomgang" : "se saker som er sendt inn"}.</li>
+            </>
+          )}
+        </ul>
+      </PageHelp>
       <nav className="bk-metrics" aria-label="Publiseringsstatus">
         {statusCards.map(card => (
           <Link key={card.stage} href={listUrl(q, kind, card.stage)} aria-current={card.stage === status ? "page" : undefined}>

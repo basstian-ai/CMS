@@ -2,6 +2,8 @@ import { getSite } from "../../../lib/site";
 import { currentEditor, localGrant } from "../../../lib/cms/auth";
 import { unpack } from "../../../lib/cms/oauth-local";
 import LoginForm from "../login/form";
+import { PasswordLoginHelp } from "../login/help";
+import { PageHelp } from "../page-help";
 export default async function Consent({
   searchParams,
 }: {
@@ -24,6 +26,7 @@ export default async function Consent({
     return (
       <section className="bk-login">
         <h1>Logg inn</h1>
+        <PasswordLoginHelp />
         <p>Bekreft kontoen din før du kobler til {a.name}.</p>
         <LoginForm report={false} returnHere />
       </section>
@@ -39,6 +42,12 @@ export default async function Consent({
   return (
     <section className="bk-login">
       <h1>Koble til {a.name}</h1>
+      <PageHelp>
+        <ol>
+          <li>Sjekk navnet på assistenten, kontoen din og hvor mange offentlige dokumenter assistenten får tilgang til.</li>
+          <li>Velg <strong>Godkjenn tilkobling</strong> hvis opplysningene stemmer, eller <strong>Avslå</strong> for å stoppe tilkoblingen.</li>
+        </ol>
+      </PageHelp>
       <p>
         {u.name} gir klienten tilgang til {grant.shareIds.length} forhåndsvalgte
         offentlige dokumenter. Assistenten kan sende inn endringsforslag. En
