@@ -51,6 +51,26 @@ export function needsAnotherPublisher(revision: Revision, publisherId: string) {
     && revision.source === "cms";
   return !ownSermonsAllowed && revision.reviewers.includes(publisherId);
 }
+export const sectionPaths = new Set(["/forside", "/hovedmeny"]);
+
+export function canPublishDirectly(actor: Actor, item: ContentItem, history: Revision[]) {
+  if (
+    actor.role !== "publisher" || actor.client ||
+    (item.kind !== "page" && item.kind !== "post") ||
+    sectionPaths.has(canonicalPath(item.path)) ||
+    history[0]?.stage === "scheduled"
+  ) return false;
+
+  for (const revision of history) {
+    if (revision.stage === "published" ||
+      (revision.stage === "discarded" && revision.publishedVersion !== null)) break;
+    if (revision.stage === "withdrawn" || revision.stage === "discarded") continue;
+    // Saving or returning an assistant proposal changes its source on the head.
+    if (revision.source !== "cms" || revision.reviewers.some(id => id !== actor.id))
+      return false;
+  }
+  return true;
+}
 export function isOwnNewSermon(revision: Revision, actorId: string) {
   return revision.item.site === "kirke" && revision.item.kind === "sermon" &&
     revision.source === "cms" && revision.actor === actorId &&
@@ -186,7 +206,7 @@ export function canonicalPath(path: string) {
   return path.replace(/\/+$/, "").toLowerCase().normalize("NFC");
 }
 export function nextRevision(args: {
-  current: Revision | null;
+  history: Revision[];
   seed?: ContentItem;
   actor: Actor;
   action: Change;
@@ -197,7 +217,8 @@ export function nextRevision(args: {
   reason?: string;
   scheduledAt?: string;
 }): Revision {
-  const { current, seed, actor, action, expected } = args;
+  const { history, seed, actor, action, expected } = args;
+  const current = history.at(0);
   if ((current?.number ?? 0) !== expected)
     fail(
       409,
@@ -250,7 +271,16 @@ export function nextRevision(args: {
       published = null;
       stage = "withdrawn";
     } else {
-      if (current?.stage === "scheduled" && action === "publish") {
+      const proposed = args.value ?? item;
+      const direct = action === "publish" && proposed &&
+        (args.value || current?.stage === "draft" || current?.stage === "review") &&
+        canPublishDirectly(actor, proposed, history);
+      if (action === "publish" && args.value && !direct)
+        fail(403, "Endringene må sendes til godkjenning før publisering.");
+      if (direct) {
+        item = proposed;
+        reviewers = [actor.id];
+      } else if (current?.stage === "scheduled" && action === "publish") {
         if (
           actor.id !== current.actor ||
           !current.scheduledAt ||
@@ -265,7 +295,7 @@ export function nextRevision(args: {
       if (action === "return") {
         stage = "draft";
       } else if (action === "publish" || action === "schedule") {
-        if (current && needsAnotherPublisher(current, actor.id))
+        if (!direct && current && needsAnotherPublisher(current, actor.id))
           fail(403, "En annen person må godkjenne denne revisjonen.");
         if (item?.kind === "sermon" && !item.audio)
           fail(422, "Talen må ha en lydadresse.");

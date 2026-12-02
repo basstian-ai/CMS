@@ -174,7 +174,7 @@ export async function changeContent(
   const latestPublished = publications[0];
   const firstPublished = publications.at(-1);
   const next = nextRevision({
-    current,
+    history: entries,
     seed,
     actor,
     action,
@@ -189,7 +189,7 @@ export async function changeContent(
   if (
     action === "publish" &&
     next.item.kind === "post" &&
-    !current?.item.date &&
+    !(value ?? current?.item)?.date &&
     latestPublished
   ) {
     next.item.date = latestPublished.item.date ?? firstPublished!.date;

@@ -55,15 +55,21 @@ export function ContentHelp({ kind, section, archive, isPeople, hasAudio }: {
   );
 }
 
-export function PublishingHelp({ role, stage, needsOther, dirty }: {
+export function PublishingHelp({ role, stage, needsOther, dirty, direct }: {
   role: Role;
   stage: Stage;
   needsOther: boolean;
   dirty: boolean;
+  direct: boolean;
 }) {
   return (
     <PageHelp label="Hjelp med publisering">
-      {stage === "review" && !dirty ? (
+      {direct ? (
+        <ul>
+          <li>Velg <strong>Lagre kladd</strong> hvis du vil forhåndsvise endringene.</li>
+          <li>Velg <strong>Publiser nå</strong> for å legge endringene ut på nettstedet med en gang.</li>
+        </ul>
+      ) : stage === "review" && !dirty ? (
         <ul>
           <li>Åpne <strong>Forhåndsvis versjon</strong> og sjekk innholdet før publisering.</li>
           {role === "writer" || needsOther ? (
