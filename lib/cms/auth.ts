@@ -16,7 +16,7 @@ import { redirect } from "next/navigation";
 import type { Site } from "../types";
 import { CmsError, fail, type Actor, type Role } from "./model";
 import { dbOp, getText, key, limit } from "./persistence";
-import { supabaseEditor } from "./supabase-editor";
+import { supabaseEditor } from "./editor-accounts";
 const scrypt = promisify(deriveKey);
 const cookieName = () =>
   process.env.NODE_ENV === "production"
@@ -38,7 +38,13 @@ type User = {
     shareIds?: string[];
   }[];
 };
-export type Editor = Actor & { name: string; site: Site; shareIds?: string[] };
+export type Editor = Actor & {
+  name: string;
+  site: Site;
+  shareIds?: string[];
+  manageUsers?: boolean;
+  accessRevision?: string;
+};
 async function users(): Promise<User[]> {
   let raw = process.env.BK_CMS_USERS;
   if (!raw && process.env.NODE_ENV !== "production" && !process.env.VERCEL) {
@@ -127,7 +133,7 @@ export async function login(
 }
 type EditorSession =
   | { id: string; version: string; kind?: undefined }
-  | { id: string; kind: "supabase" };
+  | { id: string; kind: "supabase"; accessRevision?: string };
 
 async function issueSession(site: Site, session: EditorSession) {
   const token = randomBytes(32).toString("base64url"),
@@ -150,7 +156,9 @@ async function issueSession(site: Site, session: EditorSession) {
   });
 }
 export async function issueSupabaseEditorSession(person: Editor) {
-  await issueSession(person.site, { id: person.id, kind: "supabase" });
+  await issueSession(person.site, {
+    id: person.id, kind: "supabase", accessRevision: person.accessRevision,
+  });
 }
 async function readSession(site: Site): Promise<(EditorSession & { until: number }) | null> {
   const token = (await cookies()).get(cookieName())?.value;
@@ -167,7 +175,10 @@ async function localUser(rec: EditorSession | null): Promise<User | null> {
 }
 export async function currentEditor(site: Site): Promise<Editor | null> {
   const rec = await readSession(site);
-  if (rec?.kind === "supabase") return supabaseEditor(site, rec.id);
+  if (rec?.kind === "supabase") {
+    const person = await supabaseEditor(site, rec.id);
+    return person?.accessRevision === rec.accessRevision ? person : null;
+  }
   return editor((await localUser(rec)) ?? undefined, site);
 }
 export async function activePublisher(site: Site, id: string) {
