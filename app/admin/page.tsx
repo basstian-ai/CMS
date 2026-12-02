@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { getSite } from "../../lib/site";
 import { requireEditor } from "../../lib/cms/auth";
@@ -105,7 +104,7 @@ export default async function Dashboard({
         </ul>
       </PageHelp>
       {!sermonOnly && (
-        <div className="bk-dashboard-links">
+        <>
           <nav aria-label="Rediger nettstedet" className="bk-shortcuts">
             <span>Rediger</span>
             <Link href="/admin/innhold?del=forside">Forside</Link>
@@ -114,8 +113,8 @@ export default async function Dashboard({
               <Link href={"/admin/innhold?id=" + encodeURIComponent(peoplePage.item.id) + "#personer"}>Personer</Link>
             )}
           </nav>
-          <a href="#besoksstatistikk">Besøksstatistikk</a>
-        </div>
+          <AnalyticsPanel site={site} published={published} />
+        </>
       )}
       {params.forkastet === "1" && <p role="status">Kladden er forkastet.</p>}
       <section id={libraryId} className="bk-library" aria-labelledby="bk-library-title">
@@ -177,13 +176,6 @@ export default async function Dashboard({
           {page < pages && <Link rel="next" href={listUrl(q, kind, status, page + 1)}>Neste →</Link>}
         </nav>}
       </section>
-      {!sermonOnly && (
-        <div id="besoksstatistikk">
-          <Suspense fallback={null}>
-            <AnalyticsPanel site={site} published={published} />
-          </Suspense>
-        </div>
-      )}
       {!sermonOnly && <details className="bk-panel">
         <summary>Siste redaksjonelle handlinger</summary>
         {audit.length > 0 ? <ul>
