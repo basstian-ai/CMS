@@ -15,6 +15,13 @@ function count(value: unknown) {
     : undefined;
 }
 
+function groupCount(rows: unknown, dimension: string, group: string, metric: string) {
+  if (!Array.isArray(rows)) return undefined;
+  if (rows.length === 0) return 0;
+  const row = rows.filter(isData).find(entry => entry[dimension] === group);
+  return row ? count(row[metric]) : undefined;
+}
+
 export async function getSiteAnalytics(site: Site, now = Date.now()) {
   const token = process.env.BK_ANALYTICS_TOKEN;
   const projectId = process.env.VERCEL_PROJECT_ID;
@@ -28,7 +35,7 @@ export async function getSiteAnalytics(site: Site, now = Date.now()) {
     until: new Date(now).toISOString(),
   };
 
-  async function query(path: string, extra: Record<string, string> = {}) {
+  async function query(path: string, extra: Record<string, string>) {
     const url = new URL("/v1/query/web-analytics/" + path, "https://api.vercel.com");
     url.search = new URLSearchParams({ ...params, ...extra }).toString();
     try {
@@ -47,16 +54,21 @@ export async function getSiteAnalytics(site: Site, now = Date.now()) {
     return undefined;
   }
 
+  // Vercel's count endpoints round timestamp bounds to midnight.
+  // Use aggregates for all metrics so they cover the same hours.
   const [visits, pages, events] = await Promise.all([
-    query("visits/count"),
+    query("visits/aggregate", { by: "environment" }),
     query("visits/aggregate", { by: "requestPath", limit: "100" }),
     site === "kirke"
-      ? query("events/count", { filter: "eventName eq '" + sermonPlaybackEvent + "'" })
+      ? query("events/aggregate", {
+        by: "eventName",
+        filter: "eventName eq '" + sermonPlaybackEvent + "'",
+      })
       : undefined,
   ]);
 
   return {
-    visitors: isData(visits) ? count(visits.visitors) : undefined,
+    visitors: groupCount(visits, "environment", "production", "visitors"),
     pages: Array.isArray(pages) ? pages.flatMap((row: unknown) => {
       if (!isData(row)) return [];
       const path = row.requestPath;
@@ -66,6 +78,6 @@ export async function getSiteAnalytics(site: Site, now = Date.now()) {
       if (/^\/(admin|api|login|auth)(\/|$)/.test(path)) return [];
       return [{ path, views }];
     }).sort((a, b) => b.views - a.views || a.path.localeCompare(b.path, "nb")).slice(0, 5) : undefined,
-    sermonPlays: isData(events) ? count(events.count) : undefined,
+    sermonPlays: groupCount(events, "eventName", sermonPlaybackEvent, "count"),
   };
 }

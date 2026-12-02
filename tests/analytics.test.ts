@@ -26,10 +26,10 @@ test("CMS henter de tre målingene for samme periode og rangerer offentlige side
   t.mock.method(globalThis, "fetch", async (url: URL, options: RequestInit) => {
     assert.equal(new Headers(options.headers).get("Authorization"), "Bearer test-token");
     queries.push(url);
-    if (url.pathname.endsWith("/visits/count"))
-      return Response.json({ data: { pageviews: 147, visitors: 96 } });
-    if (url.pathname.endsWith("/events/count"))
-      return Response.json({ data: { count: 0, visitors: 0 } });
+    if (url.searchParams.get("by") === "environment")
+      return Response.json({ data: [{ environment: "production", pageviews: 147, visitors: 96 }] });
+    if (url.searchParams.get("by") === "eventName")
+      return Response.json({ data: [{ eventName: "sermon_playback", count: 12, visitors: 8 }] });
     return Response.json({ data: [
       { requestPath: "/taler", pageviews: 40 },
       { requestPath: "/", pageviews: 80 },
@@ -42,25 +42,26 @@ test("CMS henter de tre målingene for samme periode og rangerer offentlige side
   assert.deepEqual(await getSiteAnalytics("kirke", Date.parse("2026-12-02T12:00:00Z")), {
     visitors: 96,
     pages: [{ path: "/", views: 80 }, { path: "/taler", views: 40 }],
-    sermonPlays: 0,
+    sermonPlays: 12,
   });
   assert.equal(queries.length, 3);
-  for (const { origin, searchParams } of queries) {
+  for (const { origin, pathname, searchParams } of queries) {
     assert.equal(origin, "https://api.vercel.com");
+    assert.match(pathname, /\/(?:visits|events)\/aggregate$/);
     assert.equal(searchParams.get("projectId"), "prj_test");
     assert.equal(searchParams.get("teamId"), "team_test");
     assert.equal(searchParams.get("since"), "2026-11-02T12:00:00.000Z");
     assert.equal(searchParams.get("until"), "2026-12-02T12:00:00.000Z");
   }
-  assert.equal(queries.find(url => url.pathname.endsWith("/events/count"))
+  assert.equal(queries.find(url => url.pathname.endsWith("/events/aggregate"))
     ?.searchParams.get("filter"), "eventName eq 'sermon_playback'");
 });
 
 test("Når en måling feiler, vises de andre tallene fremdeles", async t => {
   configure(t, "production");
   const fetch = t.mock.method(globalThis, "fetch", async (url: URL) => {
-    return url.pathname.endsWith("/visits/count")
-      ? Response.json({ data: { visitors: 0 } })
+    return url.searchParams.get("by") === "environment"
+      ? Response.json({ data: [] })
       : new Response(null, { status: 503 });
   });
 
