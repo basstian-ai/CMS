@@ -170,8 +170,8 @@
 .bk-account, .bk-byline { justify-content: space-between; font-size: .85rem; color: var(--bk-muted); }
 .bk-account .bk-quiet { font-size: .85rem; }
 .bk-admin .bk-back { display: inline-flex; align-items: center; min-height: 2.3rem; margin-bottom: .4rem; }
-.bk-shortcuts { gap: .2rem 1.25rem; margin: 0 0 1.35rem; }
-.bk-shortcuts a { display: inline-flex; align-items: center; min-height: 2.5rem; font-size: .93rem; }
+.bk-shortcuts { gap: 0 1.25rem; margin-bottom: .75rem; }
+.bk-shortcuts a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: .93rem; }
 .bk-library, .bk-columns > .bk-form, .bk-side, .bk-panel, .bk-login {
   min-width: 0;
   border: 1px solid var(--bk-line);
@@ -180,40 +180,45 @@
 }
 .bk-library { padding: 0 clamp(1rem, 2.4vw, 2rem); }
 .bk-library > h2 { padding-top: 1.4rem; }
-.bk-metrics {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
-  gap: .75rem;
-  margin-bottom: 1rem;
+.bk-admin :is(#innholdsbibliotek, #besoksstatistikk) { scroll-margin-top: .8rem; }
+.bk-status-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin-bottom: .75rem;
 }
-.bk-metrics a {
-  display: grid;
-  align-content: space-between;
-  gap: .6rem;
-  padding: 1rem 1.2rem;
-  background: var(--bk-paper);
+.bk-status-filters a {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2.75rem;
+  padding: .4rem .65rem;
+  background: var(--bk-wash);
   border: 1px solid var(--bk-line);
   border-radius: var(--bk-radius);
-  color: var(--bk-muted);
+  color: var(--bk-dark);
   font-size: .9rem;
+  font-weight: 600;
   text-decoration: none;
 }
-.bk-metrics strong {
+.bk-status-filters strong {
+  padding-inline: .4rem;
+  border-radius: 1rem;
+  background: var(--bk-paper);
   color: var(--bk-dark);
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
-  line-height: 1;
+  font-size: .85rem;
   font-variant-numeric: tabular-nums;
 }
-.bk-metrics a:hover { border-color: var(--bk-action); }
-.bk-metrics a[aria-current] { color: white; background: var(--bk-dark); border-color: var(--bk-dark); }
-.bk-metrics a[aria-current] strong { color: inherit; }
+.bk-status-filters a:hover { border-color: var(--bk-action); }
+.bk-status-filters a[aria-current] { color: white; background: var(--bk-dark); border-color: var(--bk-dark); }
 .bk-admin .bk-search {
   display: grid;
-  grid-template-columns: minmax(9rem, 1fr) minmax(8.5rem, 14rem) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: .7rem;
-  padding-block: 1.25rem .9rem;
+  padding-block: 1rem .75rem;
 }
+.bk-admin .bk-search:has(select) { grid-template-columns: minmax(0, 1fr) minmax(8.5rem, 14rem) auto; }
 .bk-search label { font-size: .9rem; }
 .bk-search :is(input,select), .bk-search button { height: 2.85rem; }
 .bk-results, .bk-pagination {
@@ -274,9 +279,49 @@
 .bk-side p:empty { display: none; }
 .bk-admin .bk-panel { margin-top: 1.1rem; }
 .bk-panel small { color: var(--bk-muted); }
-.bk-analytics { margin-bottom: 1.1rem; }
-.bk-analytics h3 { margin: 0; font-size: 1rem; }
-.bk-analytics-period { margin-block: .35rem .9rem; color: var(--bk-muted); }
+.bk-admin .bk-analytics {
+  --bk-analytics-inset: clamp(1rem, 2.4vw, 2rem);
+  margin: 0 0 1.1rem;
+  padding: 0;
+}
+.bk-admin .bk-analytics > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+  min-height: 3rem;
+  padding: .55rem var(--bk-analytics-inset);
+  border-radius: inherit;
+}
+.bk-analytics > summary::-webkit-details-marker { display: none; }
+.bk-analytics > summary::after {
+  content: "";
+  width: .55rem;
+  height: .55rem;
+  border: solid var(--bk-action);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-25%) rotate(45deg);
+}
+.bk-analytics[open] > summary::after { transform: translateY(25%) rotate(225deg); }
+.bk-analytics > summary:hover { background: var(--bk-wash); }
+.bk-analytics-overview, .bk-analytics-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .15rem .85rem;
+}
+.bk-analytics-overview {
+  color: var(--bk-muted);
+  font-size: .875rem;
+  font-weight: 400;
+}
+.bk-analytics-title { color: var(--bk-ink); font-size: 1rem; font-weight: 600; }
+.bk-analytics-preview strong { color: var(--bk-dark); font-variant-numeric: tabular-nums; }
+.bk-analytics[open] .bk-analytics-preview { display: none; }
+.bk-analytics-body { padding: .85rem var(--bk-analytics-inset) 1rem; border-top: 1px solid var(--bk-line); }
+.bk-admin .bk-analytics-body h2 { font: 600 1rem/1.55 var(--bk-type); letter-spacing: normal; }
+.bk-analytics-body > p { margin: 0; color: var(--bk-muted); }
+.bk-analytics-body > .bk-analytics-period { margin-bottom: .75rem; }
 .bk-analytics-metrics {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
@@ -517,8 +562,6 @@
   .bk-docs .bk-status { grid-column: 2; }
 }
 @media (max-width: 36rem) {
-  .bk-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .bk-metrics a { padding: .85rem; }
   .bk-admin-rail nav a { font-size: .875rem; padding-inline: .5rem; }
   .bk-admin-rail nav svg { display: none; }
   .bk-workspace .bk-rail-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -528,10 +571,11 @@
   .bk-account { align-items: baseline; gap: .2rem .8rem; }
   .bk-create-actions { gap: .45rem; }
   .bk-create-actions .bk-button { padding-inline: .75rem; min-height: 2.65rem; }
-  .bk-shortcuts { gap: 0 .95rem; margin-bottom: 1rem; }
-  .bk-shortcuts a { font-size: .86rem; min-height: 2.45rem; }
-  .bk-admin .bk-search { grid-template-columns: minmax(0, 1fr) auto; padding-top: .9rem; }
-  .bk-search label:first-child { grid-column: 1 / -1; }
+  .bk-shortcuts { gap: 0 .95rem; }
+  .bk-shortcuts a { font-size: .86rem; }
+  .bk-analytics-overview { column-gap: .5rem; }
+  .bk-admin .bk-search:has(select) { grid-template-columns: minmax(0, 1fr) auto; }
+  .bk-search:has(select) label:first-child { grid-column: 1 / -1; }
   .bk-link-fields .bk-links label { flex-basis: 100%; }
   .bk-admin .bk-search input, .bk-admin .bk-search select { font-size: 1rem; }
   .bk-docs .bk-row { grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; padding-block: .8rem; }

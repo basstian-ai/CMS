@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { getSite } from "../../lib/site";
 import { requireEditor } from "../../lib/cms/auth";
@@ -9,6 +8,8 @@ import { PageHelp } from "./page-help";
 import { AnalyticsPanel } from "./analytics-panel";
 
 const pageSize = 30;
+const libraryId = "innholdsbibliotek";
+const libraryUrl = "/admin#" + libraryId;
 const day = new Intl.DateTimeFormat("nb-NO", {
   day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Oslo",
 });
@@ -19,7 +20,7 @@ function listUrl(q: string, type: string, status: string, page = 1) {
   if (type) params.set("type", type);
   if (status) params.set("status", status);
   if (page > 1) params.set("page", String(page));
-  return params.size ? "/admin?" + params : "/admin";
+  return params.size ? "/admin?" + params + "#" + libraryId : libraryUrl;
 }
 
 export default async function Dashboard({
@@ -59,7 +60,7 @@ export default async function Dashboard({
   const pages = Math.max(1, Math.ceil(matches.length / pageSize));
   const page = Math.min(pages, Math.max(1, Math.floor(Number(params.page)) || 1));
   const first = (page - 1) * pageSize;
-  const statusCards = [
+  const statusFilters = [
     { stage: "", text: "Alt innhold", count: filtered.length },
     { stage: "draft", text: "Kladder", count: statusCount("draft") },
     { stage: "review", text: "Til godkjenning", count: statusCount("review") },
@@ -102,31 +103,23 @@ export default async function Dashboard({
           )}
         </ul>
       </PageHelp>
-      <nav className="bk-metrics" aria-label="Publiseringsstatus">
-        {statusCards.map(card => (
-          <Link key={card.stage} href={listUrl(q, kind, card.stage)} aria-current={card.stage === status ? "page" : undefined}>
-            <span>{card.text}</span>
-            <strong>{card.count}</strong>
-          </Link>
-        ))}
-      </nav>
-      {!sermonOnly && <nav aria-label="Rediger nettstedet" className="bk-shortcuts">
-        <span>Rediger</span>
-        <Link href="/admin/innhold?del=forside">Forside</Link>
-        <Link href="/admin/innhold?del=hovedmeny">Hovedmeny</Link>
-        {site === "kirke" && peoplePage && (
-          <Link href={"/admin/innhold?id=" + encodeURIComponent(peoplePage.item.id) + "#personer"}>Personer</Link>
-        )}
-      </nav>}
       {!sermonOnly && (
-        <Suspense fallback={null}>
+        <>
+          <nav aria-label="Rediger nettstedet" className="bk-shortcuts">
+            <span>Rediger</span>
+            <Link href="/admin/innhold?del=forside">Forside</Link>
+            <Link href="/admin/innhold?del=hovedmeny">Hovedmeny</Link>
+            {site === "kirke" && peoplePage && (
+              <Link href={"/admin/innhold?id=" + encodeURIComponent(peoplePage.item.id) + "#personer"}>Personer</Link>
+            )}
+          </nav>
           <AnalyticsPanel site={site} published={published} />
-        </Suspense>
+        </>
       )}
       {params.forkastet === "1" && <p role="status">Kladden er forkastet.</p>}
-      <section className="bk-library" aria-label="Innholdsoversikt">
-        <h2>Innholdsbibliotek</h2>
-        <form className="bk-search" role="search" key={q + "/" + kind}>
+      <section id={libraryId} className="bk-library" aria-labelledby="bk-library-title">
+        <h2 id="bk-library-title">Innholdsbibliotek</h2>
+        <form action={libraryUrl} className="bk-search" role="search" key={q + "/" + kind}>
           <label htmlFor="search-content">Søk i innholdet
             <input type="search" id="search-content" name="q" defaultValue={q} placeholder="Tittel eller nettadresse" />
           </label>
@@ -142,13 +135,20 @@ export default async function Dashboard({
           <input type="hidden" name="status" value={status} />
           <button>Søk</button>
         </form>
+        <nav className="bk-status-filters" aria-label="Publiseringsstatus">
+          {statusFilters.map(({ stage, text, count }) => (
+            <Link key={stage} href={listUrl(q, kind, stage)} scroll={false} aria-current={stage === status ? "page" : undefined}>
+              {text} <strong>{count}</strong>
+            </Link>
+          ))}
+        </nav>
         <div className="bk-results">
           <p role="status">
             {matches.length > pageSize
               ? "Viser " + (first + 1) + "–" + Math.min(first + pageSize, matches.length) + " av " + matches.length
               : matches.length === 0 ? "Ingen treff" : matches.length + " treff"}
           </p>
-          {(q || status || kind) && <Link href="/admin">Nullstill filtre</Link>}
+          {(q || status || kind) && <Link href={libraryUrl} scroll={false}>Nullstill filtre</Link>}
         </div>
         <ul className="bk-docs">
           {matches.slice(first, first + pageSize).map(({ item, stage, date }) => (
