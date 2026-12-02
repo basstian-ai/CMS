@@ -52,7 +52,7 @@ Kontroller en offentlig sidevisning og en avspilling i Vercel Web Analytics ette
 
 ### Forny Vercel-tokenet
 
-1. Åpne **Tokens** under kontoinnstillingene i Vercel og velg **Create Token**. Under **Scope**, åpne **Stian's projects** og velg prosjektet **cms**. Velg **90 Days**, fullfør identitetskontrollen hvis Vercel ber om den, og kopier det nye tokenet. [Tokens i Vercel](https://vercel.com/account/settings/tokens)
+1. Åpne **Tokens** under kontoinnstillingene i Vercel og velg **Create Token**. Gi tokenet navnet `Bykirken CMS Web Analytics`. Under **Scope**, åpne **Stian's projects** og velg prosjektet **cms**. Sett **Expiration** til **90 Days** og trykk **Create Token** for å opprette tokenet. Fullfør identitetskontrollen hvis Vercel ber om den, og kopier tokenet når det vises. [Tokens i Vercel](https://vercel.com/account/settings/tokens)
 2. Åpne **Environment Variables** i prosjektet **cms**. Rediger `BK_ANALYTICS_TOKEN` for **Production**, lim inn det nye tokenet og lagre det som **Secret**. [Miljøvariabler for cms](https://vercel.com/stians-projects-1629e229/cms/settings/environment-variables)
 3. Åpne **Deployments** i **cms**. Finn den aktive **Production**-utrullingen fra `main` som ligger på bykirken.no, åpne menyen og velg **Redeploy**. [Deployments for cms](https://vercel.com/stians-projects-1629e229/cms/deployments)
 4. Når Vercel viser **Ready**, åpne CMS-forsiden og sjekk at **Besøksstatistikk** viser unike besøkende, mest besøkte sider og taleavspillinger. [CMS-forsiden](https://www.bykirken.no/admin)
