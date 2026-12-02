@@ -23,7 +23,7 @@ export function supabaseHeaders(apiKey: string, userToken?: string) {
   return headers;
 }
 
-async function rpc<T>(config: Config, name: string, body: object): Promise<T> {
+export async function supabaseRpc<T>(config: Config, name: string, body: object): Promise<T> {
   const response = await fetch(new URL("/rest/v1/rpc/" + name, config.url), {
     method: "POST",
     headers: supabaseHeaders(config.token),
@@ -33,6 +33,12 @@ async function rpc<T>(config: Config, name: string, body: object): Promise<T> {
   });
   if (!response.ok) throw new CmsError(503, "Supabase kunne ikke fullføre handlingen.");
   return response.json();
+}
+
+export function supabaseScope(site: Site) {
+  const environment = process.env.VERCEL_ENV ||
+    (process.env.NODE_ENV === "production" ? "production" : "local");
+  return environment + ":" + site;
 }
 
 function expiresAt(name: string, value: string) {
@@ -53,8 +59,7 @@ export async function supabaseOp<T>(
   mutate: boolean,
   apply: (records: LocalRecords) => T,
 ): Promise<T> {
-  const scope = (process.env.VERCEL_ENV ||
-    (process.env.NODE_ENV === "production" ? "production" : "local")) + ":" + site;
+  const scope = supabaseScope(site);
   const prefix = "bk:v1:" + scope + ":";
   const keys =
     command[0] === "EVAL" ? command.slice(3, 3 + Number(command[2])) : command.slice(1, 2);
@@ -65,7 +70,7 @@ export async function supabaseOp<T>(
   });
   const groups = command[0] === "EVAL" || command[0] === "HGETALL" ? names : [];
   for (let attempt = 0; attempt < 8; attempt++) {
-    const snapshot = await rpc<{ version: string; records: LocalRecords }>(
+    const snapshot = await supabaseRpc<{ version: string; records: LocalRecords }>(
       config, "bk_cms_read", { p_scope: scope, p_names: names, p_groups: groups },
     );
     const records: LocalRecords = Object.assign(Object.create(null), snapshot.records);
@@ -77,7 +82,7 @@ export async function supabaseOp<T>(
       .map(([name, value]) => [name, { value, expiresAt: expiresAt(name, value) }]));
     const removals = Object.keys(snapshot.records).filter((name) => !Object.hasOwn(records, name));
     if (!Object.keys(updates).length && !removals.length) return result;
-    if (await rpc<boolean>(config, "bk_cms_write", {
+    if (await supabaseRpc<boolean>(config, "bk_cms_write", {
       p_scope: scope,
       p_version: snapshot.version,
       p_updates: updates,

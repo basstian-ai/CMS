@@ -15,5 +15,9 @@ export default async function AdminLayout({
 }) {
   const site = getSite();
   const user = await currentEditor(site);
-  return <AdminShell site={site} sermonOnly={user?.role === "sermon-publisher"}>{children}</AdminShell>;
+  return (
+    <AdminShell site={site} sermonOnly={user?.role === "sermon-publisher"} manageUsers={Boolean(user?.manageUsers)}>
+      {children}
+    </AdminShell>
+  );
 }
