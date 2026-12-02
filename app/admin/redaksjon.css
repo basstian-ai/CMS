@@ -274,6 +274,28 @@
 .bk-side p:empty { display: none; }
 .bk-admin .bk-panel { margin-top: 1.1rem; }
 .bk-panel small { color: var(--bk-muted); }
+.bk-analytics { margin-bottom: 1.1rem; }
+.bk-analytics-period { margin-block: .4rem 1rem; color: var(--bk-muted); }
+.bk-analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 1rem 2rem;
+}
+.bk-analytics-grid :is(dl, h3, ol) { margin: 0; }
+.bk-analytics-grid dd {
+  margin: 0 0 .75rem;
+  color: var(--bk-dark);
+  font-size: 1.65rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.bk-analytics-grid ol { padding-inline-start: 1.35rem; }
+.bk-analytics-grid li > div {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+}
+.bk-analytics-grid li span { white-space: nowrap; color: var(--bk-muted); }
 .bk-panel li, .bk-panel details { margin: .6rem 0; }
 .bk-panel summary, .bk-admin .bk-form summary {
   cursor: pointer;

@@ -263,6 +263,7 @@ export function Directory({
                   {isSermons && mediaUrl(i.audio) && (
                     <AudioPlayer
                       compact
+                      trackPlayback
                       english={en}
                       title={i.title}
                       url={mediaUrl(i.audio)!}

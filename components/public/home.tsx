@@ -69,7 +69,7 @@ function Sermons({ items, locale }: { items: PublicItem[]; locale: Locale }) {
         return (
           <article key={item.id} className="bk-episode">
             {url && (
-              <AudioPlayer compact english={en} url={url} title={item.title} />
+              <AudioPlayer compact english={en} url={url} title={item.title} trackPlayback />
             )}
             <div>
               <a

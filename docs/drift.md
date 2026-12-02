@@ -40,6 +40,16 @@ For å prøve redigering, åpne `/admin` på ønsket Vercel-forhåndsvisning. Lo
 
 **Flytt lyd i kontrollerte puljer.** Med `BK_LOCAL_AUDIO_DIR` satt gjør `node scripts/stage-audio.mjs` en lokal hash- og størrelseskontroll. Etter godkjenning av kostnad og rettighet bruker `node scripts/stage-audio.mjs --upload-approved` den offentlige Blob-nøkkelen. Verktøyet gjenbruker uforanderlige objektstier og tester Range. Kjør det igjen etter avbrudd. Kildelisten kommer fra den gjeldende klarerte importen. Ingen FTP-tjeneste eller konto åpnes. En HTTP 401 fra en gammel lydadresse krever avklart alternativ levering før domenebyttet.
 
+## Besøksstatistikk i CMS
+
+Aktiver Web Analytics i Vercel-prosjektet for det aktuelle nettstedet. Sett `BK_ANALYTICS_ENABLED=1` og `BK_ANALYTICS_TOKEN` i prosjektets produksjonsmiljø. Bruk et Vercel-tilgangstoken med tilgang til prosjektets team, og sett `BK_ANALYTICS_TEAM_ID` for et teamprosjekt. Prosjektet må eksponere Vercels systemvariabler, slik at applikasjonen får `VERCEL_PROJECT_ID` og `VERCEL_ENV`. Rull ut på nytt. [Aktivering](https://vercel.com/docs/analytics/quickstart) · [Vercel Web Analytics API](https://vercel.com/docs/analytics/web-analytics-api)
+
+Redaksjonsoversikten viser unike besøkende og de fem mest besøkte sidene målt i sidevisninger siste 30 dager. På kirkens nettsted vises også antall ganger en tale har startet i nettspilleren. Pauser og buffering underveis teller som del av samme avspilling. Når en tale spilles på nytt etter slutt, telles en ny avspilling. RSS, podkastapper og direkte lydlenker er utenfor målingen. Vercel nullstiller besøksidentifikatoren daglig, så gjenbesøk på ulike dager kan telles på nytt. [Besøksmåling](https://vercel.com/docs/analytics)
+
+Vercel krever Pro eller Enterprise for talehendelsen og priser hendelser etter bruk på Pro. [Priser for Web Analytics](https://vercel.com/docs/analytics/limits-and-pricing)
+
+Kontroller en offentlig sidevisning og en avspilling i Vercel Web Analytics etter utrulling. Sjekk at tallene deretter vises under «Besøksstatistikk» i CMS-et. Statistikk samles inn fra aktivering, kun på de offentlige sidene i produksjon.
+
 ## Backup og tilbakeføring
 
 Aktiver daglig leverandørbackup og ta egen umiddelbar backup før endringer i produksjon. Oppbevar en uavhengig kopi av godkjente lyd-/bildefiler, basisdatasett og Git-commit. Hemmelige konto- og miljøinnstillinger må kunne gjenopprettes av betrodd driftsansvarlig. [Upstash backup/restore](https://upstash.com/docs/redis/features/backup)
