@@ -1,6 +1,6 @@
 # Bruk redaksjonen
 
-Åpne `/admin` på nettstedet du skal oppdatere. Logg inn med personlig brukernavn, passord og sekssifret kode fra autentiseringsappen. Finn eksisterende innhold med søk, innholdstype og publiseringsstatus. Google Calendar er redigeringsstedet for kalenderen.
+Åpne `/admin` på nettstedet du skal oppdatere. På kirkens nettsted logger du inn med e-postlenke og sekssifret kode fra autentiseringsappen. Kontoer med passord bruker personlig brukernavn, passord og engangskode. Finn eksisterende innhold med søk, innholdstype og publiseringsstatus. Google Calendar er redigeringsstedet for kalenderen.
 
 Åpne **Hjelp på denne siden** for korte steg tilpasset siden og tilgangen din. I innholdsredigeringen finner du **Hjelp med publisering** ved publiseringsknappene.
 
@@ -26,7 +26,15 @@ Opplasteren registrerer filnavn, type og forventet størrelse før filen går ti
 
 Ved bortfall av rettighet velger en publiseringsansvarlig **Trekk filen tilbake**, angir begrunnelse og bekrefter. Filen sperres i det samme registeret som håndhever publisering. Eksisterende offentlige sider utelater bildet, spilleren og lenkene til filen. Offentlig kopi og privat original slettes ved deres reserverte stier i riktig lager. Hvem, når og hvorfor bevares med medieposten. En pågående godkjenning eller midlertidig slettingsfeil kan vise **Tilbaketrekking pågår**. Fullfør fra mediebiblioteket eller via den tidsstyrte vedlikeholdsjobben. Verifiser direkteadressen etter Blob/CDN-invalideringen. Tidligere nedlastede kopier må håndteres separat ved behov.
 
-## Opprett personlige kontoer
+## Administrer brukere i kirkens redaksjon
+
+1. Åpne **Brukere** i redaksjonsmenyen som administrator. Skriv inn e-postadressen, velg **Skribent**, **Publiseringsansvarlig** eller **Taleredaktør**, og velg **Legg til bruker**.
+2. Be brukeren åpne `/admin`, be om en innloggingslenke og åpne den i samme nettleser. Første gang bekrefter brukeren e-postadressen og setter opp autentiseringsappen. Den første e-posten kan hete «Tilbakestill passord». Lenken fører til tofaktoroppsettet.
+3. Endre rolle i brukerlisten og velg **Lagre tilgang**. Velg **Sperret** for å stenge tilgangen. Velg en rolle på nytt for å åpne den. Etter en tilgangsendring må brukeren logge inn på nytt.
+
+Driftsansvarlig tildeler administratortilgang. Kontoer med brukernavn og passord opprettes med prosessen nedenfor.
+
+## Opprett kontoer med passord
 
 Kjør lokalt fra prosjektmappen med én kommando per **faktisk person**.
 

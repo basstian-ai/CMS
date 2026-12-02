@@ -1,5 +1,6 @@
 import { requireOrigin, issueSupabaseEditorSession } from "../../../../lib/cms/auth";
 import { json, readObject, errorResponse } from "../../../../lib/cms/http";
+import { editorEmail } from "../../../../lib/cms/editor-accounts";
 import { fail } from "../../../../lib/cms/model";
 import { sendEditorLink, enrollEditorFactor, verifyEditorFactor } from "../../../../lib/cms/supabase-editor";
 import { getSite } from "../../../../lib/site";
@@ -13,9 +14,7 @@ export async function POST(request: Request) {
     const body = await readObject(request);
     const site = getSite();
     if (body.action === "email") {
-      const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-        return fail(422, "Skriv inn en gyldig e-postadresse.");
+      const email = editorEmail(body.email);
       await sendEditorLink(site, request.url, email, request.headers.get("x-vercel-forwarded-for")?.split(",")[0] ?? "local");
       return json({ ok: true });
     }
