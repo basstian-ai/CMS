@@ -5,7 +5,7 @@ import { getSite } from "../../../lib/site";
 import { requireEditor } from "../../../lib/cms/auth";
 import { getHeads, getRevisions } from "../../../lib/cms/store";
 import { getMap } from "../../../lib/cms/persistence";
-import { canonicalPath, safeId } from "../../../lib/cms/model";
+import { canonicalPath, isOwnNewSermon, safeId } from "../../../lib/cms/model";
 import { isSectionPage } from "../../../lib/cms/addresses";
 import { editorFiles } from "../../../lib/cms/media-library";
 import { defaultMenuFor, defaultWelcome } from "../../../lib/site-sections";
@@ -28,7 +28,9 @@ export default async function EditPage({
   const site = getSite();
   const user = await requireEditor(site);
   const { id, type, del, handling, v, forkastet } = await searchParams;
+  const sermonOnly = user.role === "sermon-publisher";
   if (id && !safeId(id)) notFound();
+  if (sermonOnly && !id && (type !== "sermon" || del)) notFound();
   const [base, heads, routes] = await Promise.all([
     getBaseContent(site),
     getHeads(site),
@@ -55,6 +57,9 @@ export default async function EditPage({
   const seed = base.find((i) => i.id === contentId);
   const history = id || section ? await getRevisions(site, contentId) : [];
   if (id && !seed && !history.length) notFound();
+  if (sermonOnly && id && (seed || !history[0] ||
+    !isOwnNewSermon(history[0], user.id) ||
+    history.some(revision => revision.stage === "published"))) notFound();
   const initial: ContentItem = {
     site,
     id: contentId,
@@ -93,7 +98,7 @@ export default async function EditPage({
       seed={seed}
       occupied={[...occupied]}
       history={history}
-      library={await editorFiles(site, base)}
+      library={await editorFiles(site, base, sermonOnly ? user.id : undefined)}
       section={
         section ??
         (isSectionPage(item) ? canonicalPath(item.path).slice(1) : undefined)

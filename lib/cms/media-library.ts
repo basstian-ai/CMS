@@ -7,8 +7,13 @@ export type LibraryFile = { url: string; label: string; type: string };
 export async function editorFiles(
   site: Site,
   base: ContentItem[],
+  audioAuthor?: string,
 ): Promise<LibraryFile[]> {
-  return libraryFiles(site, base, await mediaList(site));
+  const media = await mediaList(site);
+  return audioAuthor
+    ? libraryFiles(site, [], media.filter(file => file.type === "audio/mpeg" && file.author === audioAuthor))
+      .filter(file => file.type === "audio/mpeg")
+    : libraryFiles(site, base, media);
 }
 
 export function libraryFiles(site: Site, base: ContentItem[], media: MediaRecord[]) {

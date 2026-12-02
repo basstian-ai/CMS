@@ -6,7 +6,7 @@ import { publicDestination } from "../../../lib/cms/addresses";
 import { getSite } from "../../../lib/site";
 import { requireEditor } from "../../../lib/cms/auth";
 import { getRevisions } from "../../../lib/cms/store";
-import { safeId } from "../../../lib/cms/model";
+import { isOwnNewSermon, safeId } from "../../../lib/cms/model";
 import { hideRetiredMedia } from "../../../lib/media";
 import { getPublicContent } from "../../../lib/public-data";
 import { statusLabels } from "../labels";
@@ -18,13 +18,13 @@ export default async function Preview({
   searchParams: Promise<{ id?: string; v?: string }>;
 }) {
   const site = getSite();
-  await requireEditor(site);
+  const user = await requireEditor(site);
   const { id, v } = await searchParams;
   if (!safeId(id)) notFound();
   const version = (await getRevisions(site, id)).find(
     (r) => r.number === Number(v),
   );
-  if (!version) notFound();
+  if (!version || (user.role === "sermon-publisher" && !isOwnNewSermon(version, user.id))) notFound();
 
   const [published, [draft]] = await Promise.all([
     getPublicContent(),

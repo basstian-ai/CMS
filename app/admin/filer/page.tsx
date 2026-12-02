@@ -10,9 +10,11 @@ export default async function Files({ searchParams }: { searchParams: Promise<{ 
   const site = getSite(),
     user = await requireEditor(site),
     media = await mediaList(site);
+  const audioOnly = user.role === "sermon-publisher";
+  const files = audioOnly ? media.filter(file => canApproveMedia(user, file)) : media;
   const { vis } = await searchParams;
   const view = vis === "arkiv" || vis === "opplastinger" ? vis : "bibliotek";
-  const records = media.filter(m => view === "arkiv" ? !!m.retiredBy : !m.retiredBy);
+  const records = files.filter(m => view === "arkiv" ? !!m.retiredBy : !m.retiredBy);
   return (
     <div className="bk-media-library">
       <Link href="/admin">← Redaksjonen</Link>
@@ -23,15 +25,19 @@ export default async function Files({ searchParams }: { searchParams: Promise<{ 
             href={key === "bibliotek" ? "/admin/filer" : "/admin/filer?vis=" + key}>{title}</Link>
         )}
       </nav>
-      {view === "bibliotek" && <Gallery files={libraryFiles(site, await getBaseContent(site), media)} />}
+      {view === "bibliotek" && <Gallery files={audioOnly
+        ? libraryFiles(site, [], files).filter(file => file.type === "audio/mpeg")
+        : libraryFiles(site, await getBaseContent(site), files)} />}
       {view === "opplastinger" && <>
       <p>
-        Last opp til privat gjennomgang. {site === "kirke"
+        Last opp til privat gjennomgang. {audioOnly
+          ? "Du kan godkjenne dine egne MP3-filer."
+          : site === "kirke"
           ? "En publiseringsansvarlig kan godkjenne egne MP3-filer. Bilder må godkjennes av en annen publiseringsansvarlig."
           : "En annen publiseringsansvarlig må godkjenne filen."}
       </p>
       {privateBlobToken() ? (
-        <Upload site={site} />
+        <Upload site={site} audioOnly={audioOnly} />
       ) : (
         <p>Koble til privat Vercel Blob-lager for å åpne opplasting.</p>
       )}

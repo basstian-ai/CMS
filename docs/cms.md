@@ -2,6 +2,8 @@
 
 Åpne `/admin` på nettstedet du skal oppdatere. Logg inn med personlig brukernavn, passord og sekssifret kode fra autentiseringsappen. Finn eksisterende innhold med søk, innholdstype og publiseringsstatus. Google Calendar er redigeringsstedet for kalenderen.
 
+For kirkens taleredaktører finnes en egen [veiledning for innlogging, opplasting og publisering av nye taler](taler.md).
+
 ## Fra utkast til publisert side
 
 1. Velg **Ny nyhet**, **Ny side** eller **Ny tale**. Skriv tittel, ingress og tekst. Nettadressen foreslås fra tittelen. En nyhet får dato ved publisering, og du kan velge en annen nyhetsdato. Marker tekst for å sette inn en lenke. Bruk knappene i tekstfeltet for mellomtitler og punktlister. Velg bilde eller MP3 fra mediebiblioteket. Nye taler trenger dato og godkjent MP3. Arkivtalene beholder opprinnelig lydadresse og dato når du redigerer teksten.

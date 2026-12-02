@@ -32,6 +32,8 @@ export function canApproveMedia(
   editor: Pick<Editor, "id" | "role" | "site">,
   file: Pick<MediaRecord, "author" | "type">,
 ) {
+  if (editor.role === "sermon-publisher")
+    return editor.site === "kirke" && file.type === "audio/mpeg" && file.author === editor.id;
   return editor.role === "publisher" && (
     editor.id !== file.author || (editor.site === "kirke" && file.type === "audio/mpeg")
   );

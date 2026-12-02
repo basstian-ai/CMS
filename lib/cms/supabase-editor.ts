@@ -15,13 +15,15 @@ const digest = (value: string) => createHash("sha256").update(value).digest("hex
 
 function config(site: Site) {
   const ids = (process.env.BK_SUPABASE_EDITOR_IDS ?? "").split(",").map((id) => id.trim()).filter(Boolean);
-  if (site !== "kirke" || !ids.length) return null;
+  const sermonIds = (process.env.BK_SUPABASE_SERMON_PUBLISHER_IDS ?? "")
+    .split(",").map((id) => id.trim()).filter(Boolean);
+  if (site !== "kirke" || (!ids.length && !sermonIds.length)) return null;
   const database = supabaseConfig();
   const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const origin = process.env.BK_SUPABASE_EDITOR_ORIGIN;
-  if (!database || !publicKey || !origin || !/^https:\/\/[^/]+$/.test(origin) || !ids.every((id) => uuid.test(id)))
+  if (!database || !publicKey || !origin || !/^https:\/\/[^/]+$/.test(origin) || ![...ids, ...sermonIds].every((id) => uuid.test(id)))
     return fail(503, "Supabase-innloggingen er ikke konfigurert.");
-  return { ...database, publicKey, origin, ids };
+  return { ...database, publicKey, origin, ids, sermonIds };
 }
 type Config = NonNullable<ReturnType<typeof config>>;
 type Factor = { id: string; factor_type: string; status: string };
@@ -60,7 +62,7 @@ async function request<T>(cfg: Config, path: string, options: {
 
 export async function supabaseEditor(site: Site, id: string): Promise<Editor | null> {
   const cfg = config(site);
-  if (!cfg?.ids.includes(id)) return null;
+  if (!cfg || (!cfg.ids.includes(id) && !cfg.sermonIds.includes(id))) return null;
   const [user, profiles] = await Promise.all([
     request<AuthUser>(cfg, "/auth/v1/admin/users/" + id, { service: true }),
     request<{ role: string }[]>(cfg, "/rest/v1/profiles?select=role&id=eq." + id, { service: true }),
@@ -68,7 +70,9 @@ export async function supabaseEditor(site: Site, id: string): Promise<Editor | n
   if (user?.id !== id || !user.email || !user.email_confirmed_at ||
       (user.banned_until && Date.parse(user.banned_until) > Date.now())) return null;
   const role = profiles?.[0]?.role;
-  if (role !== "admin" && role !== "editor") return null;
+  if (role === "sermon_publisher" && cfg.sermonIds.includes(id))
+    return { id, name: user.email, role: "sermon-publisher", site };
+  if (!cfg.ids.includes(id) || (role !== "admin" && role !== "editor")) return null;
   return { id, name: user.email, role: role === "admin" ? "publisher" : "writer", site };
 }
 
@@ -83,7 +87,8 @@ export async function sendEditorLink(site: Site, url: string, email: string, add
   const cfg = atOrigin(site, url);
   await limit(site, "supabase-login-ip:" + digest(address), 900, 20);
   await limit(site, "supabase-login-email:" + digest(email), 900, 4);
-  const people = await Promise.all(cfg.ids.map((id) => supabaseEditor(site, id)));
+  const ids = new Set([...cfg.ids, ...cfg.sermonIds]);
+  const people = await Promise.all(Array.from(ids, (id) => supabaseEditor(site, id)));
   if (!people.some((person) => person?.name.toLowerCase() === email)) return;
   const verifier = randomBytes(32).toString("base64url");
   const callback = new URL("/auth/callback", cfg.origin).href;

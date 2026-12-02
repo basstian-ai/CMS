@@ -75,6 +75,7 @@ export default function EditorForm({
   const dirty = changed.length > 0 || item.kind !== value.kind;
   const displayStage = stage === "discarded" && baseline ? "published" : stage;
   const isNew = !version && !seed;
+  const sermonOnly = role === "sermon-publisher";
   const lockedAddress =
     !!section || publishedAddressLocked(item.site, seed, history);
   const archive = seed?.kind === "sermon";
@@ -199,7 +200,7 @@ export default function EditorForm({
     if (
       action === "discard" &&
       !confirm(
-        "Forkaste kladden? Du kan hente den fra historikken." +
+        (sermonOnly ? "Vil du forkaste kladden?" : "Forkaste kladden? Du kan hente den fra historikken.") +
           (dirty ? " Ulagrede endringer går tapt." : ""),
       )
     )
@@ -243,6 +244,8 @@ export default function EditorForm({
           ? editUrl + "&forkastet=1"
           : "/admin?status=draft&forkastet=1";
         window.location.assign(destination);
+      } else if (sermonOnly && action === "publish") {
+        window.location.assign(publicDestination(value.path));
       } else {
         window.location.assign(
           editUrl + "&handling=" + action + "&v=" + result.number,
@@ -342,7 +345,7 @@ export default function EditorForm({
             void act(button?.value === "submit" ? "submit" : "save");
           }}
         >
-          {!section && isNew && (
+          {!section && isNew && !sermonOnly && (
             <label>
               Innholdstype
               <select
@@ -493,7 +496,7 @@ export default function EditorForm({
               )}
             </>
           )}
-          {!isMenu && (
+          {!isMenu && !sermonOnly && (
             <MediaField
               label="Bilde"
               files={images}
@@ -681,7 +684,7 @@ export default function EditorForm({
               Forkast kladd
             </button>
           )}
-          {role === "publisher" && head?.stage === "review" && (
+          {(role === "publisher" || sermonOnly) && head?.stage === "review" && (
             <>
               <button
                 disabled={busy || dirty || needsOther}
@@ -689,31 +692,35 @@ export default function EditorForm({
               >
                 Godkjenn og publiser
               </button>
-              <label>
-                Publiser senere (lokal tid i nettleseren)
-                <input
-                  type="datetime-local"
-                  value={when}
-                  onChange={(e) => setWhen(e.target.value)}
-                />
-              </label>
-              <button
-                className="bk-secondary"
-                disabled={busy || dirty || needsOther || !when}
-                onClick={() => act("schedule")}
-              >
-                Godkjenn og planlegg
-              </button>
-              {needsOther && (
-                <small>En annen person må godkjenne endringen din.</small>
+              {!sermonOnly && (
+                <>
+                  <label>
+                    Publiser senere (lokal tid i nettleseren)
+                    <input
+                      type="datetime-local"
+                      value={when}
+                      onChange={(e) => setWhen(e.target.value)}
+                    />
+                  </label>
+                  <button
+                    className="bk-secondary"
+                    disabled={busy || dirty || needsOther || !when}
+                    onClick={() => act("schedule")}
+                  >
+                    Godkjenn og planlegg
+                  </button>
+                  {needsOther && (
+                    <small>En annen person må godkjenne endringen din.</small>
+                  )}
+                  <button
+                    className="bk-secondary"
+                    disabled={busy || dirty}
+                    onClick={() => act("return")}
+                  >
+                    Returner til skribent
+                  </button>
+                </>
               )}
-              <button
-                className="bk-secondary"
-                disabled={busy || dirty}
-                onClick={() => act("return")}
-              >
-                Returner til skribent
-              </button>
             </>
           )}
           {stage === "scheduled" && (
@@ -788,7 +795,7 @@ export default function EditorForm({
                   >
                     Vis
                   </Link>
-                  {r.number !== version && (
+                  {!sermonOnly && r.number !== version && (
                     <button
                       className="bk-quiet"
                       disabled={busy || dirty}
