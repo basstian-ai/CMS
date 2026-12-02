@@ -1,4 +1,7 @@
 .bk-revision-bar {
+  --bk-help-color: #fff;
+  --bk-help-background: var(--bk-action);
+  --bk-help-focus: var(--bk-accent);
   position: sticky;
   top: 0;
   z-index: 8;
@@ -16,6 +19,10 @@
 .bk-revision-bar > div {
   justify-content: space-between;
   padding-block: 0.65rem;
+}
+.bk-revision-bar > div > details {
+  flex-basis: 100%;
+  margin: 0;
 }
 .bk-revision-bar span {
   color: var(--bk-wash);

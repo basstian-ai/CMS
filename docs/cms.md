@@ -2,6 +2,8 @@
 
 Åpne `/admin` på nettstedet du skal oppdatere. Logg inn med personlig brukernavn, passord og sekssifret kode fra autentiseringsappen. Finn eksisterende innhold med søk, innholdstype og publiseringsstatus. Google Calendar er redigeringsstedet for kalenderen.
 
+Åpne **Hjelp på denne siden** for korte steg tilpasset siden og tilgangen din. I innholdsredigeringen finner du **Hjelp med publisering** ved publiseringsknappene.
+
 For kirkens taleredaktører finnes en egen [veiledning for innlogging, opplasting og publisering av nye taler](taler.md).
 
 ## Fra utkast til publisert side
