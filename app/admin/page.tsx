@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getSite } from "../../lib/site";
+import { getAnalyticsPeriod } from "../../lib/cms/analytics";
 import { requireEditor } from "../../lib/cms/auth";
 import { auditTrail, getHeads, getPublishedItems } from "../../lib/cms/store";
 import { isOwnNewSermon } from "../../lib/cms/model";
@@ -14,12 +15,9 @@ const day = new Intl.DateTimeFormat("nb-NO", {
   day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Oslo",
 });
 
-function listUrl(q: string, type: string, status: string, page = 1) {
-  const params = new URLSearchParams();
-  if (q) params.set("q", q);
-  if (type) params.set("type", type);
-  if (status) params.set("status", status);
-  if (page > 1) params.set("page", String(page));
+function listUrl(filters: Record<string, string>, period?: string) {
+  const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
+  if (period) params.set("statistikk", period);
   return params.size ? "/admin?" + params + "#" + libraryId : libraryUrl;
 }
 
@@ -50,6 +48,7 @@ export default async function Dashboard({
   const term = q.toLocaleLowerCase("nb");
   const kind = String(params.type ?? "");
   const status = String(params.status ?? "");
+  const analyticsPeriod = sermonOnly ? undefined : getAnalyticsPeriod(params.statistikk);
   const filtered = Array.from(rows.values()).filter(({ item }) =>
     (!kind || item.kind === kind) &&
     (!term || (item.title + " " + item.path).toLocaleLowerCase("nb").includes(term)),
@@ -59,6 +58,9 @@ export default async function Dashboard({
     .sort((a, b) => b.date.localeCompare(a.date) || a.item.title.localeCompare(b.item.title, "nb"));
   const pages = Math.max(1, Math.ceil(matches.length / pageSize));
   const page = Math.min(pages, Math.max(1, Math.floor(Number(params.page)) || 1));
+  const contentFilters = { q, type: kind, status, page: page > 1 ? String(page) : "" };
+  const contentUrl = (status: string, page = 1) =>
+    listUrl({ ...contentFilters, status, page: page > 1 ? String(page) : "" }, analyticsPeriod?.selection);
   const first = (page - 1) * pageSize;
   const statusFilters = [
     { stage: "", text: "Alt innhold", count: filtered.length },
@@ -103,7 +105,7 @@ export default async function Dashboard({
           )}
         </ul>
       </PageHelp>
-      {!sermonOnly && (
+      {analyticsPeriod && (
         <>
           <nav aria-label="Rediger nettstedet" className="bk-shortcuts">
             <span>Rediger</span>
@@ -113,7 +115,7 @@ export default async function Dashboard({
               <Link href={"/admin/innhold?id=" + encodeURIComponent(peoplePage.item.id) + "#personer"}>Personer</Link>
             )}
           </nav>
-          <AnalyticsPanel site={site} published={published} />
+          <AnalyticsPanel site={site} published={published} period={analyticsPeriod} contentFilters={contentFilters} />
         </>
       )}
       {params.forkastet === "1" && <p role="status">Kladden er forkastet.</p>}
@@ -133,11 +135,12 @@ export default async function Dashboard({
             </select>
           </label>}
           <input type="hidden" name="status" value={status} />
+          {analyticsPeriod?.selection && <input type="hidden" name="statistikk" value={analyticsPeriod.selection} />}
           <button>Søk</button>
         </form>
         <nav className="bk-status-filters" aria-label="Publiseringsstatus">
           {statusFilters.map(({ stage, text, count }) => (
-            <Link key={stage} href={listUrl(q, kind, stage)} scroll={false} aria-current={stage === status ? "page" : undefined}>
+            <Link key={stage} href={contentUrl(stage)} scroll={false} aria-current={stage === status ? "page" : undefined}>
               {text} <strong>{count}</strong>
             </Link>
           ))}
@@ -148,7 +151,7 @@ export default async function Dashboard({
               ? "Viser " + (first + 1) + "–" + Math.min(first + pageSize, matches.length) + " av " + matches.length
               : matches.length === 0 ? "Ingen treff" : matches.length + " treff"}
           </p>
-          {(q || status || kind) && <Link href={libraryUrl} scroll={false}>Nullstill filtre</Link>}
+          {(q || status || kind) && <Link href={listUrl({}, analyticsPeriod?.selection)} scroll={false}>Nullstill filtre</Link>}
         </div>
         <ul className="bk-docs">
           {matches.slice(first, first + pageSize).map(({ item, stage, date }) => (
@@ -171,9 +174,9 @@ export default async function Dashboard({
             status === "draft" ? "Nye kladder dukker opp her når de er lagret." : "Opprett innhold for å komme i gang."}
         </p>}
         {pages > 1 && <nav aria-label="Sider i innholdsoversikten" className="bk-pagination">
-          {page > 1 && <Link rel="prev" href={listUrl(q, kind, status, page - 1)}>← Forrige</Link>}
+          {page > 1 && <Link rel="prev" href={contentUrl(status, page - 1)}>← Forrige</Link>}
           <span>Side {page} av {pages}</span>
-          {page < pages && <Link rel="next" href={listUrl(q, kind, status, page + 1)}>Neste →</Link>}
+          {page < pages && <Link rel="next" href={contentUrl(status, page + 1)}>Neste →</Link>}
         </nav>}
       </section>
       {!sermonOnly && <details className="bk-panel">

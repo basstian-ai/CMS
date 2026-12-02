@@ -319,6 +319,18 @@
 .bk-analytics-preview strong { color: var(--bk-dark); font-variant-numeric: tabular-nums; }
 .bk-analytics[open] .bk-analytics-preview { display: none; }
 .bk-analytics-body { padding: .85rem var(--bk-analytics-inset) 1rem; border-top: 1px solid var(--bk-line); }
+.bk-analytics-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: .65rem 1rem;
+  margin-bottom: .85rem;
+}
+.bk-analytics-controls .bk-status-filters { margin-bottom: 0; }
+.bk-analytics-date { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+.bk-analytics-date label { font-size: .875rem; }
+.bk-analytics-date input { min-height: 2.75rem; }
 .bk-admin .bk-analytics-body h2 { font: 600 1rem/1.55 var(--bk-type); letter-spacing: normal; }
 .bk-analytics-body > p { margin: 0; color: var(--bk-muted); }
 .bk-analytics-body > .bk-analytics-period { margin-bottom: .75rem; }

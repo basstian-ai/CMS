@@ -1,5 +1,7 @@
 import { Suspense } from "react";
-import { analyticsDays, getSiteAnalytics } from "../../lib/cms/analytics";
+import Form from "next/form";
+import Link from "next/link";
+import { analyticsPresets, defaultAnalyticsPreset, getSiteAnalytics, type AnalyticsPeriod } from "../../lib/cms/analytics";
 import { normalized, sectionName } from "../../components/public/content";
 import type { ContentItem, Site } from "../../lib/types";
 
@@ -10,11 +12,44 @@ const percent = new Intl.NumberFormat("nb-NO", {
 const shortDate = new Intl.DateTimeFormat("nb-NO", {
   day: "numeric", month: "short", timeZone: "UTC",
 });
+const calendarDate = new Intl.DateTimeFormat("nb-NO", { dateStyle: "medium", timeZone: "UTC" });
 const fullDate = new Intl.DateTimeFormat("nb-NO", {
   weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
 });
 
 type AnalyticsRequest = ReturnType<typeof getSiteAnalytics>;
+const analyticsId = "besoksstatistikk";
+
+function AnalyticsPeriodControls({ period, contentFilters }: {
+  period: AnalyticsPeriod;
+  contentFilters: Record<string, string>;
+}) {
+  const filters = Object.entries(contentFilters).filter(([, value]) => value);
+  const selected = period.selection ?? defaultAnalyticsPreset;
+
+  return (
+    <div className="bk-analytics-controls">
+      <nav className="bk-status-filters" aria-label="Periode for besøksstatistikk">
+        {Object.entries(analyticsPresets).map(([value, label]) => {
+          const query = new URLSearchParams([...filters, ["statistikk", value]]);
+          return (
+            <Link key={value} href={"/admin?" + query + "#" + analyticsId} prefetch={false} scroll={false}
+              aria-current={value === selected ? "page" : undefined}>
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
+      <Form action={"/admin#" + analyticsId} className="bk-analytics-date" prefetch={false} scroll={false}>
+        {filters.map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
+        <label>Velg dato
+          <input key={selected} type="date" name="statistikk" max={period.today} defaultValue={period.date} required />
+        </label>
+        <button type="submit" className="bk-secondary">Vis dato</button>
+      </Form>
+    </div>
+  );
+}
 
 async function AnalyticsPreview({ request, site }: { request: AnalyticsRequest; site: Site }) {
   const stats = await request;
@@ -34,10 +69,11 @@ async function AnalyticsPreview({ request, site }: { request: AnalyticsRequest; 
   );
 }
 
-function Metric({ label, current, previous }: {
+function Metric({ label, current, previous, days }: {
   label: string;
   current: number | undefined;
   previous: number | undefined;
+  days: number;
 }) {
   const change = current !== undefined && previous ? (current - previous) / previous : undefined;
   const direction = change === undefined || Math.round(Math.abs(change) * 100) === 0
@@ -52,7 +88,7 @@ function Metric({ label, current, previous }: {
         <dd className="bk-analytics-change">
           <strong data-direction={direction}>
             {percent.format(change)}
-          </strong>{" "}mot foregående {analyticsDays} dager
+          </strong>{" "}mot foregående {days} dager
         </dd>
       )}
       {current !== undefined && previous === 0 && (
@@ -91,7 +127,7 @@ function VisitorChart({ daily }: {
                 ))}
               </div>
               <div className="bk-analytics-dates">
-                {[0, 10, 20, daily.length - 1].map(index => (
+                {[0, Math.floor(daily.length / 3), Math.floor(2 * daily.length / 3), daily.length - 1].map(index => (
                   <span key={index} style={{ gridColumn: index + 1 }}>{shortDate.format(daily[index].day)}</span>
                 ))}
               </div>
@@ -119,10 +155,11 @@ function VisitorChart({ daily }: {
   );
 }
 
-async function AnalyticsDetails({ request, site, published }: {
+async function AnalyticsDetails({ request, site, published, period }: {
   request: AnalyticsRequest;
   site: Site;
   published: ContentItem[];
+  period: AnalyticsPeriod;
 }) {
   const stats = await request;
   if (!stats) return <p>Besøksstatistikk er ikke koblet til.</p>;
@@ -133,15 +170,17 @@ async function AnalyticsDetails({ request, site, published }: {
   return (
     <>
       <p className="bk-analytics-period">
-        {shortDate.formatRange(stats.start, stats.lastDay)} · {analyticsDays} hele dager
+        {period.days === 1
+          ? fullDate.format(stats.lastDay) + (period.partial ? " · så langt i dag" : "")
+          : shortDate.formatRange(stats.start, stats.lastDay) + " · " + period.days + " hele dager (UTC)"}
       </p>
       <dl className="bk-analytics-metrics">
-        <Metric label="Unike besøkende" current={stats.visitors} previous={stats.previousVisitors} />
+        <Metric label="Unike besøkende" current={stats.visitors} previous={stats.previousVisitors} days={period.days} />
         {site === "kirke" && (
-          <Metric label="Taleavspillinger på nettstedet" current={stats.sermonPlays} previous={stats.previousSermonPlays} />
+          <Metric label="Taleavspillinger på nettstedet" current={stats.sermonPlays} previous={stats.previousSermonPlays} days={period.days} />
         )}
       </dl>
-      <VisitorChart daily={stats.dailyVisitors} />
+      {period.days > 1 && <VisitorChart daily={stats.dailyVisitors} />}
       <section className="bk-analytics-pages" aria-labelledby="bk-analytics-pages-title">
         <header>
           <h2 id="bk-analytics-pages-title">Mest besøkte sider</h2>
@@ -173,23 +212,31 @@ async function AnalyticsDetails({ request, site, published }: {
   );
 }
 
-export function AnalyticsPanel({ site, published }: { site: Site; published: ContentItem[] }) {
-  const request = getSiteAnalytics(site);
+export function AnalyticsPanel({ site, published, period, contentFilters }: {
+  site: Site;
+  published: ContentItem[];
+  period: AnalyticsPeriod;
+  contentFilters: Record<string, string>;
+}) {
+  const request = getSiteAnalytics(site, period);
+  const selected = period.selection ?? defaultAnalyticsPreset;
+  const label = period.date ? calendarDate.format(period.lastDay) : analyticsPresets[selected as keyof typeof analyticsPresets];
 
   return (
-    <details id="besoksstatistikk" className="bk-panel bk-analytics">
+    <details id={analyticsId} className="bk-panel bk-analytics" open={period.selection !== undefined}>
       <summary>
         <span className="bk-analytics-overview">
           <span className="bk-analytics-title">Besøksstatistikk</span>{" "}
-          <span>Siste {analyticsDays} dager</span>{" "}
-          <Suspense fallback={<span className="bk-analytics-preview">Laster nøkkeltall …</span>}>
+          <span>{label}</span>{" "}
+          <Suspense key={selected} fallback={<span className="bk-analytics-preview">Laster nøkkeltall …</span>}>
             <AnalyticsPreview request={request} site={site} />
           </Suspense>
         </span>
       </summary>
       <div className="bk-analytics-body">
-        <Suspense fallback={<p aria-live="polite">Laster statistikk …</p>}>
-          <AnalyticsDetails request={request} site={site} published={published} />
+        <AnalyticsPeriodControls period={period} contentFilters={contentFilters} />
+        <Suspense key={selected} fallback={<p role="status">Laster statistikk …</p>}>
+          <AnalyticsDetails request={request} site={site} published={published} period={period} />
         </Suspense>
       </div>
     </details>

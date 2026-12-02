@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
-import { getSiteAnalytics } from "../lib/cms/analytics";
+import { getAnalyticsPeriod, getSiteAnalytics } from "../lib/cms/analytics";
 
 function configure(t: TestContext, environment: string) {
   const settings = {
@@ -21,6 +21,7 @@ function configure(t: TestContext, environment: string) {
 }
 
 const now = Date.parse("2026-12-02T12:00:00Z");
+const defaultPeriod = getAnalyticsPeriod(undefined, now);
 
 function day(timestamp: string, metric: string, value: number) {
   return { timestamp: timestamp + "T00:00:00.000Z", [metric]: value };
@@ -66,7 +67,7 @@ test("CMS bruker hele UTC-dager, sammenligner 30 dager og rangerer sidene", asyn
     ] });
   });
 
-  const stats = await getSiteAnalytics("kirke", now);
+  const stats = await getSiteAnalytics("kirke", defaultPeriod);
   assert.ok(stats);
   assert.equal(stats.start, Date.parse(currentStart));
   assert.equal(stats.lastDay, Date.parse("2026-12-01"));
@@ -115,7 +116,7 @@ test("Delvis historikk gir ingen trend, men kan bekrefte null på en dag uten be
     return Response.json({ data: [] });
   });
 
-  const stats = await getSiteAnalytics("skole", now);
+  const stats = await getSiteAnalytics("skole", defaultPeriod);
   assert.ok(stats);
   assert.equal(stats.visitors, 2);
   assert.equal(stats.previousVisitors, undefined);
@@ -134,7 +135,7 @@ test("Dager før første kjente måling får ingen oppdiktede nullverdier", asyn
     return Response.json({ data: [] });
   });
 
-  const stats = await getSiteAnalytics("skole", now);
+  const stats = await getSiteAnalytics("skole", defaultPeriod);
   assert.ok(stats);
   assert.equal(stats.previousVisitors, undefined);
   assert.deepEqual(stats.dailyVisitors?.slice(0, 3).map(({ visitors }) => visitors), [undefined, 2, 0]);
@@ -148,7 +149,7 @@ test("Når dagsmålingene feiler, vises de andre tallene fremdeles", async t => 
       : new Response(null, { status: 503 });
   });
 
-  const stats = await getSiteAnalytics("skole", now);
+  const stats = await getSiteAnalytics("skole", defaultPeriod);
   assert.ok(stats);
   assert.equal(stats.visitors, 0);
   assert.equal(stats.pages, undefined);
@@ -164,4 +165,59 @@ test("Forhåndsvisninger henter ingen besøksstatistikk", async t => {
 
   assert.equal(await getSiteAnalytics("kirke"), null);
   assert.equal(fetch.mock.callCount(), 0);
+});
+
+test("Dagens tall starter ved midnatt i Oslo og hentes fram til nå", async t => {
+  configure(t, "production");
+  const fetch = t.mock.method(globalThis, "fetch", async (url: URL) => {
+    assert.equal(url.searchParams.get("since"), "2026-06-12T22:00:00.000Z");
+    assert.equal(url.searchParams.get("until"), "2026-06-12T22:30:00.000Z");
+    switch (url.searchParams.get("by")) {
+      case "environment": return Response.json({ data: [{ environment: "production", visitors: 5 }] });
+      case "eventName": return Response.json({ data: [{ eventName: "sermon_playback", count: 2 }] });
+      case "requestPath": return Response.json({ data: [{ requestPath: "/", pageviews: 7 }] });
+      default: throw new Error("Uventet gruppering");
+    }
+  });
+
+  const period = getAnalyticsPeriod("i-dag", Date.parse("2026-06-12T22:30:00.000Z"));
+  assert.equal(period.today, "2026-06-13");
+  assert.equal(period.lastDay, Date.parse("2026-06-13"));
+  assert.equal(period.partial, true);
+  const stats = await getSiteAnalytics("kirke", period);
+  assert.ok(stats);
+  assert.equal(stats.visitors, 5);
+  assert.equal(stats.sermonPlays, 2);
+  assert.deepEqual(stats.pages, [{ path: "/", views: 7 }]);
+  assert.equal(stats.dailyVisitors, undefined);
+  assert.equal(stats.previousVisitors, undefined);
+  assert.equal(fetch.mock.callCount(), 3);
+});
+
+test("Enkeltdatoer følger norsk sommer- og vintertid", () => {
+  const summer = getAnalyticsPeriod("2026-03-29", now);
+  assert.equal(summer.start, Date.parse("2026-03-28T23:00:00Z"));
+  assert.equal(summer.end, Date.parse("2026-03-29T22:00:00Z"));
+  const winter = getAnalyticsPeriod("2026-10-25", now);
+  assert.equal(winter.start, Date.parse("2026-10-24T22:00:00Z"));
+  assert.equal(winter.end, Date.parse("2026-10-25T23:00:00Z"));
+  const yesterday = getAnalyticsPeriod("i-gar", now);
+  assert.equal(yesterday.lastDay, Date.parse("2026-12-01"));
+  assert.equal(yesterday.partial, false);
+});
+
+test("Ugyldige datoer bruker standardperioden, mens ukevalget gir sju hele UTC-dager", async t => {
+  for (const value of ["2026-02-30", "2026-12-03", "ukjent", ["i-dag", "i-gar"]]) {
+    assert.deepEqual(getAnalyticsPeriod(value, now), defaultPeriod);
+  }
+
+  configure(t, "production");
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({ data: [] }));
+  const week = getAnalyticsPeriod("7-dager", now);
+  assert.equal(week.start, Date.parse("2026-11-25"));
+  assert.equal(week.end, Date.parse("2026-12-02"));
+  const stats = await getSiteAnalytics("skole", week);
+  assert.equal(stats?.dailyVisitors?.length, 7);
+  assert.equal(stats?.sermonPlays, undefined);
+  assert.equal(fetch.mock.callCount(), 4);
 });
