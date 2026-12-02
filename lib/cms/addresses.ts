@@ -1,6 +1,6 @@
 import { legacyAction } from "../legacy-urls";
 import type { ContentItem, Site } from "../types";
-import { canonicalPath, type Revision } from "./model";
+import { canonicalPath, sectionPaths, type Revision } from "./model";
 
 const fixedPages = new Set([
   "/nyheter",
@@ -10,7 +10,6 @@ const fixedPages = new Set([
   "/personvern",
   "/nettstedskart",
 ]);
-const sections = new Set(["/forside", "/hovedmeny"]);
 const infrastructure =
   /^\/(?:admin|login|api|en|_next|images|auth|lyd|brand|artikler|wp-content|\.well-known|robots\.txt|sitemap\.xml)(?:\/|$)/i;
 
@@ -20,7 +19,7 @@ export function unavailableAddress(site: Site, path: string) {
     !key ||
     infrastructure.test(key) ||
     fixedPages.has(key) ||
-    sections.has(key) ||
+    sectionPaths.has(key) ||
     (site === "kirke" && key.startsWith("/kalender/")) ||
     /^\/om-oss\/[^/]+\.webp$/i.test(key) ||
     !!legacyAction(site, path, new URLSearchParams()) ||
@@ -31,7 +30,7 @@ export function unavailableAddress(site: Site, path: string) {
 // The public home and menu use these exact lowercase addresses. Preserve older
 // pages created at those addresses before the dashboard had dedicated shortcuts.
 export function isSectionPage(item: ContentItem) {
-  return item.kind === "page" && sections.has(item.path.replace(/\/+$/, ""));
+  return item.kind === "page" && sectionPaths.has(item.path.replace(/\/+$/, ""));
 }
 
 export function publishedAddressLocked(
@@ -81,5 +80,5 @@ export function suggestedAddress(
 }
 
 export function publicDestination(path: string) {
-  return sections.has(path.replace(/\/+$/, "")) ? "/" : path;
+  return sectionPaths.has(path.replace(/\/+$/, "")) ? "/" : path;
 }

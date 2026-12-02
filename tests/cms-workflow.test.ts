@@ -8,7 +8,7 @@ import {
   getPublishedItems,
   getRevisions,
 } from "../lib/cms/store";
-import { nextRevision, validateItem } from "../lib/cms/model";
+import { canPublishDirectly, nextRevision, validateItem } from "../lib/cms/model";
 import { advanceMedia, canApproveMedia, reserveMedia } from "../lib/media";
 import { verifyTotp } from "../lib/cms/auth";
 import { dbOp, key } from "../lib/cms/persistence";
@@ -36,6 +36,8 @@ async function withTestDb(fn: () => Promise<void>) {
     "UPSTASH_REDIS_REST_TOKEN",
     "BK_KIRKE_UPSTASH_REDIS_REST_URL",
     "BK_KIRKE_UPSTASH_REDIS_REST_TOKEN",
+    "BK_SKOLE_UPSTASH_REDIS_REST_URL",
+    "BK_SKOLE_UPSTASH_REDIS_REST_TOKEN",
     "KV_REST_API_URL",
     "KV_REST_API_TOKEN",
     "VERCEL_ENV",
@@ -108,10 +110,10 @@ test("samtidig lagring, personlig godkjenning, tilbakestilling og avpublisering"
     await assert.rejects(
       changeContent(
         site,
-        { ...publisher, id: writer.id },
+        writer,
         { action: "publish", id: item.id, expected: 3, requestId: "self" },
       ),
-      /annen person/,
+      /Publiseringsrettighet/,
     );
     assert.equal(
       await changeContent(site, publisher, {
@@ -227,6 +229,22 @@ test("personlig AI-forslag havner i kø og kan ikke godkjenne", async () =>
       ),
       /bare foreslå/,
     );
+    const proposer = { ...publisher, id: ai.id };
+    await assert.rejects(changeContent(site, proposer, {
+      action: "publish", id: item.id, expected: 1, requestId: "egen-ai", value: item,
+    }), /sendes til godkjenning/);
+    await changeContent(site, proposer, {
+      action: "save", id: item.id, expected: 1, requestId: "rediger-ai", value: { ...item, title: "Endret" },
+    });
+    await assert.rejects(changeContent(site, proposer, {
+      action: "publish", id: item.id, expected: 2, requestId: "egen-kladd",
+    }), /sendes til godkjenning/);
+    await changeContent(site, proposer, {
+      action: "submit", id: item.id, expected: 2, requestId: "send-ai",
+    });
+    const publish = { action: "publish", id: item.id, expected: 3, requestId: "godkjenn-ai" } as const;
+    await assert.rejects(changeContent(site, proposer, publish), /annen person/);
+    assert.equal(await changeContent(site, publisher, publish), 4);
   }));
 test("publiseringsansvarlig kan publisere eller planlegge egen tale i kirkens CMS", async () =>
   withTestDb(async () => {
@@ -245,17 +263,17 @@ test("publiseringsansvarlig kan publisere eller planlegge egen tale i kirkens CM
     const publish = { id, action: "publish", expected: 2, requestId: "publish" } as const;
     await assert.rejects(changeContent(site, writer, publish), /Publiseringsrettighet/);
     const [review] = await getRevisions(site, id);
-    const step = { current: review, actor: publisher, expected: 2 } as const;
-    assert.throws(() => nextRevision({ ...step, action: "publish", current: {
+    const step = { actor: publisher, expected: 2 } as const;
+    assert.throws(() => nextRevision({ ...step, action: "publish", history: [{
       ...review, item: { ...item, site: "skole" },
-    } }), /annen person/);
-    assert.throws(() => nextRevision({ ...step, action: "publish", current: {
+    }] }), /annen person/);
+    assert.throws(() => nextRevision({ ...step, action: "publish", history: [{
       ...review, source: "codex",
-    } }), /annen person/);
-    const scheduled = nextRevision({ ...step, action: "schedule",
+    }] }), /annen person/);
+    const scheduled = nextRevision({ ...step, action: "schedule", history: [review],
       scheduledAt: new Date(Date.now() + 60000).toISOString() });
     assert.equal(scheduled.stage, "scheduled");
-    assert.equal(nextRevision({ current: { ...scheduled, scheduledAt: new Date(0).toISOString() },
+    assert.equal(nextRevision({ history: [{ ...scheduled, scheduledAt: new Date(0).toISOString() }],
       actor: publisher, expected: 3, action: "publish" }).stage, "published");
     assert.ok(!(await getPublishedItems(site)).some(row => row.id === id));
     await changeContent(site, publisher, publish);
@@ -309,27 +327,27 @@ test("planlegging er bundet til versjon og kan ikke åpne tidligere", () => {
     body: "Beskrivelse",
   });
   const draft = nextRevision({
-    current: null,
+    history: [],
     actor: writer,
     action: "save",
     expected: 0,
     value: item,
   });
   const review = nextRevision({
-    current: draft,
+    history: [draft],
     actor: writer,
     action: "submit",
     expected: 1,
   });
   assert.throws(
     () => nextRevision({
-      current: review, actor: publisher, action: "schedule", expected: 2,
+      history: [review, draft], actor: publisher, action: "schedule", expected: 2,
       scheduledAt: "2099-02-29T10:00:00Z",
     }),
     /tidspunkt frem i tid/,
   );
   const scheduled = nextRevision({
-    current: review,
+    history: [review, draft],
     actor: publisher,
     action: "schedule",
     expected: 2,
@@ -340,7 +358,7 @@ test("planlegging er bundet til versjon og kan ikke åpne tidligere", () => {
   assert.throws(
     () =>
       nextRevision({
-        current: scheduled,
+        history: [scheduled, review, draft],
         actor: publisher,
         action: "publish",
         expected: 3,
@@ -703,9 +721,9 @@ test("nyheter og sider kan sendes rett fra skjemaet og beholder publisert versjo
       assert.equal(await changeContent(site, writer, submit), 1);
       assert.equal((await getRevisions(site, id))[0].stage, "review");
       assert.ok(!(await getPublishedItems(site)).find(i => i.id === id));
-      await assert.rejects(changeContent(site, { ...publisher, id: writer.id }, {
+      await assert.rejects(changeContent(site, writer, {
         id, action: "publish", expected: 1, requestId: id + "-egen",
-      }), /annen person/);
+      }), /Publiseringsrettighet/);
       await changeContent(site, publisher, { id, action: "publish", expected: 1, requestId: id + "-publiser" });
       const live = (await getPublishedItems(site)).find(i => i.id === id)!;
       if (kind === "post") assert.ok(Number.isFinite(Date.parse(live.date!)));
@@ -724,5 +742,109 @@ test("nyheter og sider kan sendes rett fra skjemaet og beholder publisert versjo
       assert.equal(updated.body, "Andre tekst");
       assert.equal(updated.date, kind === "post" ? "2020-01-05" : undefined);
       assert.equal(updated.pageLayout, kind === "page" ? "sections" : undefined);
+    }
+  }));
+
+test("publiseringsansvarlig kan publisere egne sider og nyheter direkte på begge nettsteder", async () =>
+  withTestDb(async () => {
+    for (const site of ["kirke", "skole"] as const) {
+      for (const kind of ["page", "post"] as const) {
+        const id = `egen-${kind}`;
+        const value = { kind, path: `/${id}`, title: `Tittel på ${site}`, body: "Første tekst" };
+        const publish = { action: "publish", id, expected: 0, requestId: `${id}-ny`, value } as const;
+        await assert.rejects(changeContent(site, writer, publish), /Publiseringsrettighet/);
+        assert.equal(await changeContent(site, publisher, publish), 1);
+        assert.equal(await changeContent(site, publisher, publish), 1);
+        const [first] = await getRevisions(site, id);
+        assert.equal(first.stage, "published");
+        assert.equal(first.actor, publisher.id);
+        assert.equal(first.publishedVersion, 1);
+        assert.equal(first.item.title, value.title);
+        if (kind === "post") assert.ok(Number.isFinite(Date.parse(first.item.date!)));
+
+        await changeContent(site, publisher, {
+          action: "save", id, expected: 1, requestId: `${id}-kladd`, value: { ...value, body: "Lagret kladd" },
+        });
+        assert.equal((await getPublishedItems(site)).find(item => item.id === id)?.body, value.body);
+        const expected = kind === "page" ? 2 : 3;
+        if (kind === "post") {
+          await changeContent(site, publisher, { action: "submit", id, expected: 2, requestId: `${id}-send` });
+        }
+        assert.equal(await changeContent(site, publisher, {
+          action: "publish", id, expected, requestId: `${id}-publiser-kladd`,
+        }), expected + 1);
+        const published = (await getPublishedItems(site)).find(item => item.id === id)!;
+        assert.equal(published.body, "Lagret kladd");
+        assert.equal(published.date, first.item.date);
+
+        const updated = {
+          ...value, body: "Siste tekst",
+          ...(kind === "post" ? { date: "2025-11-04" } : { pageLayout: "sections" as const }),
+        };
+        assert.equal(await changeContent(site, publisher, {
+          ...publish, value: updated, expected: expected + 1, requestId: `${id}-endre`,
+        }), expected + 2);
+        const live = (await getPublishedItems(site)).find(item => item.id === id)!;
+        assert.equal(live.body, updated.body);
+        assert.equal(live.date, kind === "post" ? "2025-11-04" : undefined);
+        assert.equal(live.pageLayout, kind === "page" ? "sections" : undefined);
+      }
+    }
+    assert.equal((await getPublishedItems("kirke")).find(item => item.id === "egen-page")?.title, "Tittel på kirke");
+  }));
+
+test("felles kladd og nettstedsinnstillinger må fortsatt sendes til godkjenning", async () =>
+  withTestDb(async () => {
+    const id = "felles-kladd";
+    const value = { kind: "page", path: `/${id}`, title: "Felles side" } as const;
+    await changeContent(site, writer, { id, action: "save", expected: 0, requestId: "skribent-kladd", value });
+    await changeContent(site, publisher, {
+      id, action: "save", expected: 1, requestId: "felles-kladd", value: { ...value, body: "Endret" },
+    });
+    await assert.rejects(changeContent(site, publisher, {
+      id, action: "publish", expected: 2, requestId: "publiser-felles", value,
+    }), /sendes til godkjenning/);
+    await assert.rejects(changeContent(site, publisher, {
+      id: "redaksjon-hovedmeny", action: "publish", expected: 0, requestId: "publiser-meny",
+      value: { ...value, path: "/hovedmeny" },
+    }), /sendes til godkjenning/);
+    await assert.rejects(changeContent(site, { id: "taleredaktor", role: "sermon-publisher" }, {
+      id: "ny-side", action: "publish", expected: 0, requestId: "publiser-side", value,
+    }), /egne, nye taler/);
+  }));
+
+test("gjenopprettede forslag må godkjennes av en annen publiseringsansvarlig", async () =>
+  withTestDb(async () => {
+    const approver = { id: "annen-publiseringsansvarlig", role: "publisher" } as const;
+    for (const author of [writer, { ...publisher, client: "codex" }]) {
+      const id = `gjenopprett-${author.id}`;
+      const value = { kind: "page", path: `/${id}`, title: "Publisert side" } as const;
+      await changeContent(site, publisher, { id, action: "publish", expected: 0, requestId: `${id}-ny`, value });
+      await changeContent(site, author, {
+        id, action: "save", expected: 1, requestId: `${id}-forslag`, value: { ...value, title: "Eldre forslag" },
+      });
+      const assistant = "client" in author;
+      const draftVersion = assistant ? 3 : 2;
+      if (assistant) {
+        await changeContent(site, approver, { id, action: "return", expected: 2, requestId: `${id}-returner` });
+      }
+      await changeContent(site, approver, { id, action: "discard", expected: draftVersion, requestId: `${id}-forkast` });
+      const version = await changeContent(site, publisher, {
+        id, action: "restore", expected: draftVersion + 1, requestId: `${id}-gjenopprett`, target: 2,
+      });
+      const [restored, ...history] = await getRevisions(site, id);
+      assert.equal(restored.restored, true);
+      assert.equal(canPublishDirectly(publisher, restored.item, [{ ...restored, restored: undefined }, ...history]), false);
+      await assert.rejects(changeContent(site, publisher, {
+        id, action: "publish", expected: version, requestId: `${id}-egen`,
+      }), /sendes til godkjenning/);
+      await changeContent(site, publisher, {
+        id, action: "save", expected: version, requestId: `${id}-rediger`, value: { ...restored.item, body: "Redigert" },
+      });
+      await changeContent(site, publisher, { id, action: "submit", expected: version + 1, requestId: `${id}-send` });
+      const publish = { id, action: "publish", expected: version + 2, requestId: `${id}-godkjenn` } as const;
+      await assert.rejects(changeContent(site, publisher, publish), /annen person/);
+      assert.equal(await changeContent(site, approver, publish), version + 3);
+      assert.equal((await getPublishedItems(site)).find(item => item.id === id)?.title, "Eldre forslag");
     }
   }));
