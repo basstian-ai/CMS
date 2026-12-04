@@ -35,7 +35,9 @@ export function canApproveMedia(
   if (editor.role === "sermon-publisher")
     return editor.site === "kirke" && file.type === "audio/mpeg" && file.author === editor.id;
   return editor.role === "publisher" && (
-    editor.id !== file.author || (editor.site === "kirke" && file.type === "audio/mpeg")
+    editor.id !== file.author ||
+    (editor.site === "kirke" && file.type === "audio/mpeg") ||
+    (editor.site === "skole" && file.type.startsWith("image/"))
   );
 }
 

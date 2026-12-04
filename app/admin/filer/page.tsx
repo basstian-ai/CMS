@@ -64,11 +64,13 @@ export default async function Files({ searchParams }: { searchParams: Promise<{ 
         : libraryFiles(site, await getBaseContent(site), files)} />}
       {view === "opplastinger" && <>
       <p>
-        Last opp til privat gjennomgang. {audioOnly
+        Last opp til privat gjennomgang. {user.role === "writer"
+          ? "En publiseringsansvarlig må godkjenne filen."
+          : audioOnly
           ? "Du kan godkjenne dine egne MP3-filer."
           : site === "kirke"
           ? "En publiseringsansvarlig kan godkjenne egne MP3-filer. Bilder må godkjennes av en annen publiseringsansvarlig."
-          : "En annen publiseringsansvarlig må godkjenne filen."}
+          : "Du kan godkjenne bilder du selv har lastet opp. Egne lydfiler må godkjennes av en annen publiseringsansvarlig."}
       </p>
       {uploadsReady ? (
         <Upload site={site} audioOnly={audioOnly} />
