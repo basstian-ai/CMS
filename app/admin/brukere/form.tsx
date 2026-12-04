@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useId } from "react";
+import type { Site } from "../../../lib/types";
 import { saveUserAccess } from "./actions";
 import styles from "./users.module.css";
 
@@ -13,9 +14,12 @@ const roles = [
 
 type Account = { id: string; email: string; role: string; revision: string | null };
 
-export function UserAccessForm({ account }: { account?: Account }) {
+export function UserAccessForm({ site, account }: { site: Site; account?: Account }) {
   const [state, action, pending] = useActionState(saveUserAccess, {});
   const roleLabel = useId();
+  const availableRoles = roles.filter(({ value }) =>
+    (site === "kirke" || value !== "sermon-publisher") && (account || value !== "disabled"),
+  );
   return (
     <form action={action} className={styles.form} aria-label={account ? "Tilgang for " + account.email : undefined}>
       {account ? (
@@ -31,7 +35,7 @@ export function UserAccessForm({ account }: { account?: Account }) {
       <label>
         <span id={roleLabel}>{account ? "Tilgang" : "Rolle"}</span>
         <select key={account?.role} name="role" aria-labelledby={roleLabel} defaultValue={account?.role ?? "writer"}>
-          {roles.filter(({ value }) => account || value !== "disabled").map(({ value, label }) => (
+          {availableRoles.map(({ value, label }) => (
             <option key={value} value={value}>{label}</option>
           ))}
         </select>

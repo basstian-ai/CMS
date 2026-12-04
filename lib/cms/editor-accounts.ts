@@ -13,20 +13,34 @@ export function editorEmail(value: unknown) {
   return email;
 }
 
+function configuredIds(value: string | undefined) {
+  return (value ?? "").split(",").map((id) => id.trim().toLowerCase()).filter(Boolean);
+}
+
+export function usesSchoolEmailLogin(site: Site) {
+  return site === "skole" && process.env.BK_CMS_MANAGE_USERS === "1" &&
+    Boolean(process.env.BK_SUPABASE_SCHOOL_ADMIN_IDS?.trim());
+}
+
 export function editorConfig(site: Site) {
-  const ids = (process.env.BK_SUPABASE_EDITOR_IDS ?? "").split(",").map((id) => id.trim().toLowerCase()).filter(Boolean);
-  const sermonIds = (process.env.BK_SUPABASE_SERMON_PUBLISHER_IDS ?? "")
-    .split(",").map((id) => id.trim().toLowerCase()).filter(Boolean);
-  if (site !== "kirke" || (!ids.length && !sermonIds.length)) return null;
+  const manageUsers = process.env.BK_CMS_MANAGE_USERS === "1";
+  if (site === "skole" && !usesSchoolEmailLogin(site)) return null;
+
+  const ids = configuredIds(site === "skole"
+    ? process.env.BK_SUPABASE_SCHOOL_ADMIN_IDS
+    : process.env.BK_SUPABASE_EDITOR_IDS);
+  const sermonIds = site === "kirke" ? configuredIds(process.env.BK_SUPABASE_SERMON_PUBLISHER_IDS) : [];
+  if (!ids.length && !sermonIds.length) {
+    if (site === "skole")
+      return fail(503, "Kulturskolen må ha en konfigurert administrator.");
+    return null;
+  }
   const database = supabaseConfig();
   const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const origin = process.env.BK_SUPABASE_EDITOR_ORIGIN;
   if (!database || !publicKey || !origin || !/^https:\/\/[^/]+$/.test(origin) || ![...ids, ...sermonIds].every((id) => editorIdPattern.test(id)))
     return fail(503, "Supabase-innloggingen er ikke konfigurert.");
-  return {
-    ...database, publicKey, origin, ids, sermonIds,
-    manageUsers: process.env.BK_CMS_MANAGE_USERS === "1",
-  };
+  return { ...database, publicKey, origin, site, ids, sermonIds, manageUsers };
 }
 export type EditorConfig = NonNullable<ReturnType<typeof editorConfig>>;
 export async function editorAuthRequest<T>(cfg: EditorConfig, path: string, options: {
@@ -78,12 +92,13 @@ type AuthUser = {
   banned_until?: string | null;
 };
 
-function legacyIds(cfg: EditorConfig) {
+function environmentIds(cfg: EditorConfig) {
   return [...new Set([...cfg.ids, ...cfg.sermonIds])];
 }
 
-async function legacyRole(cfg: EditorConfig, id: string): Promise<AccountRole | null> {
+async function environmentRole(cfg: EditorConfig, id: string): Promise<AccountRole | null> {
   const editor = cfg.ids.includes(id);
+  if (cfg.site === "skole") return editor ? "administrator" : null;
   const sermon = cfg.sermonIds.includes(id);
   if (!editor && !sermon) return null;
   const profiles = await editorAuthRequest<{ role: string }[]>(
@@ -98,10 +113,10 @@ async function legacyRole(cfg: EditorConfig, id: string): Promise<AccountRole | 
 }
 
 async function legacyAccount(cfg: EditorConfig, id: string): Promise<EditorAccount | null> {
-  if (!legacyIds(cfg).includes(id)) return null;
+  if (!environmentIds(cfg).includes(id)) return null;
   const [user, role] = await Promise.all([
     editorAuthRequest<AuthUser>(cfg, "/auth/v1/admin/users/" + id, { service: true }),
-    legacyRole(cfg, id),
+    environmentRole(cfg, id),
   ]);
   if (user?.id !== id || !user.email || !role) return null;
   return {
@@ -111,18 +126,18 @@ async function legacyAccount(cfg: EditorConfig, id: string): Promise<EditorAccou
   };
 }
 
-function readAccounts(cfg: EditorConfig, site: Site, filter: { id?: string; email?: string } = {}) {
+function readAccounts(cfg: EditorConfig, filter: { id?: string; email?: string } = {}) {
   return supabaseRpc<AccountRecord[]>(cfg, "bk_cms_editor_accounts", {
-    p_scope: supabaseScope(site),
-    p_legacy_ids: legacyIds(cfg),
+    p_scope: supabaseScope(cfg.site),
+    p_legacy_ids: environmentIds(cfg),
     p_id: filter.id ?? null,
     p_email: filter.email ?? null,
   });
 }
 
 async function resolveAccount(cfg: EditorConfig, record: AccountRecord): Promise<EditorAccount | null> {
-  const legacy = await legacyRole(cfg, record.id);
-  const role = legacy === "administrator" ? legacy : record.grant_role ?? legacy;
+  const configuredRole = await environmentRole(cfg, record.id);
+  const role = configuredRole === "administrator" ? configuredRole : record.grant_role ?? configuredRole;
   if (!role) return null;
   return {
     id: record.id, email: record.email, confirmed: record.confirmed, banned: record.banned,
@@ -130,8 +145,8 @@ async function resolveAccount(cfg: EditorConfig, record: AccountRecord): Promise
   };
 }
 
-async function accountById(cfg: EditorConfig, site: Site, id: string) {
-  const [record] = await readAccounts(cfg, site, { id });
+async function accountById(cfg: EditorConfig, id: string) {
+  const [record] = await readAccounts(cfg, { id });
   return record ? resolveAccount(cfg, record) : null;
 }
 
@@ -139,7 +154,7 @@ export async function supabaseEditor(site: Site, id: string): Promise<Editor | n
   const cfg = editorConfig(site);
   if (!cfg || !editorIdPattern.test(id)) return null;
   const account = cfg.manageUsers
-    ? await accountById(cfg, site, id)
+    ? await accountById(cfg, id)
     : await legacyAccount(cfg, id);
   if (!account?.confirmed || account.banned || account.role === "disabled") return null;
   return {
@@ -150,12 +165,12 @@ export async function supabaseEditor(site: Site, id: string): Promise<Editor | n
   };
 }
 
-export async function editorAccountForLogin(cfg: EditorConfig, site: Site, email: string) {
+export async function editorAccountForLogin(cfg: EditorConfig, email: string) {
   if (!cfg.manageUsers) {
-    const accounts = await Promise.all(legacyIds(cfg).map((id) => legacyAccount(cfg, id)));
+    const accounts = await Promise.all(environmentIds(cfg).map((id) => legacyAccount(cfg, id)));
     return accounts.find((account) => account?.confirmed && !account.banned && account.email.toLowerCase() === email);
   }
-  const records = await readAccounts(cfg, site, { email });
+  const records = await readAccounts(cfg, { email });
   const account = records.length === 1 ? await resolveAccount(cfg, records[0]) : null;
   if (!account || account.banned || account.role === "disabled") return null;
   return account.confirmed || account.revision ? account : null;
@@ -171,15 +186,15 @@ function managementConfig(site: Site, actor: Editor | null) {
 
 export async function listEditorAccounts(site: Site, actor: Editor) {
   const { cfg } = managementConfig(site, actor);
-  const records = await readAccounts(cfg, site);
+  const records = await readAccounts(cfg);
   const accounts = await Promise.all(records.map((record) => resolveAccount(cfg, record)));
   return accounts.filter((account) => account !== null)
     .sort((a, b) => a.email.localeCompare(b.email, "nb"));
 }
 
-function grantRole(value: unknown, allowDisabled: boolean): GrantRole {
+function grantRole(site: Site, value: unknown, allowDisabled: boolean): GrantRole {
   const role = editorRoles.find((role) => role === value);
-  if (role) return role;
+  if (role && (role !== "sermon-publisher" || site === "kirke")) return role;
   if (value === "disabled" && allowDisabled) return value;
   return fail(422, "Velg en gyldig rolle.");
 }
@@ -188,7 +203,7 @@ async function saveGrant(
   cfg: EditorConfig, actor: Editor, account: { id: string; email: string }, role: GrantRole, revision: string | null,
 ) {
   const saved = await supabaseRpc<boolean>(cfg, "bk_cms_set_editor_access", {
-    p_scope: supabaseScope(actor.site), p_id: account.id, p_email: account.email,
+    p_scope: supabaseScope(cfg.site), p_id: account.id, p_email: account.email,
     p_role: role, p_revision: revision, p_actor: actor.id,
   });
   if (!saved) return fail(409, "Brukeren er endret. Last inn siden på nytt og prøv igjen.");
@@ -197,14 +212,14 @@ async function saveGrant(
 export async function addEditorAccount(site: Site, actor: Editor | null, emailValue: unknown, roleValue: unknown) {
   const { cfg, actor: administrator } = managementConfig(site, actor);
   const email = editorEmail(emailValue);
-  const role = grantRole(roleValue, false);
-  let records = await readAccounts(cfg, site, { email });
+  const role = grantRole(site, roleValue, false);
+  let records = await readAccounts(cfg, { email });
   if (!records.length) {
     await editorAuthRequest<AuthUser>(cfg, "/auth/v1/admin/users", {
       service: true, body: { email, email_confirm: false },
     });
     // A concurrent request may already have created the Auth account.
-    records = await readAccounts(cfg, site, { email });
+    records = await readAccounts(cfg, { email });
   }
   if (records.length !== 1) return fail(422, "Kunne ikke finne en entydig konto for e-postadressen.");
   const record = records[0];
@@ -217,11 +232,11 @@ export async function changeEditorAccess(
   site: Site, actor: Editor | null, id: unknown, roleValue: unknown, revision: unknown,
 ) {
   const { cfg, actor: administrator } = managementConfig(site, actor);
-  const role = grantRole(roleValue, true);
+  const role = grantRole(site, roleValue, true);
   if (typeof id !== "string" || !editorIdPattern.test(id) ||
       (revision !== "" && (typeof revision !== "string" || !editorIdPattern.test(revision))))
     return fail(422, "Ugyldig bruker eller tilgang.");
-  const account = await accountById(cfg, site, id);
+  const account = await accountById(cfg, id);
   if (!account) return fail(404, "Brukeren finnes ikke.");
   if (account.role === "administrator")
     return fail(403, "Administratortilgang endres av driftsansvarlig.");

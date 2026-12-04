@@ -1,6 +1,6 @@
 # Bruk redaksjonen
 
-Åpne `/admin` på nettstedet du skal oppdatere. På kirkens nettsted logger du inn med e-postlenke og sekssifret kode fra autentiseringsappen. Kontoer med passord bruker personlig brukernavn, passord og engangskode. Finn eksisterende innhold med søk, innholdstype og publiseringsstatus. Google Calendar er redigeringsstedet for kalenderen.
+Åpne `/admin` på nettstedet du skal oppdatere. Når e-postinnlogging er aktivert, logger du inn med e-postlenke og sekssifret kode fra autentiseringsappen. Bruk den e-postadressen som har fått tilgang til nettstedet. Tilgang og rolle tildeles på hvert nettsted. Kontoer med passord bruker personlig brukernavn, passord og engangskode. Finn eksisterende innhold med søk, innholdstype og publiseringsstatus. Google Calendar er redigeringsstedet for kalenderen.
 
 Åpne **Hjelp på denne siden** for korte steg tilpasset siden og tilgangen din. I innholdsredigeringen finner du **Hjelp med publisering** ved publiseringsknappene.
 
@@ -28,9 +28,9 @@ Publiseringsansvarlige kan kontrollere og godkjenne egne bilder i begge mediebib
 
 Ved bortfall av rettighet velger en publiseringsansvarlig **Trekk filen tilbake**, angir begrunnelse og bekrefter. Filen sperres i det samme registeret som håndhever publisering. Eksisterende offentlige sider utelater bildet, spilleren og lenkene til filen. Offentlig kopi og privat original slettes ved deres reserverte stier i riktig lager. Hvem, når og hvorfor bevares med medieposten. En pågående godkjenning eller midlertidig slettingsfeil kan vise **Tilbaketrekking pågår**. Fullfør fra mediebiblioteket eller via den tidsstyrte vedlikeholdsjobben. Verifiser direkteadressen etter Blob/CDN-invalideringen. Tidligere nedlastede kopier må håndteres separat ved behov.
 
-## Administrer brukere i kirkens redaksjon
+## Administrer brukere i redaksjonen
 
-1. Åpne **Brukere** i redaksjonsmenyen som administrator. Skriv inn e-postadressen, velg **Skribent**, **Publiseringsansvarlig** eller **Taleredaktør**, og velg **Legg til bruker**.
+1. Åpne **Brukere** i redaksjonsmenyen som administrator. Skriv inn e-postadressen, velg **Skribent** eller **Publiseringsansvarlig**, og velg **Legg til bruker**. På kirkens nettsted kan du også velge **Taleredaktør**.
 2. Be brukeren åpne `/admin`, be om en innloggingslenke og åpne den i samme nettleser. Første gang bekrefter brukeren e-postadressen og setter opp autentiseringsappen. Den første e-posten kan hete «Tilbakestill passord». Lenken fører til tofaktoroppsettet.
 3. Endre rolle i brukerlisten og velg **Lagre tilgang**. Velg **Sperret** for å stenge tilgangen. Velg en rolle på nytt for å åpne den. Etter en tilgangsendring må brukeren logge inn på nytt.
 
