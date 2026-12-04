@@ -34,7 +34,7 @@ export async function sendEditorLink(site: Site, url: string, email: string, add
   const cfg = atOrigin(site, url);
   await limit(site, "supabase-login-ip:" + digest(address), 900, 20);
   await limit(site, "supabase-login-email:" + digest(email), 900, 4);
-  const account = await editorAccountForLogin(cfg, site, email);
+  const account = await editorAccountForLogin(cfg, email);
   if (!account) return;
   const verifier = randomBytes(32).toString("base64url");
   const callback = new URL("/auth/callback", cfg.origin).href;
@@ -119,7 +119,7 @@ export async function enrollEditorFactor(site: Site, url: string) {
   if (!enrollment) {
     const result = await editorAuthRequest<{ id: string; totp: { qr_code: string; secret: string } }>(cfg, "/auth/v1/factors", {
       access: state.pending.accessToken,
-      body: { factor_type: "totp", issuer: "Bykirken" },
+      body: { factor_type: "totp", issuer: site === "skole" ? "Bykirken Kulturskole" : "Bykirken" },
     });
     if (!result || !editorIdPattern.test(result.id) || !result.totp?.qr_code || !result.totp.secret)
       return fail(503, "Kunne ikke sette opp autentiseringsappen. Prøv igjen.");

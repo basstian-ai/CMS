@@ -12,8 +12,8 @@ export default async function Login({
   searchParams: Promise<{ retur?: string; feil?: string }>;
 }) {
   const query = await searchParams;
-  const report = query.retur === "rapport";
   const site = getSite();
+  const report = site === "kirke" && query.retur === "rapport";
   if (!report && (await currentEditor(site))) redirect("/admin");
   const mode = report ? null : await editorMfaMode(site);
   return (

@@ -16,7 +16,7 @@ import { redirect } from "next/navigation";
 import type { Site } from "../types";
 import { CmsError, fail, type Actor, type Role } from "./model";
 import { dbOp, getText, key, limit } from "./persistence";
-import { supabaseEditor } from "./editor-accounts";
+import { supabaseEditor, usesSchoolEmailLogin } from "./editor-accounts";
 const scrypt = promisify(deriveKey);
 const cookieName = () =>
   process.env.NODE_ENV === "production"
@@ -103,6 +103,8 @@ export async function login(
   code: string,
   address: string,
 ) {
+  if (usesSchoolEmailLogin(site))
+    return fail(403, "Bruk e-postlenke for å logge inn i Kulturskolens redaksjon.");
   const list = await users();
   if (!list.length) fail(503, "Personlige redaktørkontoer må konfigureres.");
   await limit(site, "login-ip:" + sha(address), 900, 60);
@@ -179,15 +181,12 @@ export async function currentEditor(site: Site): Promise<Editor | null> {
     const person = await supabaseEditor(site, rec.id);
     return person?.accessRevision === rec.accessRevision ? person : null;
   }
-  return editor((await localUser(rec)) ?? undefined, site);
+  return usesSchoolEmailLogin(site) ? null : editor((await localUser(rec)) ?? undefined, site);
 }
 export async function activePublisher(site: Site, id: string) {
-  return (
-    editor(
-      (await users()).find((u) => u.id === id),
-      site,
-    )?.role === "publisher" || (await supabaseEditor(site, id))?.role === "publisher"
-  );
+  const legacyPublisher = !usesSchoolEmailLogin(site) &&
+    editor((await users()).find((u) => u.id === id), site)?.role === "publisher";
+  return legacyPublisher || (await supabaseEditor(site, id))?.role === "publisher";
 }
 export async function reportMember(site: Site) {
   const u = await localUser(await readSession(site));
