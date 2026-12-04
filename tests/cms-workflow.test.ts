@@ -24,7 +24,17 @@ test("publiseringsansvarlig i kirken kan godkjenne egen MP3", () => {
   assert.equal(canApproveMedia(editor, image), false);
   assert.ok(canApproveMedia(editor, { ...image, author: writer.id }));
   assert.equal(canApproveMedia({ ...editor, role: "writer" }, audio), false);
-  assert.equal(canApproveMedia({ ...editor, site: "skole" }, audio), false);
+});
+
+test("publiseringsansvarlig i kulturskolen kan godkjenne egne bilder", () => {
+  const editor = { ...publisher, site: "skole" } as const;
+  for (const type of ["image/jpeg", "image/png", "image/webp"]) {
+    const writerImage = { author: writer.id, type };
+    assert.ok(canApproveMedia(editor, { author: editor.id, type }));
+    assert.ok(canApproveMedia(editor, writerImage));
+    assert.equal(canApproveMedia({ ...writer, site: editor.site }, writerImage), false);
+  }
+  assert.equal(canApproveMedia(editor, { author: editor.id, type: "audio/mpeg" }), false);
 });
 
 async function withTestDb(fn: () => Promise<void>) {
