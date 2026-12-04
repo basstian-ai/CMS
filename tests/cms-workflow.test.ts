@@ -19,22 +19,21 @@ const site = "kirke",
 test("publiseringsansvarlig i kirken kan godkjenne egen MP3", () => {
   const editor = { ...publisher, site } as const;
   const audio = { author: editor.id, type: "audio/mpeg" };
-  const image = { author: editor.id, type: "image/jpeg" };
   assert.ok(canApproveMedia(editor, audio));
-  assert.equal(canApproveMedia(editor, image), false);
-  assert.ok(canApproveMedia(editor, { ...image, author: writer.id }));
   assert.equal(canApproveMedia({ ...editor, role: "writer" }, audio), false);
+  assert.equal(canApproveMedia({ ...editor, site: "skole" }, audio), false);
 });
 
-test("publiseringsansvarlig i kulturskolen kan godkjenne egne bilder", () => {
-  const editor = { ...publisher, site: "skole" } as const;
-  for (const type of ["image/jpeg", "image/png", "image/webp"]) {
-    const writerImage = { author: writer.id, type };
-    assert.ok(canApproveMedia(editor, { author: editor.id, type }));
-    assert.ok(canApproveMedia(editor, writerImage));
-    assert.equal(canApproveMedia({ ...writer, site: editor.site }, writerImage), false);
+test("publiseringsansvarlige kan godkjenne egne bilder på begge nettsteder", () => {
+  for (const mediaSite of ["kirke", "skole"] as const) {
+    const editor = { ...publisher, site: mediaSite };
+    for (const type of ["image/jpeg", "image/png", "image/webp"]) {
+      const writerImage = { author: writer.id, type };
+      assert.ok(canApproveMedia(editor, { author: editor.id, type }));
+      assert.ok(canApproveMedia(editor, writerImage));
+      assert.equal(canApproveMedia({ ...writer, site: mediaSite }, writerImage), false);
+    }
   }
-  assert.equal(canApproveMedia(editor, { author: editor.id, type: "audio/mpeg" }), false);
 });
 
 async function withTestDb(fn: () => Promise<void>) {
