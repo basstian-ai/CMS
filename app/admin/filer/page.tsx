@@ -66,11 +66,11 @@ export default async function Files({ searchParams }: { searchParams: Promise<{ 
       <p>
         Last opp til privat gjennomgang. {audioOnly
           ? "Du kan godkjenne dine egne MP3-filer."
+          : user.role !== "publisher"
+          ? "En publiseringsansvarlig må godkjenne filen."
           : site === "kirke"
-          ? "En publiseringsansvarlig kan godkjenne egne MP3-filer. Bilder må godkjennes av en annen publiseringsansvarlig."
-          : user.role === "publisher"
-          ? "Du kan godkjenne bilder du selv har lastet opp. Egne lydfiler må godkjennes av en annen publiseringsansvarlig."
-          : "En publiseringsansvarlig må godkjenne filen."}
+          ? "Du kan godkjenne bilder og MP3-filer du selv har lastet opp."
+          : "Du kan godkjenne bilder du selv har lastet opp. Egne lydfiler må godkjennes av en annen publiseringsansvarlig."}
       </p>
       {uploadsReady ? (
         <Upload site={site} audioOnly={audioOnly} />

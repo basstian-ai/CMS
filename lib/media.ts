@@ -37,7 +37,7 @@ export function canApproveMedia(
   return editor.role === "publisher" && (
     editor.id !== file.author ||
     (editor.site === "kirke" && file.type === "audio/mpeg") ||
-    (editor.site === "skole" && file.type.startsWith("image/"))
+    file.type.startsWith("image/")
   );
 }
 
