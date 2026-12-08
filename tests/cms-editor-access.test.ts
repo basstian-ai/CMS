@@ -162,6 +162,9 @@ test("CMS-tilgang krever administrator og følger kontoens gjeldende tildeling",
   assert.equal(await activePublisher("skole", oldSchoolId), false);
   await assert.rejects(login("skole", oldSchoolId, "", "", "test"), { status: 403 });
   delete process.env.BK_SUPABASE_SCHOOL_ADMIN_IDS;
+  assert.throws(() => editorConfig("skole"), { status: 503 });
+  await assert.rejects(login("skole", oldSchoolId, "", "", "test"), { status: 403 });
+  delete process.env.BK_CMS_MANAGE_USERS;
   assert.equal(editorConfig("skole"), null);
   assert.equal(await activePublisher("skole", oldSchoolId), true);
 });

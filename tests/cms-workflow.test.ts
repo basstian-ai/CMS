@@ -132,6 +132,13 @@ test("MCP publiserer nye nyheter med personlig tilgang og journal", async () =>
     process.env.BK_SITE = "skole";
     assert.ok(!(await list(codexToken)).includes("publish_news"));
     assert.match(await invoke(codexToken, "publish_news", direct), /^403 /);
+    const accounts = JSON.parse(process.env.BK_CMS_USERS);
+    accounts[0].assistants[0].publishSites = ["kirke", "skole"];
+    process.env.BK_CMS_USERS = JSON.stringify(accounts);
+    assert.ok((await list(codexToken)).includes("publish_news"));
+    const schoolNews = await invoke(codexToken, "publish_news", direct);
+    assert.equal(schoolNews.url, "https://www.bykirkenkulturskole.no" + news.path);
+    assert.equal((await getRevisions(site, schoolNews.id)).length, 0);
     process.env.BK_SITE = site;
 
     const published = await invoke(codexToken, "publish_news", direct);
@@ -215,6 +222,19 @@ test("MCP publiserer sider og redigerer toppmenyen og hamburgermenyen uavhengig"
     assert.ok(!(await toolNames(chatgpt)).includes("publish_page"));
     assert.match(await call("publish_menu"), /^403 /);
     assert.match(await call("unpublish_content"), /^403 /);
+    const accounts = JSON.parse(process.env.BK_CMS_USERS);
+    accounts[0].assistants[0].publishSites = ["kirke", "skole"];
+    process.env.BK_CMS_USERS = JSON.stringify(accounts);
+    const schoolPage = await call("publish_page", {
+      requestId: "ny-skoleside", reason: "Publiser side", item: { title: "Skoleside", path: "/skoleside", body: "Tekst" },
+    });
+    assert.equal(schoolPage.url, "https://www.bykirkenkulturskole.no/skoleside");
+    const schoolMenu = await call("get_menu");
+    const menuUpdate = await call("publish_menu", { id: schoolMenu.id, baseRevision: schoolMenu.baseRevision,
+      requestId: "endre-skolemeny", reason: "Oppdater meny", links: [{ label: "Skoleside", url: "/skoleside" }] });
+    assert.equal(menuUpdate.url, "https://www.bykirkenkulturskole.no/");
+    assert.equal((await call("unpublish_content", { id: schoolPage.id, baseRevision: schoolPage.revision,
+      requestId: "avpubliser-skoleside", reason: "Trekk tilbake" })).state, "withdrawn");
     process.env.BK_SITE = site;
 
     const found = await call("search_content", { query: "/om-oss" });

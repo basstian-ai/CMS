@@ -64,11 +64,11 @@ I utvikling leses kontolisten fra `.bk-local/users.json`. I produksjon settes in
 
 ## Bruk Codex, ChatGPT og Claude
 
-Verktøyadressen er `https://<nettsted>/api/assistant`. Serveren tilbyr MCP over HTTP med JSON-svar. Meldinger sendes med metode POST. En redaktørkonto må ha en egen assistenttildeling i **BK_CMS_USERS**. Tildelingen knytter tilgangen til personen, nettstedene på kontoen og klienten, for eksempel Claude. Med vanlig forslagstilgang kan klienten lese delte, publiserte innholdselementer, foreslå endringer i delt innhold og foreslå nytt innhold. På Bykirken kan egne rettigheter gi videre tilgang til publiserte sider, nyheter eller menyer som trengs til de aktuelle handlingene. Private rapporter, skjema, upubliserte kildetekster, brukerlister og journal kan ikke hentes via verktøyet.
+Verktøyadressen er `https://<nettsted>/api/assistant`. Serveren tilbyr MCP over HTTP med JSON-svar. Meldinger sendes med metode POST. En redaktørkonto må ha en egen assistenttildeling i **BK_CMS_USERS**. Tildelingen knytter tilgangen til personen, nettstedene på kontoen og klienten, for eksempel Claude. Med vanlig forslagstilgang kan klienten lese delte, publiserte innholdselementer, foreslå endringer i delt innhold og foreslå nytt innhold. På begge nettsteder kan egne rettigheter gi videre tilgang til publiserte sider, nyheter eller menyer som trengs til de aktuelle handlingene. Private rapporter, skjema, upubliserte kildetekster, brukerlister og journal kan ikke hentes via verktøyet.
 
 **Personlig Bearer-token.** For klienter som støtter dette, opprett et eget token ved å kjøre eksempelvis `node scripts/cms-assistant.mjs skribent codex offentlig-innholds-id`. Installer tokenet gjennom klientens hemmelighetslager. Listen kan stå tom hvis brukeren bare skal foreslå nytt innhold. Samme prosess kan brukes med klientnavn `claude` eller `chatgpt` når tilkoblingsmåten støtter Bearer. Last opp den oppdaterte **BK_CMS_USERS**-listen og rull ut. Kopier aldri tokenet til chat eller et delt repo.
 
-**Innebygd OAuth for ChatGPT, Claude og Codex.** Den samme personlige CMS-innloggingen og engangskoden kan brukes til klientens MCP-tilkobling. Først opprettes personen med kontokommandoen ovenfor. Samtykket gis mens du er logget inn med denne kontoen fra **BK_CMS_USERS**. En e-postinnlogging uten oppføring og assistenttildeling i kontolisten får «Manglende tillatelse.» Der Kulturskolen bruker e-postinnlogging, er passordinnloggingen stengt. Bruk da personlig Bearer-token. I klientens oppsett velges OAuth med manuelt registrert klient. Kopier den eksakte HTTPS-returadressen klienten viser og kjør:
+**Innebygd OAuth for ChatGPT, Claude og Codex.** Den samme personlige CMS-innloggingen og engangskoden kan brukes til klientens MCP-tilkobling. Først opprettes personen med kontokommandoen ovenfor. Ved e-postinnlogging må assistentkontoens ID i **BK_CMS_USERS** være den samme som brukerens Supabase-ID. Logg inn med e-postlenke og tofaktor fra samtykkesiden, og gå tilbake til den opprinnelige fanen for å godkjenne klienten. Personlig Bearer-token støttes også. I klientens oppsett velges OAuth med manuelt registrert klient. Kopier den eksakte HTTPS-returadressen klienten viser og kjør:
 
 ```sh
 node scripts/cms-oauth-client.mjs skribent chatgpt 'https://<eksakt-returadresse-fra-klienten>' offentlig-innholds-id
@@ -78,9 +78,9 @@ Erstatt klientnavn og returadresse for Claude eller Codex. Sett **BK_ASSISTANT_R
 
 **Eksisterende identitetsleverandør.** Alternativt kan organisasjonen bruke sin godkjente OAuth-leverandør. Registrer den aktuelle klientens faktiske returadresse og bruk Authorization Code med PKCE. Sett **BK_ASSISTANT_ISSUER** til den eksakte utstederen, **BK_ASSISTANT_JWKS_URL** til leverandørens HTTPS-nøkkelsett og **BK_ASSISTANT_RESOURCE** til MCP-endepunktets offentlige HTTPS-adresse. Tilbyderens tilgangstoken må være signert med RS256 og ha riktig utsteder, audience, utløp, scope `bk:propose`, stabil brukeridentitet i `sub` og klientidentitet i `client_id` eller `azp`. På brukeroppføringen angis `oauthSub` og en oppføring i `assistants` med `client`, `oauthClientId` og `shareIds`. Sett egne klientregistreringer, ressursadresser og tilganger per nettsted/miljø. Discovery finnes på `/.well-known/oauth-protected-resource/api/assistant`. Klientens plan og administrator kan kreve særskilt aktivering av egne MCP-integrasjoner. [MCP-autorisasjon](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization) · [HTTP-transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
 
-### Direkte publisering av nyheter på Bykirken
+### Direkte publisering av nyheter
 
-Rettighetene til direkte publisering, menyendring og avpublisering gjelder Bykirken. De følger den enkelte assistenttildelingen, og kontoen må ha `"kirke": "publisher"` under `sites` i **BK_CMS_USERS**. Tilkoblingens verktøyliste viser hvilke rettigheter den har.
+Direkte publisering, menyendring og avpublisering krever rollen `publisher` på det aktuelle nettstedet under kontoens `sites` i **BK_CMS_USERS**. Angi nettstedene for de direkte rettighetene på den enkelte assistenttildelingen med for eksempel `"publishSites": ["skole"]` eller `"publishSites": ["kirke", "skole"]`. Utelates feltet, gjelder direkte rettigheter bare kirken, som i tidligere versjoner. Tilkoblingens verktøyliste viser hvilke rettigheter den har.
 
 For å gi en personlig assistenttilkobling tilgang til å publisere nye nyheter, sett `"publishNews": true` på den aktuelle oppføringen i `assistants`. Oppdater produksjonskonfigurasjonen og rull ut. Ved innebygd OAuth må eieren koble til på nytt etter at kontokonfigurasjonen er endret. Oppdater verktøylisten i klienten etter utrulling.
 
@@ -88,7 +88,7 @@ For å gi en personlig assistenttilkobling tilgang til å publisere nye nyheter,
 
 ### Direkte side- og menyredigering
 
-Sett `"publishPages": true` og `"publishMenu": true` på den samme personlige klientoppføringen i `assistants` for å gi klienten disse rettighetene. Begge krever `"kirke": "publisher"` under `sites`. Rull ut oppdatert konfigurasjon, koble til på nytt ved innebygd OAuth og last inn verktøylisten i klienten. Tilgangene kan tildeles og trekkes tilbake hver for seg.
+Sett `"publishPages": true` og `"publishMenu": true` på den samme personlige klientoppføringen i `assistants` for å gi klienten disse rettighetene. Rull ut oppdatert konfigurasjon, koble til på nytt ved innebygd OAuth og last inn verktøylisten i klienten. Tilgangene kan tildeles og trekkes tilbake hver for seg.
 
 `publish_page` kan publisere en ny side, endre en publisert side eller publisere et eget forslag. Bruk `search_content` og `get_content` for å finne den publiserte siden og grunnrevisjonen. Oppgi bare feltene som skal endres. Felter som utelates, beholdes. En kladd, et annet forslag til godkjenning eller en planlagt revisjon stanser direkte sidepublisering. Forsiden har egen redigering i CMS.
 
@@ -96,7 +96,7 @@ Sett `"publishPages": true` og `"publishMenu": true` på den samme personlige kl
 
 ### Avpublisering og fjerning av menypunkter
 
-Sett `"withdrawContent": true` på den personlige klientoppføringen for å gi tilgang til `unpublish_content` på bykirken.no. Rull ut oppdatert konfigurasjon, koble til på nytt ved innebygd OAuth og last inn verktøylisten i klienten. Bruk `search_content` og `get_content` for å finne en publisert nyhet eller vanlig side og grunnrevisjonen. Forsiden og hovedmenyen har egne redigeringsfunksjoner. Avpublisering fjerner innholdet fra nettstedet og beholder historikken i CMS. En kladd, et forslag til godkjenning eller en planlagt revisjon stanser avpublisering.
+Sett `"withdrawContent": true` på den personlige klientoppføringen for å gi tilgang til `unpublish_content` på det valgte nettstedet. Rull ut oppdatert konfigurasjon, koble til på nytt ved innebygd OAuth og last inn verktøylisten i klienten. Bruk `search_content` og `get_content` for å finne en publisert nyhet eller vanlig side og grunnrevisjonen. Forsiden og hovedmenyen har egne redigeringsfunksjoner. Avpublisering fjerner innholdet fra nettstedet og beholder historikken i CMS. En kladd, et forslag til godkjenning eller en planlagt revisjon stanser avpublisering.
 
 `remove_menu_item` bruker den eksisterende `publishMenu`-rettigheten. Hent menyen med `get_menu`, og oppgi den eksakte lenkeadressen og hvilken av menyene menypunktet skal fjernes fra. Øvrige punkter beholder rekkefølgen sin. Siden lenken peker til, håndteres med en egen publiseringshandling.
 

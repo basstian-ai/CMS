@@ -204,8 +204,7 @@ export function canonicalPath(path: string) {
   return path.replace(/\/+$/, "").toLowerCase().normalize("NFC");
 }
 export function assistantCanWithdraw(item: ContentItem) {
-  return item.site === "kirke" &&
-    (item.kind === "post" || (item.kind === "page" && !sectionPaths.has(canonicalPath(item.path))));
+  return item.kind === "post" || (item.kind === "page" && !sectionPaths.has(canonicalPath(item.path)));
 }
 
 export function nextRevision(args: {
@@ -235,15 +234,14 @@ export function nextRevision(args: {
   if (assistantWithdrawal) {
     const item = current?.item ?? seed;
     if (!item || !assistantCanWithdraw(item) || args.value)
-      fail(403, "Assistenten kan avpublisere sider og nyheter på Bykirken.");
+      fail(403, "Assistenten kan avpublisere sider og nyheter på nettstedet.");
     if (current && ["draft", "review", "scheduled"].includes(current.stage))
       fail(409, "Det finnes en annen redaksjonell endring. Gjennomgå den før avpublisering.");
   }
   if (assistantPublication) {
     const existing = current?.item ?? seed;
     const item = args.value ?? existing;
-    if (!item || item.site !== "kirke")
-      return fail(403, "Direkte publisering gjelder Bykirken.");
+    if (!item) return fail(422, "Oppgi innholdet som skal publiseres.");
     const path = canonicalPath(item.path);
     const ownProposal = current?.stage === "review" &&
       current.actor === actor.id && current.source === actor.client &&
@@ -253,7 +251,7 @@ export function nextRevision(args: {
     if (item.kind === "post") {
       if (!actor.publishNews || seed || !/^\/nyheter\/[^/]+$/.test(path) ||
           (current ? args.value || !ownProposal || current.publishedVersion !== null : !args.value))
-        fail(403, "Assistenten kan bare publisere nye nyheter på Bykirken.");
+        fail(403, "Assistenten kan bare publisere nye nyheter på nettstedet.");
     } else {
       const editingMenu = path === "/hovedmeny";
       if (item.kind !== "page" || (existing && existing.kind !== "page") ||

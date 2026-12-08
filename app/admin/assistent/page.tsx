@@ -1,5 +1,6 @@
 import { getSite } from "../../../lib/site";
 import { currentEditor, localGrant } from "../../../lib/cms/auth";
+import { editorConfig, usesSchoolEmailLogin } from "../../../lib/cms/editor-accounts";
 import { unpack } from "../../../lib/cms/oauth-local";
 import LoginForm from "../login/form";
 import { PasswordLoginHelp } from "../login/help";
@@ -26,9 +27,16 @@ export default async function Consent({
     return (
       <section className="bk-login">
         <h1>Logg inn</h1>
-        <PasswordLoginHelp />
         <p>Bekreft kontoen din før du kobler til {a.name}.</p>
-        <LoginForm report={false} returnHere />
+        {editorConfig(site) && (
+          <p><a href="/admin/login" target="_blank" rel="noopener">Logg inn med e-post i en ny fane</a>.
+            Når du har bekreftet engangskoden, går du tilbake hit og{" "}
+            <a href={"/admin/assistent?request=" + encodeURIComponent(req)}>fortsetter til samtykke</a>.</p>
+        )}
+        {!usesSchoolEmailLogin(site) && <>
+          <PasswordLoginHelp />
+          <LoginForm report={false} returnHere />
+        </>}
       </section>
     );
   const grant = await localGrant(site, u.id, a.id);
@@ -53,7 +61,7 @@ export default async function Consent({
         offentlige dokumenter. Assistenten kan sende inn endringsforslag.
       </p>
       {grant.publishNews && (
-        <p>Klienten kan også publisere nye nyheter direkte på bykirken.no.</p>
+        <p>Klienten kan også publisere nye nyheter direkte på dette nettstedet.</p>
       )}
       {grant.publishPages && <p>Klienten kan publisere og redigere sider direkte.</p>}
       {grant.publishMenu && <p>Klienten kan oppdatere hovedmenyen og hamburgermenyen direkte.</p>}

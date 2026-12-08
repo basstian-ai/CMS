@@ -119,7 +119,7 @@ const tools = [
 const publishNewsTool = {
   ...tool(
     "publish_news",
-    "Publiser en ny nyhet på bykirken.no med en gang. Bruk bare når brukeren uttrykkelig ber om å publisere. Oppgi enten item med stien /nyheter/<navn>, eller id og baseRevision for ditt eget uendrede forslag til en ny nyhet. Gjenbruk requestId ved nytt forsøk.",
+    "Publiser en ny nyhet på dette nettstedet med en gang. Bruk bare når brukeren uttrykkelig ber om å publisere. Oppgi enten item med stien /nyheter/<navn>, eller id og baseRevision for ditt eget uendrede forslag til en ny nyhet. Gjenbruk requestId ved nytt forsøk.",
     {
       id: strings,
       baseRevision: { type: "integer", minimum: 1 },
@@ -145,7 +145,7 @@ const publishNewsTool = {
 const publishPageTool = {
   ...tool(
     "publish_page",
-    "Publiser en ny side, oppdater en publisert side eller publiser ditt eget forslag på bykirken.no. Bruk bare når brukeren uttrykkelig ber om publisering. For en ny side oppgir du item med tittel, sti og innhold. For en eksisterende side bruker du id og baseRevision fra get_content eller get_status og sender bare feltene du vil endre i item. Utelat item for å publisere eget forslag uendret. Gjenbruk requestId ved nytt forsøk.",
+    "Publiser en ny side, oppdater en publisert side eller publiser ditt eget forslag på dette nettstedet. Bruk bare når brukeren uttrykkelig ber om publisering. For en ny side oppgir du item med tittel, sti og innhold. For en eksisterende side bruker du id og baseRevision fra get_content eller get_status og sender bare feltene du vil endre i item. Utelat item for å publisere eget forslag uendret. Gjenbruk requestId ved nytt forsøk.",
     {
       id: strings,
       baseRevision: number,
@@ -164,7 +164,7 @@ const publishPageTool = {
 const unpublishTool = {
   ...tool(
     "unpublish_content",
-    "Avpubliser en eksisterende side eller nyhet på bykirken.no. Bruk bare når brukeren uttrykkelig ber om avpublisering. Hent ID og grunnrevisjon med search_content og get_content. Avpublisering beholder CMS-historikken. Menypunkter må fjernes separat når brukeren ber om det. Gjenbruk requestId ved nytt forsøk.",
+    "Avpubliser en eksisterende side eller nyhet på dette nettstedet. Bruk bare når brukeren uttrykkelig ber om avpublisering. Hent ID og grunnrevisjon med search_content og get_content. Avpublisering beholder CMS-historikken. Menypunkter må fjernes separat når brukeren ber om det. Gjenbruk requestId ved nytt forsøk.",
     { id: strings, baseRevision: number, requestId: strings, reason: strings },
     ["id", "baseRevision", "requestId", "reason"],
   ),
@@ -175,7 +175,7 @@ const menuTools = [
   {
     ...tool(
       "get_menu",
-      "Hent Bykirkens publiserte hovedmeny og hamburgermeny i gjeldende rekkefølge, med ID og grunnrevisjon.",
+      "Hent nettstedets publiserte hovedmeny og hamburgermeny i gjeldende rekkefølge, med ID og grunnrevisjon.",
       {},
     ),
     annotations: { readOnlyHint: true, openWorldHint: true },
@@ -183,7 +183,7 @@ const menuTools = [
   {
     ...tool(
       "publish_menu",
-      "Publiser endringer i menyen på bykirken.no. Bruk bare når brukeren uttrykkelig ber om å endre menyen. Bruk get_menu først. Oppgi links for hovedmenyen eller flyoutLinks for hamburgermenyen. For hver meny du endrer sender du hele listen i ønsket rekkefølge. Behold punktene brukeren ikke ba om å endre. For å plassere en side sist i hamburgermenyen, legg den sist i flyoutLinks. Gjenbruk requestId ved nytt forsøk.",
+      "Publiser endringer i menyen på dette nettstedet. Bruk bare når brukeren uttrykkelig ber om å endre menyen. Bruk get_menu først. Oppgi links for hovedmenyen eller flyoutLinks for hamburgermenyen. For hver meny du endrer sender du hele listen i ønsket rekkefølge. Behold punktene brukeren ikke ba om å endre. For å plassere en side sist i hamburgermenyen, legg den sist i flyoutLinks. Gjenbruk requestId ved nytt forsøk.",
       {
         id: strings,
         baseRevision: number,

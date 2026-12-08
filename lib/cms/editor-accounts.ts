@@ -18,8 +18,7 @@ function configuredIds(value: string | undefined) {
 }
 
 export function usesSchoolEmailLogin(site: Site) {
-  return site === "skole" && process.env.BK_CMS_MANAGE_USERS === "1" &&
-    Boolean(process.env.BK_SUPABASE_SCHOOL_ADMIN_IDS?.trim());
+  return site === "skole" && process.env.BK_CMS_MANAGE_USERS === "1";
 }
 
 export function editorConfig(site: Site) {
