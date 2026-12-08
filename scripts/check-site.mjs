@@ -60,8 +60,18 @@ await check("Blokkert anonym synk", "/api/calendar/sync", (r) =>
 );
 await check("Nettstedskart", "/sitemap.xml", async (r) => {
   status(r);
-  if (!(await r.text()).includes("<urlset"))
-    throw Error("Ugyldig nettstedskart");
+  const xml = await r.text();
+  if (!xml.includes("<urlset")) throw Error("Ugyldig nettstedskart");
+  if (site === "kirke") {
+    const article = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), ([, url]) => new URL(url))
+      .find(url => decodeURI(url.pathname) === "/bibelkvelder-i-bykirken-✨");
+    if (!article) throw Error("Bibelkvelder i Bykirken mangler i nettstedskartet");
+    await check("Bibelkvelder fra nettstedskartet", article.pathname, async (response) => {
+      status(response);
+      if (!/<h1\b[^>]*>Bibelkvelder i Bykirken ✨<\/h1>/.test(await response.text()))
+        throw Error("Nettstedskartlenken åpnet feil artikkel");
+    });
+  }
 });
 if (site === "kirke") {
   await check(
