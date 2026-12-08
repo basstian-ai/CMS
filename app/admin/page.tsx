@@ -75,7 +75,7 @@ export default async function Dashboard({
   return (
     <>
       <div className="bk-account">
-        <span>{user.name} <span aria-hidden="true">·</span> {sermonOnly ? "Taleredaktør" : user.role === "publisher" ? "Publiseringsansvarlig" : "Skribent"}</span>
+        <span>{user.name} <span aria-hidden="true">·</span> {sermonOnly ? "Taleredaktør" : user.role === "publisher" ? "Redaktør" : "Skribent"}</span>
         <form action="/api/editor/logout" method="post"><button className="bk-quiet">Logg ut</button></form>
       </div>
       <div className="bk-heading">

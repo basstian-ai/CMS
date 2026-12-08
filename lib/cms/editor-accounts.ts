@@ -156,10 +156,13 @@ export async function supabaseEditor(site: Site, id: string): Promise<Editor | n
   const account = cfg.manageUsers
     ? await accountById(cfg, id)
     : await legacyAccount(cfg, id);
-  if (!account?.confirmed || account.banned || account.role === "disabled") return null;
+  if (!account?.confirmed || account.banned) return null;
+  const grant = account.role;
+  if (grant !== "administrator" && grant !== "publisher" && grant !== "writer" &&
+      !(site === "kirke" && grant === "sermon-publisher")) return null;
   return {
     id, site, name: account.email,
-    role: account.role === "administrator" ? "publisher" : account.role,
+    role: "publisher",
     manageUsers: cfg.manageUsers && account.role === "administrator",
     accessRevision: account.revision ?? undefined,
   };
@@ -192,9 +195,8 @@ export async function listEditorAccounts(site: Site, actor: Editor) {
     .sort((a, b) => a.email.localeCompare(b.email, "nb"));
 }
 
-function grantRole(site: Site, value: unknown, allowDisabled: boolean): GrantRole {
-  const role = editorRoles.find((role) => role === value);
-  if (role && (role !== "sermon-publisher" || site === "kirke")) return role;
+function grantRole(value: unknown, allowDisabled: boolean): GrantRole {
+  if (value === "publisher") return value;
   if (value === "disabled" && allowDisabled) return value;
   return fail(422, "Velg en gyldig rolle.");
 }
@@ -212,7 +214,7 @@ async function saveGrant(
 export async function addEditorAccount(site: Site, actor: Editor | null, emailValue: unknown, roleValue: unknown) {
   const { cfg, actor: administrator } = managementConfig(site, actor);
   const email = editorEmail(emailValue);
-  const role = grantRole(site, roleValue, false);
+  const role = grantRole(roleValue, false);
   let records = await readAccounts(cfg, { email });
   if (!records.length) {
     await editorAuthRequest<AuthUser>(cfg, "/auth/v1/admin/users", {
@@ -232,7 +234,7 @@ export async function changeEditorAccess(
   site: Site, actor: Editor | null, id: unknown, roleValue: unknown, revision: unknown,
 ) {
   const { cfg, actor: administrator } = managementConfig(site, actor);
-  const role = grantRole(site, roleValue, true);
+  const role = grantRole(roleValue, true);
   if (typeof id !== "string" || !editorIdPattern.test(id) ||
       (revision !== "" && (typeof revision !== "string" || !editorIdPattern.test(revision))))
     return fail(422, "Ugyldig bruker eller tilgang.");

@@ -48,7 +48,6 @@ test("CMS-tilgang krever administrator og følger kontoens gjeldende tildeling",
   const existing = account(existingId, "allerede@example.com", true);
   const accounts = [owner, schoolOwner, legacy, existing];
   const grants = new Map<string, { grant_role: string; revision: string }>();
-  const churchGrant = (id: string) => grants.get("preview:kirke:" + id)!;
   let authCreates = 0;
   t.mock.method(globalThis, "fetch", async (input: URL, init: RequestInit) => {
     assert.equal(new Headers(init.headers).get("apikey"), env.SUPABASE_SECRET_KEY);
@@ -85,7 +84,7 @@ test("CMS-tilgang krever administrator og følger kontoens gjeldende tildeling",
   const admin = (await supabaseEditor("kirke", adminId))!;
   const writer = (await supabaseEditor("kirke", legacyId))!;
   assert.equal(admin.manageUsers, true);
-  assert.equal(writer.role, "writer");
+  assert.equal(writer.role, "publisher");
   assert.equal(writer.accessRevision, undefined);
 
   await assert.rejects(addEditorAccount("kirke", writer, email, "publisher"), { status: 403 });
@@ -98,7 +97,7 @@ test("CMS-tilgang krever administrator og følger kontoens gjeldende tildeling",
 
   await addEditorAccount("kirke", admin, "  NY@example.com ", "publisher");
   assert.equal(authCreates, 1);
-  await assert.rejects(addEditorAccount("kirke", admin, email, "writer"), { status: 409 });
+  await assert.rejects(addEditorAccount("kirke", admin, email, "writer"), { status: 422 });
   const cfg = editorConfig("kirke")!;
   assert.equal((await editorAccountForLogin(cfg, email))?.confirmed, false);
   assert.equal(await supabaseEditor("kirke", newId), null);
@@ -109,8 +108,8 @@ test("CMS-tilgang krever administrator og følger kontoens gjeldende tildeling",
   assert.equal(publisher.manageUsers, false);
   assert.equal((await listEditorAccounts("kirke", admin)).length, 3);
   assert.equal(await supabaseEditor("kirke", existingId), null);
-  await addEditorAccount("kirke", admin, existing.email, "writer");
-  assert.equal((await supabaseEditor("kirke", existingId))?.role, "writer");
+  grants.set("preview:kirke:" + existingId, { grant_role: "writer", revision: randomUUID() });
+  assert.equal((await supabaseEditor("kirke", existingId))?.role, "publisher");
   assert.equal(authCreates, 1);
 
   await changeEditorAccess("kirke", admin, legacyId, "disabled", "");
@@ -119,10 +118,10 @@ test("CMS-tilgang krever administrator og følger kontoens gjeldende tildeling",
 
   await changeEditorAccess("kirke", admin, newId, "disabled", publisher.accessRevision);
   assert.equal(await supabaseEditor("kirke", newId), null);
-  await assert.rejects(changeEditorAccess("kirke", admin, newId, "writer", publisher.accessRevision), { status: 409 });
-  await changeEditorAccess("kirke", admin, newId, "sermon-publisher", churchGrant(newId).revision);
+  await assert.rejects(changeEditorAccess("kirke", admin, newId, "publisher", publisher.accessRevision), { status: 409 });
+  grants.set("preview:kirke:" + newId, { grant_role: "sermon-publisher", revision: randomUUID() });
   const restored = await supabaseEditor("kirke", newId);
-  assert.equal(restored?.role, "sermon-publisher");
+  assert.equal(restored?.role, "publisher");
   assert.notEqual(restored?.accessRevision, publisher.accessRevision);
 
   const schoolCfg = editorConfig("skole")!;
@@ -138,13 +137,18 @@ test("CMS-tilgang krever administrator og følger kontoens gjeldende tildeling",
   await assert.rejects(addEditorAccount("skole", schoolAdmin, existing.email, "sermon-publisher"), { status: 422 });
 
   await addEditorAccount("skole", schoolAdmin, existing.email, "publisher");
+  assert.equal(grants.get("preview:skole:" + existingId)?.grant_role, "publisher");
   assert.equal(authCreates, 1);
   assert.equal((await editorAccountForLogin(schoolCfg, existing.email))?.role, "publisher");
   const schoolPublisher = (await supabaseEditor("skole", existingId))!;
   assert.equal(schoolPublisher.role, "publisher");
   assert.equal(schoolPublisher.manageUsers, false);
   assert.equal(await activePublisher("skole", existingId), true);
-  assert.equal((await supabaseEditor("kirke", existingId))?.role, "writer");
+  existing.banned = true;
+  assert.equal(await supabaseEditor("skole", existingId), null);
+  assert.equal(await supabaseEditor("kirke", existingId), null);
+  existing.banned = false;
+  assert.equal((await supabaseEditor("kirke", existingId))?.role, "publisher");
   assert.deepEqual(new Set((await listEditorAccounts("skole", schoolAdmin)).map(({ id }) => id)),
     new Set([existingId, schoolAdminId]));
   await assert.rejects(changeEditorAccess("skole", schoolAdmin, existingId, "sermon-publisher",
@@ -153,7 +157,7 @@ test("CMS-tilgang krever administrator og følger kontoens gjeldende tildeling",
   assert.equal(await editorAccountForLogin(schoolCfg, existing.email), null);
   assert.equal(await supabaseEditor("skole", existingId), null);
   assert.equal(await activePublisher("skole", existingId), false);
-  assert.equal((await supabaseEditor("kirke", existingId))?.role, "writer");
+  assert.equal((await supabaseEditor("kirke", existingId))?.role, "publisher");
 
   assert.equal(await activePublisher("skole", oldSchoolId), false);
   await assert.rejects(login("skole", oldSchoolId, "", "", "test"), { status: 403 });

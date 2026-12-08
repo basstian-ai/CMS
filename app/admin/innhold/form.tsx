@@ -6,7 +6,6 @@ import {
   canDiscardDraft,
   canPublishDirectly,
   canonicalPath,
-  needsAnotherPublisher,
   type Change,
   type Revision,
   type Role,
@@ -78,8 +77,8 @@ export default function EditorForm({
   const displayStage = stage === "discarded" && baseline ? "published" : stage;
   const isNew = !version && !seed;
   const sermonOnly = role === "sermon-publisher";
-  const showDirectPublish = canPublishDirectly({ id: actor, role }, value, history) &&
-    (isNew || dirty || stage === "draft" || stage === "review");
+  const showDirectPublish = canPublishDirectly({ id: actor, role }, history) &&
+    (isNew || dirty || stage === "draft");
   const lockedAddress =
     !!section || publishedAddressLocked(item.site, seed, history);
   const archive = seed?.kind === "sermon";
@@ -264,7 +263,6 @@ export default function EditorForm({
       wait(false);
     }
   }
-  const needsOther = head && needsAnotherPublisher(head, actor);
   return (
     <>
       <Link onNavigate={local.guard} className="bk-back" href="/admin">
@@ -646,7 +644,7 @@ export default function EditorForm({
         </form>
         <aside className="bk-side" id="publisering">
           <h2>Publisering</h2>
-          <PublishingHelp role={role} stage={stage} needsOther={!!needsOther} dirty={dirty} direct={showDirectPublish} />
+          <PublishingHelp role={role} stage={stage} dirty={dirty} direct={showDirectPublish} />
           <p>
             {version
               ? "Versjon " + version
@@ -701,7 +699,7 @@ export default function EditorForm({
             <>
               {!showDirectPublish && (
                 <button
-                  disabled={busy || dirty || needsOther}
+                  disabled={busy || dirty}
                   onClick={() => act("publish")}
                 >
                   Godkjenn og publiser
@@ -719,16 +717,11 @@ export default function EditorForm({
                   </label>
                   <button
                     className="bk-secondary"
-                    disabled={busy || dirty || needsOther || !when}
+                    disabled={busy || dirty || !when}
                     onClick={() => act("schedule")}
                   >
                     Godkjenn og planlegg
                   </button>
-                  {needsOther && (
-                    <small>{showDirectPublish
-                      ? "Planlegging krever godkjenning fra en annen publiseringsansvarlig."
-                      : "En annen person må godkjenne endringen din."}</small>
-                  )}
                   <button
                     className="bk-secondary"
                     disabled={busy || dirty}

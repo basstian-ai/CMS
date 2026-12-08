@@ -17,15 +17,13 @@ export default async function Users() {
       <h1>Brukere</h1>
       <PageHelp>
         <ul>
-          <li><strong>Skribent</strong> redigerer innhold og sender det til godkjenning.</li>
-          <li><strong>Publiseringsansvarlig</strong> kan publisere egne sider og nyheter direkte og godkjenne innhold fra andre.</li>
-          {site === "kirke" && <li><strong>Taleredaktør</strong> kan laste opp lyd og publisere egne, nye taler.</li>}
+          <li><strong>Redaktør</strong> kan redigere og publisere innhold og godkjenne egne opplastinger.</li>
           <li>Velg <strong>Sperret</strong> og lagre for å stenge brukerens tilgang til redaksjonen.</li>
         </ul>
       </PageHelp>
       <section className="bk-panel" aria-labelledby="add-user">
         <h2 id="add-user">Legg til bruker</h2>
-        <UserAccessForm site={site} />
+        <UserAccessForm />
       </section>
       <section className="bk-library" aria-labelledby="users-list">
         <h2 id="users-list">Brukeroversikt</h2>
@@ -38,7 +36,7 @@ export default async function Users() {
               </div>
               {role === "administrator"
                 ? <span>Administrator</span>
-                : <UserAccessForm site={site} account={{ id, email, role, revision }} />}
+                : <UserAccessForm account={{ id, email, role, revision }} />}
             </li>
           ))}
         </ul>

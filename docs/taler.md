@@ -18,4 +18,4 @@
 1. Gå tilbake til [redaksjonsoversikten](https://www.bykirken.no/admin) og velg **Ny tale**. Fyll inn **Tittel**, datoen talen ble holdt i **Dato**, navnet på den som talte i **Taler** og gjerne et kort sammendrag i **Ingress**.
 2. Under **Lyd** velger du **Velg lydfil** og klikker på opptaket du nettopp godkjente.
 3. Velg **Lagre kladd** og åpne **Forhåndsvis versjon**. Sjekk tittel, dato og avspilling. Gå tilbake til redigeringen når alt ser riktig ut.
-4. Velg **Send til godkjenning** og deretter **Godkjenn og publiser**. Du gjør begge deler selv. Talen publiseres straks under [Taler](https://www.bykirken.no/taler/).
+4. Velg **Publiser nå**. Talen publiseres straks under [Taler](https://www.bykirken.no/taler/).

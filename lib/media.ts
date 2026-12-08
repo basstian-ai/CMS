@@ -34,11 +34,8 @@ export function canApproveMedia(
 ) {
   if (editor.role === "sermon-publisher")
     return editor.site === "kirke" && file.type === "audio/mpeg" && file.author === editor.id;
-  return editor.role === "publisher" && (
-    editor.id !== file.author ||
-    (editor.site === "kirke" && file.type === "audio/mpeg") ||
-    file.type.startsWith("image/")
-  );
+  return editor.role === "publisher" &&
+    (file.type === "audio/mpeg" || file.type.startsWith("image/"));
 }
 
 export async function getMedia(site: Site, path: string) {

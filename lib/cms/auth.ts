@@ -67,9 +67,9 @@ async function users(): Promise<User[]> {
   return list;
 }
 function editor(user: User | undefined, site: Site): Editor | null {
-  if (!user || !["writer", "publisher"].includes(user.sites[site] ?? ""))
-    return null;
-  return { id: user.id, name: user.name, site, role: user.sites[site]! };
+  const grant = user?.sites[site];
+  if (!user || (grant !== "writer" && grant !== "publisher")) return null;
+  return { id: user.id, name: user.name, site, role: "publisher" };
 }
 export function verifyTotp(
   secret: string,
