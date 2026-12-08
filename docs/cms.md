@@ -88,6 +88,12 @@ Sett `"publishPages": true` og `"publishMenu": true` på den samme personlige kl
 
 `get_menu` henter gjeldende toppmeny og hamburgermeny i publisert rekkefølge. `publish_menu` kan endre én eller begge listene. Den første listen styrer de opptil seks lenkene i toppmenyen. Tilpass hamburgermenyen ved å angi hele listen i ønsket rekkefølge. Før en side legges til i menyen, publiser siden og bruk nettadressen publiseringen returnerer. Endringene journalføres med bruker og klient.
 
+### Avpublisering og fjerning av menypunkter
+
+Sett `"withdrawContent": true` på den personlige klientoppføringen for å gi tilgang til `unpublish_content` på bykirken.no. Oppdater produksjonskonfigurasjonen og last inn verktøyene på nytt i ChatGPT. Bruk `search_content` og `get_content` for å finne en publisert side eller nyhet og grunnrevisjonen. Avpublisering fjerner innholdet fra nettstedet og beholder historikken i CMS. Redaksjonelle kladder og planlagte revisjoner stanser avpublisering fra pluginen.
+
+`remove_menu_item` bruker den eksisterende `publishMenu`-rettigheten. Hent menyen med `get_menu`, og oppgi den eksakte lenkeadressen og hvilken av menyene menypunktet skal fjernes fra. Øvrige punkter beholder rekkefølgen sin. Siden lenken peker til, håndteres med en egen publiseringshandling.
+
 **Redaksjonell prøve.** Koble til med personlig tilgang og be om å korte ned ingressen på en frigitt nyhet. `search_content` finner den, `get_content` leverer publiserte felt og basisrevisjon, og `propose_change` sender foreslått dokument til godkjenningskøen. Bruk en stabil `requestId` ved gjentakelse. Svaret inneholder revisjonsnummer og adresse som åpnes etter personlig CMS-innlogging. `get_status` lar klienten følge sitt eget forslag. En innlogget redaktør gjennomgår og publiserer forslaget i CMS. En ren tekstklient kan levere et ufølsomt utkast som redaktøren limer i editoren, med klientens navn i kommentaren. Før godkjent klient brukes med reelle data, gjennomfør hele prøven med syntetiske data og kontroller datavilkår og logginnstillinger.
 
 ## Kontroller i prosjektet

@@ -31,6 +31,7 @@ type AssistantBinding = {
   publishNews?: boolean;
   publishPages?: boolean;
   publishMenu?: boolean;
+  withdrawContent?: boolean;
 };
 type User = {
   oauthSub?: string;
@@ -221,6 +222,7 @@ function publishingGrants(site: Site, user: User, binding: AssistantBinding) {
     ...(binding.publishNews === true && { publishNews: true }),
     ...(binding.publishPages === true && { publishPages: true }),
     ...(binding.publishMenu === true && { publishMenu: true }),
+    ...(binding.withdrawContent === true && { withdrawContent: true }),
   };
 }
 

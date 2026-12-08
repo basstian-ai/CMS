@@ -19,4 +19,5 @@ export type ContentItem = {
   people?: Person[];
   links?: { label: string; url: string }[];
   flyoutLinks?: { label: string; url: string }[];
+  hideMainMenu?: boolean;
 };
