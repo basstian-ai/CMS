@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { usesSectionCards } from "../../lib/markdown";
 import { defaultPeople } from "../../lib/people";
 import { AboutAddress, AboutPeople } from "./about";
 import { ArticleText } from "./article-text";
@@ -36,7 +37,7 @@ export function ContentPage({
   const summary = item.summary.toLocaleLowerCase() !== item.title.toLocaleLowerCase()
     ? item.summary
     : "";
-  const cards = (item.pageLayout ?? (about ? "sections" : "reading")) === "sections";
+  const cards = usesSectionCards(item);
   return (
     <article className="bk-inner-page bk-content-page">
       <header className="bk-page-hero">

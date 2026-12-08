@@ -1,4 +1,4 @@
-import { inlineImagePattern, inlineLinkPattern, inlineUrls } from "./article-text";
+import { markdownMedia, nodeText } from "./markdown";
 import { getMap, getText, dbOp, key } from "./cms/persistence";
 import { head, del, BlobNotFoundError } from "@vercel/blob";
 import { fail } from "./cms/model";
@@ -219,7 +219,7 @@ export function managedMediaReferences(site: Site, item: ContentItem) {
   for (const value of [
     item.audio,
     item.image,
-    ...inlineUrls(item.body),
+    ...markdownMedia(item.body).map(node => node.url),
     ...(item.people ?? []).map(p => p.photo),
     ...(item.links ?? []).map((l) => l.url),
     ...(item.flyoutLinks ?? []).map((l) => l.url),
@@ -274,7 +274,7 @@ export async function hideRetiredMedia(site: Site, items: ContentItem[]) {
       (i) =>
         isBlob(i.image) ||
         isBlob(i.audio) ||
-        i.people?.some(p => isBlob(p.photo)) || inlineUrls(i.body).some(isBlob) ||
+        i.people?.some(p => isBlob(p.photo)) || markdownMedia(i.body).some(node => isBlob(node.url)) ||
         i.links?.some((l) => isBlob(l.url)) ||
         i.flyoutLinks?.some((l) => isBlob(l.url)),
     )
@@ -289,13 +289,24 @@ export async function hideRetiredMedia(site: Site, items: ContentItem[]) {
     const url = blobAddress(s);
     return !url || allowed.has(url.origin + url.pathname);
   }
+  function filterBody(body: string) {
+    let end = 0;
+    const parts: string[] = [];
+    for (const node of markdownMedia(body)) {
+      if (visible(node.url)) continue;
+      const start = node.position!.start.offset!;
+      if (start < end) continue; // An enclosing link was already removed.
+      parts.push(body.slice(end, start));
+      if (node.type === "link") {
+        parts.push(nodeText(node).replace(/[^\p{L}\p{N}\s]/gu, char => "&#" + char.codePointAt(0) + ";"));
+      }
+      end = node.position!.end.offset!;
+    }
+    return parts.join("") + body.slice(end);
+  }
   return items.map((i) => ({
     ...i,
-    body: i.body.split("\n").map((line) => {
-      const image = i.kind === "page" && inlineImagePattern.exec(line.trim());
-      if (image && !visible(image[2])) return "";
-      return line.replace(inlineLinkPattern, (match, label, url) => visible(url) ? match : label);
-    }).join("\n"),
+    body: filterBody(i.body),
     people: i.people?.map(p => visible(p.photo) ? p : { ...p, photo: undefined }),
     image: visible(i.image) ? i.image : undefined,
     audio: visible(i.audio) ? i.audio : undefined,

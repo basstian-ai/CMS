@@ -18,6 +18,8 @@ import {
 } from "../../../lib/cms/addresses";
 import { menuFor } from "../../../components/public/content";
 import { defaultPeople } from "../../../lib/people";
+import { LivePreview } from "./live-preview";
+import { usesSectionCards } from "../../../lib/markdown";
 import { BodyField, MediaField, PeopleField } from "./fields";
 import type { LibraryFile } from "../../../lib/cms/media-library";
 import { useLocalDraft, type LocalDraft } from "./local-draft";
@@ -417,11 +419,14 @@ export default function EditorForm({
           )}
           {!section && (
             <BodyField
+              item={value}
+              cards={usesSectionCards(value)}
               value={value.body}
               change={(v) => modify("body", v)}
               images={value.kind === "page" ? images : undefined}
             />
           )}
+          {!section && <LivePreview item={value} />}
           {!section && (
             <label>
               Nettadresse

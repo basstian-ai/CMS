@@ -667,12 +667,24 @@ body {
   font-size: 1rem;
   line-height: 1.65;
 }
-.bk-section-card :is(h2, h3) {
+.bk-section-card > :is(h2, h3):first-child {
   margin: 0 0 0.7rem;
   font-size: clamp(1.225rem, 2vw, 1.6rem);
   line-height: 1.2;
   text-wrap: pretty;
 }
+.bk-page-prose :is(h3, h4, h5, h6) {
+  margin: 1.25em 0 .4em;
+  font-size: 1.125em;
+  line-height: 1.35;
+}
+.bk-page-prose blockquote {
+  margin-inline: 0;
+  border-inline-start: 3px solid var(--bk-line);
+  padding-inline-start: 1em;
+}
+.bk-prose img { max-width: 100%; }
+.bk-prose pre { overflow-x: auto; }
 .bk-section-card > :last-child {
   margin-bottom: 0;
 }

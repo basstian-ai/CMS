@@ -108,6 +108,14 @@ test("MCP publiserer nye nyheter med personlig tilgang og journal", async () =>
       const result = await rpc(token, "tools/call", { name, arguments: args });
       return result.isError ? result.content[0].text : JSON.parse(result.content[0].text);
     }
+    const report = await invoke(writerToken, "check_format", {
+      body: "## PaCE Teams\n### Media-teamet\n### Lovsangsteamet\n<table>",
+      pageLayout: "sections",
+    });
+    assert.deepEqual(report.sections, [{ title: "PaCE Teams", subheadings: ["Media-teamet", "Lovsangsteamet"] }]);
+    assert.equal(report.layout, "sections");
+    assert.equal(report.warnings[0].line, 4);
+    assert.deepEqual(await auditTrail(site), []);
     const news = {
       title: "Test av direkte publisering",
       path: "/nyheter/test-direkte-mcp",
@@ -952,6 +960,11 @@ test("tilbaketrukket medium sperres atomisk ved publisering og fjernes fra synli
       links: [{ url, label: "Fil" }],
       people: [{ group: "Stab", name: "Test", role: "Ansatt", photo: url }],
     }]);
+    const [formatted] = await hideRetiredMedia(site, [{
+      ...value, body: 'Se [**bildet**](<' + url + '> "Fil") og <' + url + '>.',
+    }]);
+    assert.ok(!formatted.body.includes(url));
+    assert.match(formatted.body, /Se bildet og /);
     assert.deepEqual(filtered.links, []);
     assert.equal(filtered.body.trim(), "Se bildet.");
     assert.equal(filtered.people?.[0].photo, undefined);

@@ -643,3 +643,6 @@
 .bk-file-tile img, .bk-file-tile .bk-audio-tile { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; background: var(--bk-wash); }
 .bk-file-tile > span:last-child { padding: .65rem .75rem; font-size: .88rem; overflow-wrap: anywhere; }
 .bk-media-library .bk-panel { overflow-wrap: anywhere; }
+
+.bk-draft-viewport { max-width: 100%; overflow: hidden; }
+.bk-draft-viewport iframe { display: block; max-width: none; border: 0; transform-origin: top left; }

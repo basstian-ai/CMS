@@ -16,6 +16,7 @@ import { oauthConfig } from "../../../lib/cms/oauth";
 import { pageLayouts, type ContentItem } from "../../../lib/types";
 import { publicDestination, sectionContent } from "../../../lib/cms/addresses";
 import { hideRetiredMedia } from "../../../lib/media";
+import { formatReport, usesSectionCards } from "../../../lib/markdown";
 import { menuFor } from "../../../components/public/content";
 const strings = { type: "string" },
   number = { type: "integer", minimum: 0 };
@@ -36,11 +37,15 @@ function tool(
     },
   };
 }
+const markdownBody = {
+  type: "string", maxLength: 150000,
+  description: "Markdown: ## PaCE Teams starter et kort i seksjonsoppsett. ### Media-teamet er en underoverskrift i samme kort. Bruk H2–H6, **fet**, *kursiv*, lister, > sitat og [tekst](adresse). Sider støtter også ![alternativ tekst](bildeadresse). Bruk check_format for å kontrollere utkastet før publisering.",
+};
 const articleFields = {
   title: strings,
   path: strings,
   summary: strings,
-  body: strings,
+  body: markdownBody,
   date: strings,
   image: strings,
   links: {
@@ -56,12 +61,19 @@ const pageFields = {
   title: strings,
   path: strings,
   summary: strings,
-  body: strings,
+  body: markdownBody,
   image: strings,
   pageLayout: { enum: pageLayouts },
   links: articleFields.links,
 };
 const tools = [
+  {
+    ...tool("check_format", "Kontroller utkast uten å lagre. Returnerer seksjoner med underoverskrifter og formateringsvarsler med linjenummer. Send gjeldende sti og sideoppsett for riktig kortvisning.", {
+      body: markdownBody, pageLayout: { enum: pageLayouts }, path: strings, title: strings, summary: strings,
+      kind: { enum: ["page", "post", "sermon"] },
+    }, ["body"]),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
   tool(
     "search_content",
     "Søk i publisert innhold som er tilgjengelig for denne tilkoblingen. Søk på tittel eller nettadresse.",
@@ -269,6 +281,20 @@ async function call(
 ) {
   const { publishNews, publishPages, publishMenu, withdrawContent, ...actor } = user;
   const { site } = actor;
+  if (name === "check_format") {
+    if (typeof a.body !== "string" || a.body.length > markdownBody.maxLength ||
+      (a.pageLayout !== undefined && !pageLayouts.some(layout => layout === a.pageLayout)) ||
+      (a.kind !== undefined && !["page", "post", "sermon"].includes(String(a.kind)))) {
+      return fail(422, "Kontroller tekst, innholdstype og sideoppsett.");
+    }
+    const item: Pick<ContentItem, "site" | "kind" | "body" | "path" | "summary" | "title" | "pageLayout"> = {
+      site, kind: a.kind === "post" || a.kind === "sermon" ? a.kind : "page",
+      body: a.body, path: typeof a.path === "string" ? a.path : "",
+      summary: typeof a.summary === "string" ? a.summary : "", title: typeof a.title === "string" ? a.title : "",
+      pageLayout: pageLayouts.find(layout => layout === a.pageLayout),
+    };
+    return formatReport(item, usesSectionCards(item));
+  }
   if (name === "search_content" || name === "get_content") {
     const headBefore = name === "get_content" && safeId(a.id) ?
       (await getRevisions(site, a.id))[0] : undefined;
