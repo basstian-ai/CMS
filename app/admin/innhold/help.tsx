@@ -45,11 +45,11 @@ export function ContentHelp({ kind, section, archive, isPeople, hasAudio }: {
       <ol>
         <li>Fyll inn <strong>Tittel</strong>, en kort <strong>Ingress</strong> og teksten på siden.</li>
         {kind === "page" && (
-          <li>Under <strong>Sideoppsett</strong>, velg <strong>Leseside</strong> for sammenhengende tekst eller <strong>Seksjonskort</strong> for å dele opp teksten etter mellomtitlene.</li>
+          <li>Under <strong>Sideoppsett</strong>, velg <strong>Leseside</strong> for sammenhengende tekst eller <strong>Seksjonskort</strong> for å dele opp teksten i kort. <strong>Underoverskrift i kortet</strong> deler teksten inni samme kort.</li>
         )}
         {isPeople && <li>Åpne en person under <strong>Personer</strong> for å oppdatere navn, rolle, gruppe eller portrett.</li>}
         {kind === "post" && <li>Bruk <strong>Nyhetsdato</strong> hvis nyheten skal vises med en annen dato enn publiseringsdatoen.</li>}
-        <li>Velg <strong>Lagre kladd</strong> og åpne <strong>Forhåndsvis versjon</strong> for å sjekke resultatet.</li>
+        <li>Åpne <strong>Forhåndsvis mens du skriver</strong> for å sjekke mobil- og skrivebordsvisningen.</li>
       </ol>
     </PageHelp>
   );
@@ -65,7 +65,7 @@ export function PublishingHelp({ role, stage, dirty, direct }: {
     <PageHelp label="Hjelp med publisering">
       {direct ? (
         <ul>
-          <li>Velg <strong>Lagre kladd</strong> hvis du vil forhåndsvise endringene.</li>
+          <li>Lagre kladden for å åpne forhåndsvisningen av denne revisjonen.</li>
           <li>Velg <strong>Publiser nå</strong> for å legge endringene ut på nettstedet med en gang.</li>
         </ul>
       ) : stage === "review" && !dirty ? (

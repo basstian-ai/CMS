@@ -2,16 +2,21 @@ import { createHash } from "node:crypto";
 import { getSeedItems } from "./seed";
 import type { ContentItem, Site } from "./types";
 import { getText, readonlyPreview } from "./cms/persistence";
+import youth from "../data/ungdom.json";
 import churchAbout from "../data/om-oss.json";
 
 export const oldChurchContactId = "kirke-wp-86";
 
 function applyPageUpdates(site: Site, items: ContentItem[]): ContentItem[] {
   if (site !== "kirke") return items;
-  // Behold det kontrollerte importgrunnlaget og den redaksjonelle ID-en for /om-oss.
+  // Behold det kontrollerte importgrunnlaget og de redaksjonelle ID-ene.
   return items
     .filter((item) => item.id !== oldChurchContactId)
-    .map((item) => (item.id === "kirke-wp-700" ? { ...item, ...churchAbout } : item));
+    .map((item) => {
+      if (item.id === "kirke-wp-700") return { ...item, ...churchAbout };
+      if (item.id === "kirke-wp-845") return { ...item, ...youth, pageLayout: "sections" };
+      return item;
+    });
 }
 
 const snapshots = new Map<Site, { id: string; items: ContentItem[] }>();

@@ -1,102 +1,67 @@
-import { Fragment, type ReactNode } from "react";
-import { inlineImagePattern, inlineLinkPattern } from "../../lib/article-text";
-import {
-  safeUrl,
-  localUrl,
-  normalized,
-  publicImage,
-  type PublicItem,
-  type Locale,
-} from "./content";
-
-function inline(line: string, locale: Locale) {
-  const parts: ReactNode[] = [];
-  let end = 0;
-  for (const match of line.matchAll(inlineLinkPattern)) {
-    const url = safeUrl(match[2]);
-    parts.push(
-      line.slice(end, match.index),
-      url ? (
-        <a key={match.index} href={localUrl(url, locale)}>
-          {match[1]}
-        </a>
-      ) : (
-        match[1]
-      ),
-    );
-    end = match.index + match[0].length;
-  }
-  return [...parts, line.slice(end)];
-}
+import { createElement, Fragment, type ReactNode } from "react";
+import type { Nodes } from "mdast";
+import { parseArticle } from "../../lib/markdown";
+import { safeUrl, localUrl, publicImage, type PublicItem, type Locale } from "./content";
 
 export function ArticleText({
-  item,
-  locale,
-  cards = false,
-  heading: Heading = "h2",
+  item, locale, cards = false, heading = "h2",
 }: {
   item: PublicItem;
   locale: Locale;
   cards?: boolean;
   heading?: "h2" | "h3";
 }) {
-  const lines = item.body.split(/\r?\n/).map((line) => line.trim());
-  const introduction: ReactNode[] = [];
-  const sections: { key: number; title: ReactNode; blocks: ReactNode[] }[] = [];
-  const legacyHeadings = normalized(item.path) === "/vare-laerere";
-  let blocks = introduction;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (
-      !line ||
-      line === item.summary ||
-      line.toLowerCase() === item.title.toLowerCase()
-    )
-      continue;
-    const figure = item.kind === "page" && inlineImagePattern.exec(line);
-    if (figure) {
-      const image = publicImage({ image: figure[2] });
-      if (image) {
-        blocks.push(
-          <figure className="bk-text-image" key={i}>
-            <img src={image} alt={figure[1]} loading="lazy" decoding="async" />
-          </figure>,
-        );
+  const { introduction, sections } = parseArticle(item);
+  function render(node: Nodes): ReactNode {
+    const key = node.position?.start.offset;
+    function children() {
+      return "children" in node ? node.children.map(render) : null;
+    }
+    switch (node.type) {
+      case "text": case "html": return node.value;
+      case "heading": {
+        const depth = Math.min(6, Math.max(2, node.depth) + (heading === "h3" ? 1 : 0));
+        return createElement("h" + depth, { key }, children());
       }
-    } else if (line.startsWith("- ")) {
-      const bullets = [];
-      do {
-        bullets.push(<li key={i}>{inline(lines[i].slice(2), locale)}</li>);
-        i++;
-      } while (lines[i]?.startsWith("- "));
-      blocks.push(<ul key={i - 1}>{bullets}</ul>);
-      i--;
-    } else if (line.startsWith("## ") || (legacyHeadings && line.includes(" | "))) {
-      const title = line.startsWith("## ") ? line.slice(3) : line;
-      blocks = [];
-      sections.push({ key: i, title: inline(title, locale), blocks });
-    } else {
-      blocks.push(<p key={i}>{inline(line, locale)}</p>);
+      case "paragraph": {
+        if (node.children.length === 1 && node.children[0].type === "image") {
+          const image = render(node.children[0]);
+          return image && <figure className="bk-text-image" key={key}>{image}</figure>;
+        }
+        return <p key={key}>{children()}</p>;
+      }
+      case "strong": return <strong key={key}>{children()}</strong>;
+      case "emphasis": return <em key={key}>{children()}</em>;
+      case "blockquote": return <blockquote key={key}>{children()}</blockquote>;
+      case "list": {
+        const items = node.children.map(child => (
+          <li key={child.position?.start.offset}>{child.children.map(block =>
+            block.type === "paragraph" && !node.spread && !child.spread
+              ? <Fragment key={block.position?.start.offset}>{block.children.map(render)}</Fragment>
+              : render(block)
+          )}</li>
+        ));
+        return node.ordered ? <ol key={key} start={node.start ?? 1}>{items}</ol> : <ul key={key}>{items}</ul>;
+      }
+      case "link": {
+        const url = safeUrl(node.url);
+        return url ? <a key={key} href={localUrl(url, locale)}>{children()}</a> : <Fragment key={key}>{children()}</Fragment>;
+      }
+      case "image": {
+        const url = item.kind === "page" && publicImage({ image: node.url });
+        return url ? <img key={key} src={url} alt={node.alt ?? ""} loading="lazy" decoding="async" /> : null;
+      }
+      case "break": return <br key={key} />;
+      case "thematicBreak": return <hr key={key} />;
+      case "inlineCode": return <code key={key}>{node.value}</code>;
+      case "code": return <pre key={key}><code>{node.value}</code></pre>;
+      default: return null;
     }
   }
-  return (
-    <>
-      {introduction}
-      {cards && sections.length > 0 ? (
-        <div className="bk-section-cards">
-          {sections.map(({ key, title, blocks }) => (
-            <section key={key} className="bk-section-card">
-              <Heading>{title}</Heading>
-              {blocks}
-            </section>
-          ))}
-        </div>
-      ) : sections.map(({ key, title, blocks }) => (
-        <Fragment key={key}>
-          <Heading>{title}</Heading>
-          {blocks}
-        </Fragment>
-      ))}
-    </>
-  );
+  const content = sections.map(section => {
+    const key = section.heading.position?.start.offset;
+    const nodes = <>{render(section.heading)}{section.blocks.map(render)}</>;
+    return cards ? <section key={key} className="bk-section-card">{nodes}</section> : <Fragment key={key}>{nodes}</Fragment>;
+  });
+  return <>{introduction.map(render)}{cards && sections.length ? <div className="bk-section-cards">{content}</div> : content}</>;
 }

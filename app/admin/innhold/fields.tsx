@@ -1,8 +1,9 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef, useState, useMemo } from "react";
 import { Gallery } from "../filer/gallery";
 import { publicImage, safeUrl } from "../../../components/public/content";
-import type { Person } from "../../../lib/types";
+import { parseArticle } from "../../../lib/markdown";
+import type { ContentItem, Person } from "../../../lib/types";
 import type { LibraryFile } from "../../../lib/cms/media-library";
 
 export function MediaField({
@@ -74,10 +75,12 @@ export function MediaField({
 }
 
 export function BodyField({
-  value,
+  item, cards, value,
   change,
   images,
 }: {
+  item: ContentItem;
+  cards: boolean;
   value: string;
   change: (v: string) => void;
   images?: LibraryFile[];
@@ -94,6 +97,16 @@ export function BodyField({
     alt: string;
     url: string;
   } | null>(null);
+  const warnings = useMemo(() => parseArticle(item).warnings, [item]);
+  function emphasize(marker: string) {
+    const field = input.current!;
+    const start = field.selectionStart;
+    setLink(null);
+    setImage(null);
+    const selected = value.slice(start, field.selectionEnd) || "tekst";
+    replace(start, field.selectionEnd, marker + selected + marker);
+    requestAnimationFrame(() => field.setSelectionRange(start + marker.length, start + marker.length + selected.length));
+  }
   function replace(start: number, end: number, text: string) {
     change(value.slice(0, start) + text + value.slice(end));
     requestAnimationFrame(() => {
@@ -116,7 +129,7 @@ export function BodyField({
       start,
       end,
       lines
-        .map((line) => (remove ? line.slice(prefix.length) : prefix + line))
+        .map((line) => (remove ? line.slice(prefix.length) : prefix + (prefix.startsWith("#") ? line.replace(/^#{1,6} /, "") : line)))
         .join("\n"),
     );
     setLink(null);
@@ -166,8 +179,13 @@ export function BodyField({
           className="bk-secondary"
           onClick={() => formatLines("## ")}
         >
-          Mellomtittel
+          {cards ? "Nytt kort" : "Mellomtittel"}
         </button>
+        <button type="button" className="bk-secondary" onClick={() => formatLines("### ")}>
+          {cards ? "Underoverskrift i kortet" : "Underoverskrift"}
+        </button>
+        <button type="button" className="bk-secondary" onClick={() => emphasize("**")}>Fet</button>
+        <button type="button" className="bk-secondary" onClick={() => emphasize("*")}>Kursiv</button>
         <button
           type="button"
           className="bk-secondary"
@@ -290,6 +308,9 @@ export function BodyField({
           change(e.target.value);
         }}
       />
+      {warnings.length > 0 && <ul aria-label="Formateringsvarsler">
+        {warnings.map(({ line, message }, i) => <li key={i}>Linje {line}: {message}</li>)}
+      </ul>}
     </div>
   );
 }
