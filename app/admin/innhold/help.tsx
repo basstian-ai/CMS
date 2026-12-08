@@ -55,10 +55,9 @@ export function ContentHelp({ kind, section, archive, isPeople, hasAudio }: {
   );
 }
 
-export function PublishingHelp({ role, stage, needsOther, dirty, direct }: {
+export function PublishingHelp({ role, stage, dirty, direct }: {
   role: Role;
   stage: Stage;
-  needsOther: boolean;
   dirty: boolean;
   direct: boolean;
 }) {
@@ -72,12 +71,12 @@ export function PublishingHelp({ role, stage, needsOther, dirty, direct }: {
       ) : stage === "review" && !dirty ? (
         <ul>
           <li>Åpne <strong>Forhåndsvis versjon</strong> og sjekk innholdet før publisering.</li>
-          {role === "writer" || needsOther ? (
+          {role === "writer" ? (
             <li>En annen publiseringsansvarlig må godkjenne denne versjonen.</li>
           ) : (
             <li>Velg <strong>Godkjenn og publiser</strong> for å publisere med en gang.</li>
           )}
-          {role === "publisher" && !needsOther && (
+          {role === "publisher" && (
             <li>Velg dato og klokkeslett i <strong>Publiser senere</strong> og trykk <strong>Godkjenn og planlegg</strong>.</li>
           )}
           {role === "publisher" && (
