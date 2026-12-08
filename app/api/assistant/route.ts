@@ -10,7 +10,7 @@ import {
   getPublishedItems,
   getRevisions,
 } from "../../../lib/cms/store";
-import { canonicalPath, CmsError, fail, safeId, sectionPaths } from "../../../lib/cms/model";
+import { assistantCanWithdraw, canonicalPath, CmsError, fail, safeId, sectionPaths } from "../../../lib/cms/model";
 import { json, readObject, errorResponse } from "../../../lib/cms/http";
 import { oauthConfig } from "../../../lib/cms/oauth";
 import { pageLayouts, type ContentItem } from "../../../lib/types";
@@ -149,6 +149,16 @@ const publishPageTool = {
   ),
   annotations: { ...publishNewsTool.annotations, destructiveHint: true },
 };
+const unpublishTool = {
+  ...tool(
+    "unpublish_content",
+    "Avpubliser en eksisterende side eller nyhet på bykirken.no. Bruk bare når brukeren uttrykkelig ber om avpublisering. Hent ID og grunnrevisjon med search_content og get_content. Avpublisering beholder CMS-historikken. Menypunkter må fjernes separat når brukeren ber om det. Gjenbruk requestId ved nytt forsøk.",
+    { id: strings, baseRevision: number, requestId: strings, reason: strings },
+    ["id", "baseRevision", "requestId", "reason"],
+  ),
+  annotations: { ...publishNewsTool.annotations, destructiveHint: true },
+};
+
 const menuTools = [
   {
     ...tool(
@@ -174,6 +184,22 @@ const menuTools = [
     ),
     annotations: { ...publishNewsTool.annotations, destructiveHint: true },
   },
+  {
+    ...tool(
+      "remove_menu_item",
+      "Fjern et menypunkt fra toppmenyen (main), hamburgermenyen (flyout) eller begge (both). Bruk bare når brukeren ber om å fjerne menypunktet. Hent meny-ID, grunnrevisjon og eksakt lenkeadresse med get_menu. Treff med samme adresse fjernes i den valgte menyen. Andre punkter og selve siden beholdes. Gjenbruk requestId ved nytt forsøk.",
+      {
+        id: strings,
+        baseRevision: number,
+        requestId: strings,
+        reason: strings,
+        url: strings,
+        menu: { enum: ["main", "flyout", "both"] },
+      },
+      ["id", "baseRevision", "requestId", "reason", "url", "menu"],
+    ),
+    annotations: { ...publishNewsTool.annotations, destructiveHint: true },
+  },
 ];
 
 const menuPath = "/hovedmeny";
@@ -184,13 +210,29 @@ async function menuTarget(site: Editor["site"]) {
   return { id, path: item?.path ?? menuPath, seed: base.find((i) => i.id === id) };
 }
 
+async function menuLists(
+  site: Editor["site"],
+  seed: ContentItem | undefined,
+  history: Awaited<ReturnType<typeof getRevisions>>,
+  revision: number,
+) {
+  const head = history.find((r) => r.number === revision);
+  if (revision && !head) return fail(409, "Hent den gjeldende menyen før du publiserer.");
+  const publicVersion = head ? head.publishedVersion : 0;
+  const item = publicVersion === 0 ? seed : history.find((r) => r.number === publicVersion)?.item;
+  const [menu] = item ? await hideRetiredMedia(site, [item]) : [];
+  const { links, flyoutLinks } = menuFor(site, menu);
+  const asLinks = (entries: string[][]) => entries.map(([url, label]) => ({ url, label }));
+  return { links: asLinks(links), flyoutLinks: asLinks(flyoutLinks) };
+}
+
 async function publicationResult(site: Editor["site"], id: string, revision: number) {
   const published = (await getRevisions(site, id)).find((r) => r.number === revision);
   if (!published) return fail(503, "Kunne ikke bekrefte den publiserte revisjonen.");
   return {
     id,
     revision,
-    state: "published",
+    state: published.stage,
     url: new URL(publicDestination(published.item.path), publicOrigin()).href,
   };
 }
@@ -225,14 +267,15 @@ async function call(
   a: Record<string, unknown>,
   url: URL,
 ) {
-  const { publishNews, publishPages, publishMenu, ...actor } = user;
+  const { publishNews, publishPages, publishMenu, withdrawContent, ...actor } = user;
   const { site } = actor;
   if (name === "search_content" || name === "get_content") {
     const headBefore = name === "get_content" && safeId(a.id) ?
       (await getRevisions(site, a.id))[0] : undefined;
     const items = (await getPublishedItems(site)).filter(
       (i) => (user.shareIds?.includes(i.id) && i.kind !== "event") ||
-        (publishPages && i.kind === "page" && !sectionPaths.has(canonicalPath(i.path))),
+        (publishPages && i.kind === "page" && !sectionPaths.has(canonicalPath(i.path))) ||
+        (withdrawContent && assistantCanWithdraw(i)),
     );
     if (name === "search_content") {
       const q = String(a.query ?? "")
@@ -353,30 +396,54 @@ async function call(
     });
     return publicationResult(site, publicationId, revision);
   }
-  if (name === "get_menu" || name === "publish_menu") {
+  if (name === "unpublish_content") {
+    if (!withdrawContent) return fail(403, "Tilkoblingen har ikke tilgang til avpublisering.");
+    const { id, baseRevision } = a;
+    if (!safeId(id) || !revisionNumber(baseRevision))
+      return fail(422, "Oppgi ID og grunnrevisjon for innholdet som skal avpubliseres.");
+    const revision = await changeContent(site, { ...actor, withdrawContent }, {
+      action: "withdraw",
+      id,
+      expected: baseRevision,
+      ...publicationArgs(a),
+    });
+    return publicationResult(site, id, revision);
+  }
+  if (name === "get_menu" || name === "publish_menu" || name === "remove_menu_item") {
     if (!publishMenu) return fail(403, "Tilkoblingen har ikke tilgang til å endre menyen.");
     const { id, path, seed } = await menuTarget(site);
     if (name === "get_menu") {
       const history = await getRevisions(site, id);
       const head = history[0];
-      const publicVersion = head ? head.publishedVersion : 0;
-      const item = publicVersion === 0 ? seed :
-        history.find((r) => r.number === publicVersion)?.item;
-      const [visible] = item ? await hideRetiredMedia(site, [item]) : [];
-      const { links, flyoutLinks } = menuFor(site, visible);
-      const asLinks = (entries: string[][]) => entries.map(([url, label]) => ({ url, label }));
+      const baseRevision = head?.number ?? 0;
       return {
         id,
-        baseRevision: head?.number ?? 0,
+        baseRevision,
         hasPendingChanges: head?.stage === "draft" || head?.stage === "review" || head?.stage === "scheduled",
-        links: asLinks(links),
-        flyoutLinks: asLinks(flyoutLinks),
+        ...await menuLists(site, seed, history, baseRevision),
       };
     }
     const publication = publicationArgs(a);
-    const { baseRevision, links, flyoutLinks } = a;
+    const { baseRevision } = a;
     if (a.id !== id || !revisionNumber(baseRevision))
       return fail(409, "Hent den gjeldende menyen før du publiserer.");
+    let { links, flyoutLinks } = a;
+    if (name === "remove_menu_item") {
+      const { url, menu } = a;
+      if (typeof url !== "string" || !url.trim() ||
+          (menu !== "main" && menu !== "flyout" && menu !== "both"))
+        return fail(422, "Oppgi lenkeadressen og hvilken meny menypunktet skal fjernes fra.");
+      // Build the same update on retries, even after a newer menu revision exists.
+      const history = await getRevisions(site, id);
+      const before = await menuLists(site, seed, history, baseRevision);
+      const keep = (link: { url: string }) => link.url !== url;
+      const main = menu === "flyout" ? before.links : before.links.filter(keep);
+      const flyout = menu === "main" ? before.flyoutLinks : before.flyoutLinks.filter(keep);
+      if (main.length === before.links.length && flyout.length === before.flyoutLinks.length)
+        return fail(404, "Menypunktet finnes ikke i den valgte menyen.");
+      links = main;
+      flyoutLinks = flyout;
+    }
     if ((links === undefined && flyoutLinks === undefined) ||
         [links, flyoutLinks].some((list) => list !== undefined && !Array.isArray(list)))
       return fail(422, "Oppgi menypunktene i ønsket rekkefølge.");
@@ -388,7 +455,7 @@ async function call(
         kind: "page",
         path,
         ...(baseRevision === 0 && !seed && { title: "Hovedmeny", body: "", summary: "" }),
-        ...(Array.isArray(links) && { links }),
+        ...(Array.isArray(links) && { links, ...(!links.length && { hideMainMenu: true }) }),
         ...(Array.isArray(flyoutLinks) && { flyoutLinks }),
       },
       ...publication,
@@ -459,6 +526,7 @@ export async function POST(req: Request) {
         ...(user.publishNews ? [publishNewsTool] : []),
         ...(user.publishPages ? [publishPageTool] : []),
         ...(user.publishMenu ? menuTools : []),
+        ...(user.withdrawContent ? [unpublishTool] : []),
       ] };
     else if (data.method === "ping") result = {};
     else if (data.method === "tools/call") {

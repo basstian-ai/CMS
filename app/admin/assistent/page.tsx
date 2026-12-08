@@ -57,6 +57,7 @@ export default async function Consent({
       )}
       {grant.publishPages && <p>Klienten kan publisere og redigere sider direkte.</p>}
       {grant.publishMenu && <p>Klienten kan oppdatere hovedmenyen og hamburgermenyen direkte.</p>}
+      {grant.withdrawContent && <p>Klienten kan avpublisere sider og nyheter.</p>}
       <form method="post" action="/api/assistant/consent" className="bk-form">
         <input type="hidden" name="request" value={req} />
         <button name="decision" value="allow">

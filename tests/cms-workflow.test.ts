@@ -174,7 +174,7 @@ test("MCP publiserer sider og redigerer toppmenyen og hamburgermenyen uavhengig"
       id: publisher.id, name: "Redaktør", password: "test",
       sites: { kirke: "publisher", skole: "publisher" },
       assistants: [
-        { client: "chatgpt", tokenHash: tokenHash(chatgpt), publishPages: true, publishMenu: true },
+        { client: "chatgpt", tokenHash: tokenHash(chatgpt), publishPages: true, publishMenu: true, withdrawContent: true },
         { client: "codex", tokenHash: tokenHash(codex), publishNews: true },
       ],
     }]);
@@ -195,12 +195,18 @@ test("MCP publiserer sider og redigerer toppmenyen og hamburgermenyen uavhengig"
       .map((tool: {name: string}) => tool.name);
     assert.ok((await toolNames(chatgpt)).includes("publish_page"));
     assert.ok((await toolNames(chatgpt)).includes("publish_menu"));
+    assert.ok((await toolNames(chatgpt)).includes("remove_menu_item"));
+    assert.ok((await toolNames(chatgpt)).includes("unpublish_content"));
     assert.ok(!(await toolNames(codex)).includes("publish_menu"));
+    assert.ok(!(await toolNames(codex)).includes("unpublish_content"));
+    assert.match(await call("remove_menu_item", {}, codex), /^403 /);
+    assert.match(await call("unpublish_content", {}, codex), /^403 /);
     assert.match(await call("get_menu", {}, codex), /^403 /);
     assert.match(await call("publish_page", {}, codex), /^403 /);
     process.env.BK_SITE = "skole";
     assert.ok(!(await toolNames(chatgpt)).includes("publish_page"));
     assert.match(await call("publish_menu"), /^403 /);
+    assert.match(await call("unpublish_content"), /^403 /);
     process.env.BK_SITE = site;
 
     const found = await call("search_content", { query: "/om-oss" });
@@ -275,8 +281,56 @@ test("MCP publiserer sider og redigerer toppmenyen og hamburgermenyen uavhengig"
     assert.equal((await call("publish_menu", { ...changeMenu, baseRevision: defaults.baseRevision,
       requestId: "ny-hamburgermeny" })).state, "published");
     assert.deepEqual((await call("get_menu")).links, menu.links);
-    assert.ok((await auditTrail(site)).some((entry) =>
-      entry.action === "publish" && entry.source === "chatgpt" && entry.id === menu.id));
+    const beforeRemove = await call("get_menu");
+    const removeTest = {
+      id: beforeRemove.id, baseRevision: beforeRemove.baseRevision, requestId: "fjern-test-fra-meny",
+      reason: "Fjern fra menyen", menu: "flyout", url: newLink.url,
+    };
+    const removed = await call("remove_menu_item", removeTest);
+    assert.equal(removed.state, "published");
+    assert.deepEqual(await call("remove_menu_item", removeTest), removed);
+    assert.match(await call("remove_menu_item", { ...removeTest, requestId: "utdatert-fjern-test" }), /^409 /);
+    const afterRemove = await call("get_menu");
+    assert.deepEqual(afterRemove.links, beforeRemove.links);
+    assert.deepEqual(afterRemove.flyoutLinks, beforeRemove.flyoutLinks.slice(0, -1));
+    assert.equal((await getPublishedItems(site)).find((i) => i.id === created.id)?.title, page.title);
+
+    await call("publish_menu", {
+      id: menu.id, baseRevision: afterRemove.baseRevision, requestId: "ett-menypunkt",
+      reason: "Gjør klar toppmenyen", links: afterRemove.links.slice(0, 1),
+    });
+    const oneLink = await call("get_menu");
+    const emptyMain = await call("remove_menu_item", {
+      id: menu.id, baseRevision: oneLink.baseRevision, requestId: "fjern-siste-toppmenypunkt",
+      reason: "Fjern siste menypunkt", menu: "main", url: oneLink.links[0].url,
+    });
+    assert.equal(emptyMain.state, "published");
+    const menuAfterEmpty = await call("get_menu");
+    assert.deepEqual(menuAfterEmpty.links, []);
+    assert.deepEqual(menuAfterEmpty.flyoutLinks, oneLink.flyoutLinks);
+
+    const withdraw = (id: string, baseRevision: number, requestId: string) =>
+      call("unpublish_content", { id, baseRevision, requestId, reason: "Avpubliser" });
+    assert.match(await withdraw(created.id, 2, "avpubliser-med-kladd"), /^409 /);
+    assert.match(await withdraw(menu.id, menuAfterEmpty.baseRevision, "avpubliser-meny"), /^403 /);
+    const withdrawn = await withdraw(draft.id, 2, "avpubliser-side");
+    assert.equal(withdrawn.state, "withdrawn");
+    assert.deepEqual(await withdraw(draft.id, 2, "avpubliser-side"), withdrawn);
+    assert.ok(!(await getPublishedItems(site)).some((i) => i.id === draft.id));
+    assert.equal((await getRevisions(site, draft.id))[0].stage, "withdrawn");
+
+    const news = await call("publish_news", {
+      requestId: "nyhet-for-avpublisering", reason: "Publiser nyhet",
+      item: { ...page, path: "/nyheter/test-avpublisering" },
+    }, codex);
+    assert.ok((await call("search_content", { query: "/nyheter/test-avpublisering" }))
+      .some((i: { id: string }) => i.id === news.id));
+    const newsRevision = (await call("get_content", { id: news.id })).baseRevision;
+    assert.equal((await withdraw(news.id, newsRevision, "avpubliser-nyhet")).state, "withdrawn");
+    assert.ok(!(await getPublishedItems(site)).some((i) => i.id === news.id));
+    const audit = await auditTrail(site);
+    assert.ok(audit.some((entry) => entry.action === "publish" && entry.source === "chatgpt" && entry.id === menu.id));
+    assert.ok(audit.some((entry) => entry.action === "withdraw" && entry.source === "chatgpt" && entry.id === news.id));
   }));
 test("samtidig lagring, personlig godkjenning, tilbakestilling og avpublisering", async () =>
   withTestDb(async () => {

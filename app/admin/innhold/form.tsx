@@ -521,7 +521,10 @@ export default function EditorForm({
             <LinkFields
               title={isMenu ? "Menypunkter i toppmenyen" : value.kind === "page" ? "Lenker på siden" : "Lenker under teksten"}
               links={value.links}
-              onChange={(links) => modify("links", links)}
+              onChange={(links) => {
+                modify("links", links);
+                if (isMenu) modify("hideMainMenu", links.length ? undefined : true);
+              }}
               reorder={isMenu}
               open={isMenu || !!item.links?.length}
             />
@@ -841,6 +844,7 @@ const fieldNames = {
   audio: "Lyd",
   image: "Bilde",
   links: "Lenker",
+  hideMainMenu: "Skjul toppmenyen",
   flyoutLinks: "Hamburgermeny",
   date: "Dato",
   people: "Personer",

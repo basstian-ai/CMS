@@ -51,7 +51,7 @@ export function safeUrl(value: string | undefined) {
   return undefined;
 }
 
-export function menuFor(site: Site, item?: Pick<PublicItem, "links" | "flyoutLinks">) {
+export function menuFor(site: Site, item?: Pick<PublicItem, "links" | "flyoutLinks" | "hideMainMenu">) {
   const defaults = defaultMenuFor(site);
   const extras = flyoutExtrasFor(site);
   const translations = [...defaults, ...extras];
@@ -63,7 +63,7 @@ export function menuFor(site: Site, item?: Pick<PublicItem, "links" | "flyoutLin
     ]);
   }
   const main = entries(item?.links);
-  const links = main?.length ? main : defaults;
+  const links = item?.hideMainMenu ? [] : main?.length ? main : defaults;
   return { links, flyoutLinks: entries(item?.flyoutLinks) ?? [...links, ...extras] };
 }
 

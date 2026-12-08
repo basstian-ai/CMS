@@ -8,6 +8,7 @@ export type Actor = {
   publishNews?: boolean;
   publishPages?: boolean;
   publishMenu?: boolean;
+  withdrawContent?: boolean;
 };
 export type Change =
   | "save"
@@ -162,9 +163,11 @@ export function validateItem(
     path === "/"
   )
     fail(422, "Velg en ledig innholdsadresse som begynner med /.");
-  if (raw.flyoutLinks !== undefined &&
+  if ((raw.flyoutLinks !== undefined || raw.hideMainMenu !== undefined) &&
       (kind !== "page" || path.replace(/\/+$/, "") !== "/hovedmeny"))
-    fail(422, "Hamburgermenyen må redigeres under Hovedmeny.");
+    fail(422, "Hovedmenyen og hamburgermenyen må redigeres under Hovedmeny.");
+  if (raw.hideMainMenu !== undefined && typeof raw.hideMainMenu !== "boolean")
+    fail(422, "Kontroller innstillingen for toppmenyen.");
   if (raw.pageLayout !== undefined &&
       (kind !== "page" || !pageLayouts.includes(raw.pageLayout)))
     fail(422, "Velg et gyldig sideoppsett.");
@@ -193,12 +196,18 @@ export function validateItem(
       ? seed.audio : publicUrl(raw.audio, "Lyd"),
     links: validateLinks(raw.links),
     ...(raw.flyoutLinks !== undefined && { flyoutLinks: validateLinks(raw.flyoutLinks) }),
+    ...(raw.hideMainMenu && !raw.links?.length && { hideMainMenu: true }),
   };
 }
 export function canonicalPath(path: string) {
   try { path = decodeURI(path); } catch { /* Invalid encodings are rejected at save. */ }
   return path.replace(/\/+$/, "").toLowerCase().normalize("NFC");
 }
+export function assistantCanWithdraw(item: ContentItem) {
+  return item.site === "kirke" &&
+    (item.kind === "post" || (item.kind === "page" && !sectionPaths.has(canonicalPath(item.path))));
+}
+
 export function nextRevision(args: {
   history: Revision[];
   seed?: ContentItem;
@@ -220,8 +229,16 @@ export function nextRevision(args: {
     );
   const assistantPublication = Boolean(actor.client && action === "publish" &&
     (actor.publishNews || actor.publishPages || actor.publishMenu));
-  if (actor.client && action !== "save" && !assistantPublication)
+  const assistantWithdrawal = Boolean(actor.client && action === "withdraw" && actor.withdrawContent);
+  if (actor.client && action !== "save" && !assistantPublication && !assistantWithdrawal)
     fail(403, "Assistenten kan bare foreslå en endring.");
+  if (assistantWithdrawal) {
+    const item = current?.item ?? seed;
+    if (!item || !assistantCanWithdraw(item) || args.value)
+      fail(403, "Assistenten kan avpublisere sider og nyheter på Bykirken.");
+    if (current && ["draft", "review", "scheduled"].includes(current.stage))
+      fail(409, "Det finnes en annen redaksjonell endring. Gjennomgå den før avpublisering.");
+  }
   if (assistantPublication) {
     const existing = current?.item ?? seed;
     const item = args.value ?? existing;
@@ -289,7 +306,7 @@ export function nextRevision(args: {
       fail(409, "Bare en lagret kladd kan sendes inn.");
     stage = "review";
   } else {
-    if (!assistantPublication && actor.role !== "publisher" && actor.role !== "sermon-publisher")
+    if (!assistantPublication && !assistantWithdrawal && actor.role !== "publisher" && actor.role !== "sermon-publisher")
       fail(403, "Publiseringsrettighet kreves.");
     if (action === "withdraw") {
       if (published === null) fail(409, "Innholdet er allerede avpublisert.");
