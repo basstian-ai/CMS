@@ -18,4 +18,5 @@ export type ContentItem = {
   image?: string;
   people?: Person[];
   links?: { label: string; url: string }[];
+  flyoutLinks?: { label: string; url: string }[];
 };

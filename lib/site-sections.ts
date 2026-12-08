@@ -19,6 +19,22 @@ export function defaultMenuFor(site: Site) {
   return site === "skole" ? schoolMenu : churchMenu;
 }
 
+export function flyoutExtrasFor(site: Site) {
+  const school = site === "skole";
+  return [
+    ...(school ? [["/vilkar/", "Vilkår", "Terms"]] : [
+      ["/input/", "Barn", "Children"],
+      ["/ungdom/", "Ungdom", "Youth"],
+      ["/lifegrupper/", "Smågrupper", "Small groups"],
+      ["/misjon-i-bykirken/", "Misjon", "Mission"],
+    ]),
+    ["/nyheter/", "Nyheter", "News"],
+    ["/nettstedskart/", "Nettstedskart", "Site map"],
+    school ? ["https://www.bykirken.no/", "Bykirken", "Bykirken"] :
+      ["https://www.bykirkenkulturskole.no/", "Kulturskolen", "Kulturskolen"],
+  ];
+}
+
 export function defaultWelcome(site: Site) {
   return site === "skole"
     ? {

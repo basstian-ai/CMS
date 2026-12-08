@@ -1,5 +1,6 @@
 import test from "node:test";
 import { createHash } from "node:crypto";
+import { menuFor } from "../components/public/content";
 import { POST as assistantPost } from "../app/api/assistant/route";
 import assert from "node:assert/strict";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -163,6 +164,119 @@ test("MCP publiserer nye nyheter med personlig tilgang og journal", async () =>
     assert.equal(approved.state, "published");
     assert.deepEqual(await fromProposal(own.id, 1, "publiser-eget-forslag"), approved);
     assert.equal((await getRevisions(site, other.id))[0].stage, "review");
+  }));
+test("MCP publiserer sider og redigerer toppmenyen og hamburgermenyen uavhengig", async () =>
+  withTestDb(async () => {
+    const chatgpt = "g".repeat(45);
+    const codex = "c".repeat(45);
+    const tokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
+    process.env.BK_CMS_USERS = JSON.stringify([{
+      id: publisher.id, name: "Redaktør", password: "test",
+      sites: { kirke: "publisher", skole: "publisher" },
+      assistants: [
+        { client: "chatgpt", tokenHash: tokenHash(chatgpt), publishPages: true, publishMenu: true },
+        { client: "codex", tokenHash: tokenHash(codex), publishNews: true },
+      ],
+    }]);
+    async function rpc(token: string, method: string, params?: object) {
+      const response = await assistantPost(new Request("https://www.bykirken.no/api/assistant", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      }));
+      assert.equal(response.status, 200);
+      return (await response.json()).result;
+    }
+    async function call(name: string, args: object = {}, token = chatgpt) {
+      const result = await rpc(token, "tools/call", { name, arguments: args });
+      return result.isError ? result.content[0].text : JSON.parse(result.content[0].text);
+    }
+    const toolNames = async (token: string) => (await rpc(token, "tools/list")).tools
+      .map((tool: {name: string}) => tool.name);
+    assert.ok((await toolNames(chatgpt)).includes("publish_page"));
+    assert.ok((await toolNames(chatgpt)).includes("publish_menu"));
+    assert.ok(!(await toolNames(codex)).includes("publish_menu"));
+    assert.match(await call("get_menu", {}, codex), /^403 /);
+    assert.match(await call("publish_page", {}, codex), /^403 /);
+    process.env.BK_SITE = "skole";
+    assert.ok(!(await toolNames(chatgpt)).includes("publish_page"));
+    assert.match(await call("publish_menu"), /^403 /);
+    process.env.BK_SITE = site;
+
+    const found = await call("search_content", { query: "/om-oss" });
+    const about = await call("get_content", { id: found.find((i: { path: string }) => i.path === "/om-oss").id });
+    const edit = { id: about.item.id, baseRevision: about.baseRevision,
+      requestId: "rediger-om-oss", reason: "Oppdater ingress", item: { summary: "Ny ingress" } };
+    const updated = await call("publish_page", edit);
+    assert.equal(updated.state, "published");
+    assert.deepEqual(await call("publish_page", edit), updated);
+    const aboutAfter = (await call("get_content", { id: about.item.id })).item;
+    assert.equal(aboutAfter.summary, "Ny ingress");
+    assert.equal(aboutAfter.body, about.item.body);
+    assert.deepEqual(aboutAfter.people, about.item.people);
+    assert.match(await call("publish_page", { ...edit, requestId: "gammel-om-oss" }), /^409 /);
+    assert.match(await call("publish_page", { ...edit, baseRevision: updated.revision,
+      requestId: "flytt-om-oss", item: { path: "/flyttet-om-oss" } }), /^422 /);
+
+    const page = { title: "En ny side", path: "/test-mcp-side", summary: "Ingress", body: "Tekst" };
+    const created = await call("publish_page", {
+      requestId: "ny-side-mcp", reason: "Publiser ny side", item: page,
+    });
+    assert.equal(created.url, "https://www.bykirken.no/test-mcp-side");
+    const draft = await call("propose_change", {
+      baseRevision: 0, requestId: "side-utkast", reason: "Opprett forslag",
+      item: { ...page, path: "/test-mcp-forslag", kind: "page" },
+    });
+    const review = { id: draft.id, baseRevision: draft.revision,
+      requestId: "publiser-side-forslag", reason: "Publiser egen side med bilde",
+      item: { image: "/artikler/842.webp" } };
+    assert.equal((await call("publish_page", review)).revision, 2);
+    assert.equal((await call("get_content", { id: draft.id })).item.image, "/artikler/842.webp");
+
+    await changeContent(site, writer, {
+      id: created.id, expected: created.revision, action: "save", requestId: "redaksjonell-kladd",
+      value: { ...page, kind: "page", body: "Redaktørens private kladd" },
+    });
+    assert.match(await call("get_content", { id: created.id }), /^409 /);
+    assert.match(await call("publish_page", {
+      id: created.id, baseRevision: 2, requestId: "beskyttet-side", reason: "Oppdater", item: { summary: "Endring" },
+    }), /^409 /);
+
+    const menu = await call("get_menu");
+    const newLink = { url: created.url.replace("https://www.bykirken.no", ""), label: "En ny side" };
+    const changeMenu = { id: menu.id, baseRevision: menu.baseRevision, requestId: "endre-meny",
+      reason: "Legg til sist i hamburgermenyen", flyoutLinks: [...menu.flyoutLinks, newLink] };
+    const publishedMenu = await call("publish_menu", changeMenu);
+    assert.equal(publishedMenu.url, "https://www.bykirken.no/");
+    assert.deepEqual(await call("publish_menu", changeMenu), publishedMenu);
+    const refreshed = await call("get_menu");
+    assert.deepEqual(refreshed.links, menu.links);
+    assert.deepEqual(refreshed.flyoutLinks.at(-1), newLink);
+    const menuItem = (await getPublishedItems(site)).find((i) => i.id === menu.id);
+    assert.deepEqual(menuFor(site, menuItem).flyoutLinks.at(-1), [newLink.url, newLink.label, newLink.label]);
+    assert.match(await call("publish_page", { id: menu.id, baseRevision: refreshed.baseRevision,
+      requestId: "meny-via-side", reason: "Endre meny via sideskriving", item: { links: [newLink] } }), /^403 /);
+    assert.match(await call("publish_menu", { ...changeMenu, requestId: "gammel-meny" }), /^409 /);
+
+    const reordered = [...refreshed.links].reverse();
+    const top = await call("publish_menu", { id: menu.id, baseRevision: refreshed.baseRevision,
+      requestId: "snu-toppmenyen", reason: "Endre rekkefølge i toppmenyen", links: reordered });
+    assert.equal(top.state, "published");
+    const finalMenu = await call("get_menu");
+    assert.deepEqual(finalMenu.links, reordered);
+    assert.deepEqual(finalMenu.flyoutLinks, refreshed.flyoutLinks);
+    await changeContent(site, publisher, {
+      id: menu.id, expected: finalMenu.baseRevision, requestId: "fjern-spesialmenyen", action: "withdraw",
+    });
+    const defaults = await call("get_menu");
+    assert.equal(defaults.hasPendingChanges, false);
+    assert.deepEqual(defaults.links, menu.links);
+    assert.deepEqual(defaults.flyoutLinks, menu.flyoutLinks);
+    assert.equal((await call("publish_menu", { ...changeMenu, baseRevision: defaults.baseRevision,
+      requestId: "ny-hamburgermeny" })).state, "published");
+    assert.deepEqual((await call("get_menu")).links, menu.links);
+    assert.ok((await auditTrail(site)).some((entry) =>
+      entry.action === "publish" && entry.source === "chatgpt" && entry.id === menu.id));
   }));
 test("samtidig lagring, personlig godkjenning, tilbakestilling og avpublisering", async () =>
   withTestDb(async () => {

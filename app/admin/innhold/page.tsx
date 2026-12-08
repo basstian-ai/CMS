@@ -6,7 +6,7 @@ import { requireEditor } from "../../../lib/cms/auth";
 import { getHeads, getRevisions } from "../../../lib/cms/store";
 import { getMap } from "../../../lib/cms/persistence";
 import { canonicalPath, isOwnNewSermon, safeId } from "../../../lib/cms/model";
-import { isSectionPage } from "../../../lib/cms/addresses";
+import { isSectionPage, sectionContent } from "../../../lib/cms/addresses";
 import { editorFiles } from "../../../lib/cms/media-library";
 import { defaultMenuFor, defaultWelcome } from "../../../lib/site-sections";
 import type { ContentItem } from "../../../lib/types";
@@ -40,16 +40,7 @@ export default async function EditPage({
     !id && (del === "forside" || del === "hovedmeny") ? del : undefined;
   const sectionPath = "/" + section;
   if (section && !id) {
-    const existing =
-      heads.find(
-        (h) =>
-          (h.stage !== "discarded" || h.publishedVersion !== null) &&
-          isSectionPage(h.item) &&
-          canonicalPath(h.item.path) === sectionPath,
-      )?.item ??
-      base.find(
-        (i) => isSectionPage(i) && canonicalPath(i.path) === sectionPath,
-      );
+    const existing = sectionContent(sectionPath, base, heads);
     if (existing)
       redirect("/admin/innhold?id=" + encodeURIComponent(existing.id));
   }

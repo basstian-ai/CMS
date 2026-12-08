@@ -6,13 +6,17 @@ import { getBaseContent } from "../../../lib/base-content";
 import { assistant, type Editor } from "../../../lib/cms/auth";
 import {
   changeContent,
+  getHeads,
   getPublishedItems,
   getRevisions,
 } from "../../../lib/cms/store";
-import { CmsError, fail, safeId } from "../../../lib/cms/model";
+import { canonicalPath, CmsError, fail, safeId, sectionPaths } from "../../../lib/cms/model";
 import { json, readObject, errorResponse } from "../../../lib/cms/http";
 import { oauthConfig } from "../../../lib/cms/oauth";
-import { pageLayouts } from "../../../lib/types";
+import { pageLayouts, type ContentItem } from "../../../lib/types";
+import { publicDestination, sectionContent } from "../../../lib/cms/addresses";
+import { hideRetiredMedia } from "../../../lib/media";
+import { menuFor } from "../../../components/public/content";
 const strings = { type: "string" },
   number = { type: "integer", minimum: 0 };
 function tool(
@@ -48,15 +52,24 @@ const articleFields = {
     },
   },
 };
+const pageFields = {
+  title: strings,
+  path: strings,
+  summary: strings,
+  body: strings,
+  image: strings,
+  pageLayout: { enum: pageLayouts },
+  links: articleFields.links,
+};
 const tools = [
   tool(
     "search_content",
-    "Søk i publisert innhold som er frigitt til denne assistenten.",
+    "Søk i publisert innhold som er tilgjengelig for denne tilkoblingen. Søk på tittel eller nettadresse.",
     { query: strings },
   ),
   tool(
     "get_content",
-    "Hent delt, publisert innhold og revisjon for et endringsforslag.",
+    "Hent publisert innhold og revisjon før du foreslår eller publiserer endringer.",
     { id: strings },
     ["id"],
   ),
@@ -117,6 +130,82 @@ const publishNewsTool = {
   },
 };
 
+const publishPageTool = {
+  ...tool(
+    "publish_page",
+    "Publiser en ny side, oppdater en publisert side eller publiser ditt eget forslag på bykirken.no. Bruk bare når brukeren uttrykkelig ber om publisering. For en ny side oppgir du item med tittel, sti og innhold. For en eksisterende side bruker du id og baseRevision fra get_content eller get_status og sender bare feltene du vil endre i item. Utelat item for å publisere eget forslag uendret. Gjenbruk requestId ved nytt forsøk.",
+    {
+      id: strings,
+      baseRevision: number,
+      requestId: strings,
+      reason: strings,
+      item: {
+        type: "object",
+        properties: pageFields,
+        additionalProperties: false,
+      },
+    },
+    ["requestId", "reason"],
+  ),
+  annotations: { ...publishNewsTool.annotations, destructiveHint: true },
+};
+const menuTools = [
+  {
+    ...tool(
+      "get_menu",
+      "Hent Bykirkens publiserte hovedmeny og hamburgermeny i gjeldende rekkefølge, med ID og grunnrevisjon.",
+      {},
+    ),
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  {
+    ...tool(
+      "publish_menu",
+      "Publiser endringer i menyen på bykirken.no. Bruk bare når brukeren uttrykkelig ber om å endre menyen. Bruk get_menu først. Oppgi links for hovedmenyen eller flyoutLinks for hamburgermenyen. For hver meny du endrer sender du hele listen i ønsket rekkefølge. Behold punktene brukeren ikke ba om å endre. For å plassere en side sist i hamburgermenyen, legg den sist i flyoutLinks. Gjenbruk requestId ved nytt forsøk.",
+      {
+        id: strings,
+        baseRevision: number,
+        requestId: strings,
+        reason: strings,
+        links: articleFields.links,
+        flyoutLinks: articleFields.links,
+      },
+      ["id", "baseRevision", "requestId", "reason"],
+    ),
+    annotations: { ...publishNewsTool.annotations, destructiveHint: true },
+  },
+];
+
+const menuPath = "/hovedmeny";
+async function menuTarget(site: Editor["site"]) {
+  const [base, heads] = await Promise.all([getBaseContent(site), getHeads(site)]);
+  const item = sectionContent(menuPath, base, heads);
+  const id = item?.id ?? "redaksjon-hovedmeny";
+  return { id, path: item?.path ?? menuPath, seed: base.find((i) => i.id === id) };
+}
+
+async function publicationResult(site: Editor["site"], id: string, revision: number) {
+  const published = (await getRevisions(site, id)).find((r) => r.number === revision);
+  if (!published) return fail(503, "Kunne ikke bekrefte den publiserte revisjonen.");
+  return {
+    id,
+    revision,
+    state: "published",
+    url: new URL(publicDestination(published.item.path), publicOrigin()).href,
+  };
+}
+
+function publicationArgs(a: Record<string, unknown>) {
+  const { requestId, reason } = a;
+  if (!safeId(requestId) || typeof reason !== "string" || !reason.trim())
+    return fail(422, "Oppgi forespørsels-ID og kommentar.");
+  return { requestId, reason };
+}
+
+function revisionNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
 function newItemId(user: Editor, requestId: string) {
   return "ai-" +
     createHash("sha256")
@@ -136,24 +225,28 @@ async function call(
   a: Record<string, unknown>,
   url: URL,
 ) {
-  const site = user.site;
+  const { publishNews, publishPages, publishMenu, ...actor } = user;
+  const { site } = actor;
   if (name === "search_content" || name === "get_content") {
+    const headBefore = name === "get_content" && safeId(a.id) ?
+      (await getRevisions(site, a.id))[0] : undefined;
     const items = (await getPublishedItems(site)).filter(
-      (i) => user.shareIds?.includes(i.id) && i.kind !== "event",
+      (i) => (user.shareIds?.includes(i.id) && i.kind !== "event") ||
+        (publishPages && i.kind === "page" && !sectionPaths.has(canonicalPath(i.path))),
     );
     if (name === "search_content") {
       const q = String(a.query ?? "")
         .slice(0, 250)
         .toLowerCase();
       return items
-        .filter((i) => (i.title + " " + i.summary).toLowerCase().includes(q))
+        .filter((i) => (i.title + " " + i.summary + " " + i.path).toLowerCase().includes(q))
         .slice(0, 30)
         .map((i) => ({ id: i.id, title: i.title, path: i.path }));
     }
     const i = items.find((x) => x.id === a.id);
     if (!i) return fail(404, "Innholdet er ikke delt.");
     const head = (await getRevisions(site, i.id))[0];
-    if (head && hasPendingChanges(head))
+    if (head?.number !== headBefore?.number || (head && hasPendingChanges(head)))
       return fail(
         409,
         "Det finnes en annen redaksjonell endring. Be redaktøren gjennomgå den først.",
@@ -188,8 +281,7 @@ async function call(
       !(await getBaseContent(site)).some((i) => i.id === id)
     )
       return fail(404, "Kilden finnes ikke.");
-    const { publishNews: _publishNews, ...proposalActor } = user;
-    const revision = await changeContent(site, proposalActor, {
+    const revision = await changeContent(site, actor, {
       action: "save",
       id,
       expected: a.baseRevision,
@@ -211,10 +303,9 @@ async function call(
     };
   }
   if (name === "publish_news") {
-    if (!user.publishNews)
+    if (!publishNews)
       return fail(403, "Tilkoblingen har ikke tilgang til direkte publisering.");
-    if (!safeId(requestId) || typeof a.reason !== "string" || !a.reason.trim())
-      return fail(422, "Oppgi forespørsels-ID og kommentar.");
+    const publication = publicationArgs(a);
     const { item, id, baseRevision } = a;
     const creating = id === undefined && baseRevision === undefined &&
       item && typeof item === "object" && !Array.isArray(item);
@@ -222,23 +313,87 @@ async function call(
       Number.isSafeInteger(baseRevision) && baseRevision > 0 && item === undefined;
     if (!creating && !usingProposal)
       return fail(422, "Oppgi enten en nyhet eller ID og revisjonsnummer for eget forslag.");
-    const publicationId = usingProposal ? id : newItemId(user, requestId);
-    const revision = await changeContent(site, user, {
+    const publicationId = usingProposal ? id : newItemId(user, publication.requestId);
+    const revision = await changeContent(site, { ...actor, publishNews }, {
       action: "publish",
       id: publicationId,
       expected: usingProposal ? baseRevision : 0,
+      requestId: publication.requestId,
       value: creating ? { ...item, kind: "post" } : undefined,
-      requestId,
-      reason: a.reason,
+      reason: publication.reason,
     });
-    const published = (await getRevisions(site, publicationId)).find((r) => r.number === revision);
-    if (!published) return fail(503, "Kunne ikke bekrefte den publiserte revisjonen.");
-    return {
+    return publicationResult(site, publicationId, revision);
+  }
+  if (name === "publish_page") {
+    if (!publishPages) return fail(403, "Tilkoblingen har ikke tilgang til å publisere sider.");
+    const publication = publicationArgs(a);
+    const { id, baseRevision, item } = a;
+    const fields = item && typeof item === "object" && !Array.isArray(item) ?
+      Object.entries(item) : undefined;
+    if ((item !== undefined && !fields?.length) ||
+        fields?.some(([key]) => !Object.hasOwn(pageFields, key)))
+      return fail(422, "Oppgi feltene på siden som skal endres.");
+    const value: Partial<ContentItem> | undefined =
+      fields && { ...Object.fromEntries(fields), kind: "page" };
+    const creating = id === undefined && baseRevision === undefined;
+    if (!creating && (!safeId(id) || !revisionNumber(baseRevision)))
+      return fail(422, "Oppgi ID og grunnrevisjon for en eksisterende side.");
+    if (creating && !value)
+      return fail(422, "Oppgi innholdet til den nye siden.");
+    const publicationId = typeof id === "string" ? id : newItemId(user, publication.requestId);
+    if (!creating && baseRevision === 0 &&
+        !(await getBaseContent(site)).some((i) => i.id === publicationId && i.kind === "page"))
+      return fail(404, "Siden finnes ikke i grunninnholdet.");
+    const revision = await changeContent(site, { ...actor, publishPages }, {
+      action: "publish",
       id: publicationId,
-      revision,
-      state: "published",
-      url: new URL(published.item.path, publicOrigin()).href,
-    };
+      expected: typeof baseRevision === "number" ? baseRevision : 0,
+      value,
+      ...publication,
+    });
+    return publicationResult(site, publicationId, revision);
+  }
+  if (name === "get_menu" || name === "publish_menu") {
+    if (!publishMenu) return fail(403, "Tilkoblingen har ikke tilgang til å endre menyen.");
+    const { id, path, seed } = await menuTarget(site);
+    if (name === "get_menu") {
+      const history = await getRevisions(site, id);
+      const head = history[0];
+      const publicVersion = head ? head.publishedVersion : 0;
+      const item = publicVersion === 0 ? seed :
+        history.find((r) => r.number === publicVersion)?.item;
+      const [visible] = item ? await hideRetiredMedia(site, [item]) : [];
+      const { links, flyoutLinks } = menuFor(site, visible);
+      const asLinks = (entries: string[][]) => entries.map(([url, label]) => ({ url, label }));
+      return {
+        id,
+        baseRevision: head?.number ?? 0,
+        hasPendingChanges: head?.stage === "draft" || head?.stage === "review" || head?.stage === "scheduled",
+        links: asLinks(links),
+        flyoutLinks: asLinks(flyoutLinks),
+      };
+    }
+    const publication = publicationArgs(a);
+    const { baseRevision, links, flyoutLinks } = a;
+    if (a.id !== id || !revisionNumber(baseRevision))
+      return fail(409, "Hent den gjeldende menyen før du publiserer.");
+    if ((links === undefined && flyoutLinks === undefined) ||
+        [links, flyoutLinks].some((list) => list !== undefined && !Array.isArray(list)))
+      return fail(422, "Oppgi menypunktene i ønsket rekkefølge.");
+    const revision = await changeContent(site, { ...actor, publishMenu }, {
+      action: "publish",
+      id,
+      expected: baseRevision,
+      value: {
+        kind: "page",
+        path,
+        ...(baseRevision === 0 && !seed && { title: "Hovedmeny", body: "", summary: "" }),
+        ...(Array.isArray(links) && { links }),
+        ...(Array.isArray(flyoutLinks) && { flyoutLinks }),
+      },
+      ...publication,
+    });
+    return publicationResult(site, id, revision);
   }
   if (name === "get_status") {
     if (!safeId(a.id) || !Number.isSafeInteger(a.revision))
@@ -299,7 +454,12 @@ export async function POST(req: Request) {
         serverInfo: { name: "bykirken-redaksjon", version: "1.0.0" },
       };
     else if (data.method === "tools/list")
-      result = { tools: user.publishNews ? [...tools, publishNewsTool] : tools };
+      result = { tools: [
+        ...tools,
+        ...(user.publishNews ? [publishNewsTool] : []),
+        ...(user.publishPages ? [publishPageTool] : []),
+        ...(user.publishMenu ? menuTools : []),
+      ] };
     else if (data.method === "ping") result = {};
     else if (data.method === "tools/call") {
       try {

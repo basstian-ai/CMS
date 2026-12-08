@@ -157,7 +157,12 @@ export async function changeContent(
     seed = seedItems.find((i) => i.id === id);
   const entries = await getRevisions(site, id),
     current = entries[0] ?? null;
-  const value = input.value && validateItem(site, id, input.value, seed);
+  const patchPage = actor.client && action === "publish" && (actor.publishPages || actor.publishMenu);
+  const patchBase = actor.publishMenu && current?.publishedVersion === null ?
+    { title: "Hovedmeny", summary: "", body: "" } : current?.item ?? seed;
+  const value = input.value && validateItem(
+    site, id, patchPage ? { ...patchBase, ...input.value } : input.value, seed,
+  );
   const historical =
     input.target === 0
       ? seed

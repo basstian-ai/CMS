@@ -16,6 +16,7 @@ import {
   publicDestination,
   suggestedAddress,
 } from "../../../lib/cms/addresses";
+import { menuFor } from "../../../components/public/content";
 import { defaultPeople } from "../../../lib/people";
 import { BodyField, MediaField, PeopleField } from "./fields";
 import type { LibraryFile } from "../../../lib/cms/media-library";
@@ -517,96 +518,24 @@ export default function EditorForm({
             />
           )}
           {!isHome && (
-            <details
-              className="bk-link-fields"
+            <LinkFields
+              title={isMenu ? "Menypunkter i toppmenyen" : value.kind === "page" ? "Lenker på siden" : "Lenker under teksten"}
+              links={value.links}
+              onChange={(links) => modify("links", links)}
+              reorder={isMenu}
               open={isMenu || !!item.links?.length}
-            >
-              <summary>
-                {isMenu ? "Menypunkter" : value.kind === "page" ? "Lenker på siden" : "Lenker under teksten"}
-              </summary>
-              <fieldset>
-                <legend className="bk-sr">Lenker</legend>
-                {value.links?.map((l, index) => (
-                  <div className="bk-links" key={index}>
-                    <label>
-                      Lenketekst
-                      <input
-                        maxLength={200}
-                        required
-                        value={l.label}
-                        onChange={(e) =>
-                          modify(
-                            "links",
-                            value.links?.map((x, i) =>
-                              i === index ? { ...x, label: e.target.value } : x,
-                            ),
-                          )
-                        }
-                      />
-                    </label>
-                    <label>
-                      Adresse
-                      <input
-                        inputMode="url"
-                        autoCapitalize="none"
-                        spellCheck={false}
-                        maxLength={2000}
-                        required
-                        value={l.url}
-                        onChange={(e) =>
-                          modify(
-                            "links",
-                            value.links?.map((x, i) =>
-                              i === index ? { ...x, url: e.target.value } : x,
-                            ),
-                          )
-                        }
-                      />
-                    </label>
-                    {isMenu && index > 0 && (
-                      <button
-                        type="button"
-                        className="bk-quiet"
-                        onClick={() => {
-                          const links = [...(value.links ?? [])];
-                          [links[index - 1], links[index]] = [
-                            links[index],
-                            links[index - 1],
-                          ];
-                          modify("links", links);
-                        }}
-                      >
-                        Flytt opp
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="bk-secondary"
-                      onClick={() =>
-                        modify(
-                          "links",
-                          value.links?.filter((_, i) => i !== index),
-                        )
-                      }
-                    >
-                      Fjern
-                    </button>
-                  </div>
-                ))}
-                <button
-                  type="button"
-                  className="bk-secondary"
-                  onClick={() =>
-                    modify("links", [
-                      ...(value.links ?? []),
-                      { label: "", url: "" },
-                    ])
-                  }
-                >
-                  Legg til lenke
-                </button>
-              </fieldset>
-            </details>
+            />
+          )}
+          {isMenu && (
+            <LinkFields
+              title="Menypunkter i hamburgermenyen"
+              links={value.flyoutLinks ?? menuFor(value.site, value).flyoutLinks.map(
+                ([url, label]) => ({ url, label }),
+              )}
+              onChange={(links) => modify("flyoutLinks", links)}
+              reorder
+              reset={value.flyoutLinks !== undefined ? () => modify("flyoutLinks", undefined) : undefined}
+            />
           )}
           <div className="bk-controls">
             <button className={showDirectPublish ? "bk-secondary" : undefined} disabled={busy || (!isNew && !dirty && !reason)}>
@@ -835,6 +764,73 @@ export default function EditorForm({
     </>
   );
 }
+function LinkFields({ title, links = [], onChange, reorder, open, reset }: {
+  title: string;
+  links?: ContentItem["links"];
+  onChange: (links: NonNullable<ContentItem["links"]>) => void;
+  reorder?: boolean;
+  open?: boolean;
+  reset?: () => void;
+}) {
+  return (
+    <details className="bk-link-fields" open={open}>
+      <summary>{title}</summary>
+      <fieldset>
+        <legend className="bk-sr">{title}</legend>
+        {links.map((link, index) => (
+          <div className="bk-links" key={index}>
+            <label>
+              Lenketekst
+              <input
+                maxLength={200}
+                required
+                value={link.label}
+                onChange={(e) => onChange(links.map((other, i) =>
+                  i === index ? { ...other, label: e.target.value } : other))}
+              />
+            </label>
+            <label>
+              Adresse
+              <input
+                inputMode="url"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={2000}
+                required
+                value={link.url}
+                onChange={(e) => onChange(links.map((other, i) =>
+                  i === index ? { ...other, url: e.target.value } : other))}
+              />
+            </label>
+            {reorder && index > 0 && (
+              <button type="button" className="bk-quiet" onClick={() => {
+                const next = [...links];
+                [next[index - 1], next[index]] = [next[index], next[index - 1]];
+                onChange(next);
+              }}>
+                Flytt opp
+              </button>
+            )}
+            <button type="button" className="bk-secondary" onClick={() =>
+              onChange(links.filter((_, i) => i !== index))}>
+              Fjern
+            </button>
+          </div>
+        ))}
+        <button type="button" className="bk-secondary" onClick={() =>
+          onChange([...links, { label: "", url: "" }])}>
+          Legg til lenke
+        </button>
+        {reset && (
+          <button type="button" className="bk-quiet" onClick={reset}>
+            Bruk toppmenyen og standardlenkene
+          </button>
+        )}
+      </fieldset>
+    </details>
+  );
+}
+
 const fieldNames = {
   title: "Tittel",
   path: "Adresse",
@@ -845,6 +841,7 @@ const fieldNames = {
   audio: "Lyd",
   image: "Bilde",
   links: "Lenker",
+  flyoutLinks: "Hamburgermeny",
   date: "Dato",
   people: "Personer",
 };

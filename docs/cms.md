@@ -80,6 +80,14 @@ For å gi en personlig Codex- eller ChatGPT-tilkobling publiseringstilgang, sett
 
 `publish_news` brukes når brukeren ber om å publisere. Det publiserer en ny nyhet under `/nyheter/` eller et uendret forslag til en ny nyhet fra samme person og klient. Svaret gir revisjonsnummer og offentlig nettadresse. Bruk samme `requestId` ved gjentakelse av samme publisering. Redaksjonens journal viser hvem som publiserte og hvilken klient som gjorde det. Fjern `publishNews` fra klientoppføringen og rull ut for å trekke tilbake direkte publiseringstilgang.
 
+### Direkte side- og menyredigering
+
+Sett `"publishPages": true` og `"publishMenu": true` på den samme personlige klientoppføringen i `assistants` for å gi klienten disse rettighetene. Begge krever `"kirke": "publisher"` under `sites`. Oppdater Bykirkens produksjonskonfigurasjon og last inn verktøyene på nytt i ChatGPT. Tilgangene kan tildeles og trekkes tilbake hver for seg.
+
+`publish_page` kan publisere en ny side, endre en publisert side eller publisere et eget forslag. Bruk `search_content` og `get_content` for å finne den publiserte siden og grunnrevisjonen. Oppgi bare feltene som skal endres. Felter som utelates, beholdes. Redaksjonelle kladder og planlagte revisjoner kan ikke overskrives av tilkoblingen. Forsiden har egen redigering i CMS.
+
+`get_menu` henter gjeldende toppmeny og hamburgermeny i publisert rekkefølge. `publish_menu` kan endre én eller begge listene. Den første listen styrer de opptil seks lenkene i toppmenyen. Tilpass hamburgermenyen ved å angi hele listen i ønsket rekkefølge. Før en side legges til i menyen, publiser siden og bruk nettadressen publiseringen returnerer. Endringene journalføres med bruker og klient.
+
 **Redaksjonell prøve.** Koble til med personlig tilgang og be om å korte ned ingressen på en frigitt nyhet. `search_content` finner den, `get_content` leverer publiserte felt og basisrevisjon, og `propose_change` sender foreslått dokument til godkjenningskøen. Bruk en stabil `requestId` ved gjentakelse. Svaret inneholder revisjonsnummer og adresse som åpnes etter personlig CMS-innlogging. `get_status` lar klienten følge sitt eget forslag. En innlogget redaktør gjennomgår og publiserer forslaget i CMS. En ren tekstklient kan levere et ufølsomt utkast som redaktøren limer i editoren, med klientens navn i kommentaren. Før godkjent klient brukes med reelle data, gjennomfør hele prøven med syntetiske data og kontroller datavilkår og logginnstillinger.
 
 ## Kontroller i prosjektet
