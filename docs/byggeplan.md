@@ -2,6 +2,8 @@
 
 **Beslutningsgrunnlag 30. november 2026 · BK CMS · for Stian, redaksjonen og utviklerne**
 
+Gjeldende roller, publiseringsregler og assistentverktøy er dokumentert i [redaktørveiledningen](cms.md).
+
 **Bygg et nytt CMS i det eksisterende GitHub-repoet.** Stian har kontroll på database og Vercel. Arkiver den gamle koden i Git når byggefasen starter. Utform sidene med dagens Bykirken og kulturskolen som referanse. Bruk det gamle CMS-et som teknisk kilde til Google Calendar-importen.
 
 **Slik skal det oppleves**
@@ -82,7 +84,9 @@ Hver rad i inventaret får nettsted, kildetype, kilde-ID, opprinnelig sti, tidss
 
 **To nettsteder, felles kode.** Del innholdsmodell, editor, revisjoner, identitetstilknytning, visningskomponenter, testoppsett, mediepipeline, søk og migreringsverktøy. Egen konfigurasjon per nettsted styrer identitet, domene, navigasjon, bunntekst, språk, integrasjoner og funksjoner. Foreslå to Vercel-prosjekter med egne produksjonsutgivelser fra samme GitHub-repo og separat produksjonsdatabase og medielager per nettsted. Redaktører kan bytte mellom nettstedene de har tilgang til. En lenke mellom dem er en vanlig ekstern lenke. Skolen skal kunne fortsette på tidligere løsning mens kirken går over.
 
-## 4. Slik arbeider redaksjonen
+## 4. Planlagt redaksjonell arbeidsflyt
+
+For arbeidsflyten som er innført på Bykirken og Kulturskolen, se [Fra utkast til publisert side](cms.md#fra-utkast-til-publisert-side).
 
 Startskjermen viser valgt nettsted, «lag ny», egne kladder, forslag til godkjenning, planlagte publiseringer og oppgaver som utløpende påmeldinger. Redaktøren velger en mal og skriver i en enkel blokkeditor med avsnitt, mellomtitler, lister, bilder, handlingslenker, lyd og godkjente innbygginger. Hjelpetekster beskriver hva leseren ser. Automatisk lagring viser «lagret kl. …», konflikt eller tydelig feil. En kladd kan lagres med mangler. Før publisering sjekkes språk, obligatoriske felt, alternativ tekst, gyldige lenker, rettigheter, tilgang og tidssone.
 
@@ -99,7 +103,9 @@ Startskjermen viser valgt nettsted, «lag ny», egne kladder, forslag til godkje
 
 **CMS og GitHub.** Redaktører håndterer tekst, bilder, kurs, lærere, taler, kalender, menyer innenfor malen, semesterlenker, språkversjoner og godkjente videresendinger i CMS. De skal kunne fullføre en vanlig arbeidsdag uten GitHub- eller Vercel-konto. Kode, nye blokker/maler, stilendringer, dataskjema, importregler, domene-/tilgangslogikk, nye embed-leverandører og integrasjoner krever pull request, tester og fagfellekontroll. Domeneflytting og hemmeligheter håndteres av driftsansvarlig. Et masseforslag til URL-kart gjennomgås som maskinlesbar, renset import med signert versjon.
 
-### Codex, ChatGPT og Claude
+### Opprinnelig forslag til assistentintegrasjon
+
+For verktøyene og tilgangene som er innført, se [Bruk Codex, ChatGPT og Claude](cms.md#bruk-codex-chatgpt-og-claude).
 
 Én versjonert HTTPS-kontrakt med JSON-skjema og en tynn MCP-adapter gir alle tre klientene samme handlinger. En redaktør kobler sin personlige konto til riktig nettsted, velger et offentlig godkjent kildedokument og kan be om en kortere ingress, språkversjon eller et nytt nyhetsutkast. Avgrenset OAuth-tilgang med PKCE, rett mottaker, utløp og mulighet for tilbakekalling binder hvert kall til bruker, klient og nettsted. Tilgangen er skjæringspunktet mellom personens rettigheter, klientens tillatelser og materialets klasse. En modell skal aldri motta WordPress-eksport, legitimasjon, skjermede sider, innsendte skjema, rålogger eller innhold uten godkjent deling. [MCP-autorisasjon](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization)
 
