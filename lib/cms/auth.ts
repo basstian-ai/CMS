@@ -23,6 +23,13 @@ const cookieName = () =>
     ? "__Host-bk_redaksjon"
     : "bk_redaksjon";
 const sha = (v: string) => createHash("sha256").update(v).digest("hex");
+type AssistantBinding = {
+  client: string;
+  tokenHash?: string;
+  oauthClientId?: string;
+  shareIds?: string[];
+  publishNews?: boolean;
+};
 type User = {
   oauthSub?: string;
   groups?: Partial<Record<Site, string[]>>;
@@ -31,12 +38,7 @@ type User = {
   password: string;
   totp?: string;
   sites: Partial<Record<Site, Role>>;
-  assistants?: {
-    client: string;
-    tokenHash?: string;
-    oauthClientId?: string;
-    shareIds?: string[];
-  }[];
+  assistants?: AssistantBinding[];
 };
 export type Editor = Actor & {
   name: string;
@@ -211,6 +213,10 @@ export async function logout(site: Site) {
   }
   jar.delete(cookieName());
 }
+function canPublishNews(site: Site, user: User, binding: AssistantBinding) {
+  return site === "kirke" && user.sites.kirke === "publisher" && binding.publishNews === true;
+}
+
 export async function localGrant(site: Site, id: string, clientId: string) {
   const user = (await users()).find((u) => u.id === id);
   const binding = user?.assistants?.find((a) => a.oauthClientId === clientId);
@@ -219,6 +225,7 @@ export async function localGrant(site: Site, id: string, clientId: string) {
     id: user.id,
     version: sha(JSON.stringify(user)),
     shareIds: binding.shareIds ?? [],
+    publishNews: canPublishNews(site, user, binding),
   };
 }
 export async function assistant(
@@ -263,6 +270,7 @@ export async function assistant(
         role: "writer",
         client: permission.client,
         shareIds: permission.shareIds ?? [],
+        ...(canPublishNews(site, u, permission) && { publishNews: true }),
       };
     }
   }

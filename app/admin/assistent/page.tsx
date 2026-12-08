@@ -50,9 +50,11 @@ export default async function Consent({
       </PageHelp>
       <p>
         {u.name} gir klienten tilgang til {grant.shareIds.length} forhåndsvalgte
-        offentlige dokumenter. Assistenten kan sende inn endringsforslag. En
-        annen person må godkjenne før publisering.
+        offentlige dokumenter. Assistenten kan sende inn endringsforslag.
       </p>
+      {grant.publishNews && (
+        <p>Klienten kan også publisere nye nyheter direkte på bykirken.no.</p>
+      )}
       <form method="post" action="/api/assistant/consent" className="bk-form">
         <input type="hidden" name="request" value={req} />
         <button name="decision" value="allow">

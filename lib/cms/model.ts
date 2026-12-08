@@ -1,7 +1,7 @@
 import { pageLayouts, type ContentItem, type Site } from "../types";
 
 export type Role = "writer" | "publisher" | "sermon-publisher";
-export type Actor = { id: string; role: Role; client?: string };
+export type Actor = { id: string; role: Role; client?: string; publishNews?: boolean };
 export type Change =
   | "save"
   | "discard"
@@ -204,8 +204,24 @@ export function nextRevision(args: {
       409,
       "Noen har lagret en nyere versjon. Les endringene før du lagrer på nytt.",
     );
-  if (actor.client && action !== "save")
+  const assistantPublication = Boolean(actor.client && action === "publish" && actor.publishNews);
+  if (actor.client && action !== "save" && !assistantPublication)
     fail(403, "Assistenten kan bare foreslå en endring.");
+  if (assistantPublication) {
+    const item = args.value ?? current?.item;
+    const ownProposal = current?.stage === "review" &&
+      current.actor === actor.id && current.source === actor.client &&
+      current.publishedVersion === null && current.reviewers.length === 1 &&
+      current.reviewers[0] === actor.id;
+    if (
+      seed ||
+      (current ? args.value || !ownProposal : !args.value) ||
+      item?.site !== "kirke" ||
+      item.kind !== "post" ||
+      !/^\/nyheter\/[^/]+$/.test(canonicalPath(item.path))
+    )
+      fail(403, "Assistenten kan bare publisere nye nyheter på Bykirken.");
+  }
   if (actor.role === "sermon-publisher") {
     const item = args.value ?? current?.item;
     if (actor.client || seed || (current && !isOwnNewSermon(current, actor.id)) ||
@@ -244,7 +260,7 @@ export function nextRevision(args: {
       fail(409, "Bare en lagret kladd kan sendes inn.");
     stage = "review";
   } else {
-    if (actor.role !== "publisher" && actor.role !== "sermon-publisher")
+    if (!assistantPublication && actor.role !== "publisher" && actor.role !== "sermon-publisher")
       fail(403, "Publiseringsrettighet kreves.");
     if (action === "withdraw") {
       if (published === null) fail(409, "Innholdet er allerede avpublisert.");
@@ -254,7 +270,7 @@ export function nextRevision(args: {
       const proposed = args.value ?? item;
       const direct = action === "publish" && proposed &&
         (args.value || current?.stage === "draft" || current?.stage === "review") &&
-        canPublishDirectly(actor, history);
+        (assistantPublication || canPublishDirectly(actor, history));
       if (action === "publish" && args.value && !direct)
         fail(403, "Endringene må sendes til godkjenning før publisering.");
       if (direct) {

@@ -1,9 +1,12 @@
 import test from "node:test";
+import { createHash } from "node:crypto";
+import { POST as assistantPost } from "../app/api/assistant/route";
 import assert from "node:assert/strict";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
+  auditTrail,
   changeContent,
   getPublishedItems,
   getRevisions,
@@ -39,6 +42,7 @@ test("publiseringsansvarlige kan godkjenne egne bilder på begge nettsteder", ()
 async function withTestDb(fn: () => Promise<void>) {
   const vars = [
     "BK_CMS_LOCAL_DIR",
+    "BK_SITE",
     "BK_CMS_USERS",
     "BK_DATABASE",
     "UPSTASH_REDIS_REST_URL",
@@ -68,6 +72,98 @@ async function withTestDb(fn: () => Promise<void>) {
     await rm(dir, { recursive: true, force: true });
   }
 }
+test("MCP publiserer nye nyheter med personlig tilgang og journal", async () =>
+  withTestDb(async () => {
+    const codexToken = "c".repeat(45);
+    const chatgptToken = "g".repeat(45);
+    const writerToken = "w".repeat(45);
+    const secretHash = (secret: string) => createHash("sha256").update(secret).digest("hex");
+    process.env.BK_CMS_USERS = JSON.stringify([
+      {
+        id: publisher.id, name: "Redaktør", password: "test",
+        sites: { kirke: "publisher", skole: "publisher" },
+        assistants: [
+          { client: "codex", tokenHash: secretHash(codexToken), publishNews: true },
+          { client: "chatgpt", tokenHash: secretHash(chatgptToken) },
+        ],
+      },
+      {
+        id: writer.id, name: "Skribent", password: "test", sites: { kirke: "writer" },
+        assistants: [{ client: "codex", tokenHash: secretHash(writerToken), publishNews: true }],
+      },
+    ]);
+    async function rpc(token: string, method: string, params?: object) {
+      const response = await assistantPost(new Request("https://www.bykirken.no/api/assistant", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      }));
+      assert.equal(response.status, 200);
+      return (await response.json()).result;
+    }
+    const list = async (token: string) => (await rpc(token, "tools/list")).tools
+      .map((tool: { name: string }) => tool.name);
+    async function invoke(token: string, name: string, args: object) {
+      const result = await rpc(token, "tools/call", { name, arguments: args });
+      return result.isError ? result.content[0].text : JSON.parse(result.content[0].text);
+    }
+    const news = {
+      title: "Test av direkte publisering",
+      path: "/nyheter/test-direkte-mcp",
+      summary: "Ingress",
+      body: "Tekst",
+      image: "/artikler/842.webp",
+    };
+    const direct = { requestId: "ny-mcp-nyhet", reason: "Publiser nyheten", item: news };
+    assert.ok((await list(codexToken)).includes("publish_news"));
+    for (const token of [chatgptToken, writerToken]) {
+      assert.ok(!(await list(token)).includes("publish_news"));
+      assert.match(await invoke(token, "publish_news", direct), /^403 /);
+    }
+    process.env.BK_SITE = "skole";
+    assert.ok(!(await list(codexToken)).includes("publish_news"));
+    assert.match(await invoke(codexToken, "publish_news", direct), /^403 /);
+    process.env.BK_SITE = site;
+
+    const published = await invoke(codexToken, "publish_news", direct);
+    assert.deepEqual(published, {
+      id: published.id, revision: 1, state: "published",
+      url: "https://www.bykirken.no" + news.path,
+    });
+    assert.deepEqual(await invoke(codexToken, "publish_news", direct), published);
+    const items = await getPublishedItems(site);
+    assert.equal(items.find((i) => i.id === published.id)?.image, news.image);
+    assert.deepEqual((await auditTrail(site)).map(({ actor, source, action }) =>
+      [actor, source, action]), [[publisher.id, "codex", "publish"]]);
+    assert.match(await invoke(codexToken, "publish_news", {
+      ...direct,
+      requestId: "kolliderende-mcp-nyhet",
+    }), /^409 /);
+    assert.match(await invoke(codexToken, "publish_news", {
+      ...direct,
+      requestId: "ugyldig-nyhetsadresse",
+      item: { ...news, path: "/test-side" },
+    }), /^403 /);
+
+    const propose = (token: string, path: string) => invoke(token, "propose_change", {
+      baseRevision: 0, requestId: path.split("/").at(-1),
+      reason: "Kladd", item: { ...news, kind: "post", path },
+    });
+    const own = await propose(codexToken, "/nyheter/test-eget-mcp-forslag");
+    const other = await propose(chatgptToken, "/nyheter/test-annet-mcp-forslag");
+    assert.equal(own.state, "review");
+    assert.equal(other.state, "review");
+    const fromProposal = (id: string, baseRevision: number, requestId: string) =>
+      invoke(codexToken, "publish_news", { id, baseRevision, requestId, reason: "Publiser forslaget" });
+    assert.match(await fromProposal(other.id, 1, "publiser-annet-forslag"), /^403 /);
+    assert.match(await fromProposal(published.id, 1, "publiser-publisert"), /^403 /);
+    assert.match(await fromProposal(own.id, 2, "publiser-feil-revisjon"), /^409 /);
+    const approved = await fromProposal(own.id, 1, "publiser-eget-forslag");
+    assert.equal(approved.revision, 2);
+    assert.equal(approved.state, "published");
+    assert.deepEqual(await fromProposal(own.id, 1, "publiser-eget-forslag"), approved);
+    assert.equal((await getRevisions(site, other.id))[0].stage, "review");
+  }));
 test("samtidig lagring, personlig godkjenning, tilbakestilling og avpublisering", async () =>
   withTestDb(async () => {
     const item = {
