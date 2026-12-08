@@ -4,7 +4,7 @@ To selvstendige nettsteder og én redaksjonell løsning. Kirkens forside, kalend
 
 ## Prøv løsningen
 
-Bruk Node 22. Installer med `npm ci` og start med `npm run dev`. Kirken åpner på adressen terminalen viser. For å kjøre skolen parallelt, åpne en ny terminal i samme mappe og kjør `BK_SITE=skole npm run dev -- --port 3001`. Ingen eksterne kontoer kreves for å prøve publiseringsflyten lokalt. To personlige prøveidentiteter kan opprettes med oppskriften i redaktørveiledningen.
+Bruk Node 22. Installer med `npm ci` og start med `npm run dev`. Kirken åpner på adressen terminalen viser. For å kjøre skolen parallelt, åpne en ny terminal i samme mappe og kjør `BK_SITE=skole npm run dev -- --port 3001`. Ingen eksterne kontoer kreves for å prøve publiseringsflyten lokalt. Kjøring og bygging av skolen lokalt peker `next-env.d.ts` mot `.next-skole`. Tilbakestill filen med `git checkout -- next-env.d.ts` før du lager en commit. To personlige prøveidentiteter kan opprettes med oppskriften i redaktørveiledningen.
 
 | Oppgave | Hvor |
 |---|---|
@@ -19,7 +19,7 @@ Bruk Node 22. Installer med `npm ci` og start med `npm run dev`. Kirken åpner p
 
 ## Teknisk oversikt
 
-Next.js håndterer sidene og API-et på Vercel. Nettsted bestemmes av miljøinnstillingen `BK_SITE`. Publisert grunninnhold fra verifiserte kilder ligger i `data/`. Upstash Redis lagrer endringer, kladder, revisjoner, godkjenninger, tilgangssesjoner og publiseringsjobber. Gamle lydadresser kan leveres fra lokal lesekopi, godkjent HTTPS-kilde eller Vercel Blob. Ny medieopplasting går direkte fra nettleseren til privat Blob-lager og må godkjennes før filen får offentlig adresse. Nettstedene laster egne bilder og fonter. Eksterne tjenester åpnes på leserens initiativ.
+Next.js håndterer sidene og API-et på Vercel. Nettsted bestemmes av miljøinnstillingen `BK_SITE`. Publisert grunninnhold fra verifiserte kilder ligger i `data/`. Endringer, kladder, revisjoner, godkjenninger, tilgangssesjoner og publiseringsjobber lagres i Supabase i produksjon når `SUPABASE_URL` og `SUPABASE_SECRET_KEY` er satt. Uten Supabase brukes Upstash Redis, som også forhåndsvisningene bruker. Lokal utvikling uten database skriver til en fil i `.bk-local/`. Gamle lydadresser kan leveres fra lokal lesekopi, godkjent HTTPS-kilde eller Vercel Blob. Ny medieopplasting går direkte fra nettleseren til privat Blob-lager og må godkjennes før filen får offentlig adresse. Nettstedene laster egne bilder og fonter. Eksterne tjenester åpnes på leserens initiativ.
 
 ## Kontroller før utgivelse
 

@@ -2,7 +2,7 @@
 
 **Beslutningsgrunnlag 30. november 2026 · BK CMS · for Stian, redaksjonen og utviklerne**
 
-Gjeldende roller, publiseringsregler og assistentverktøy er dokumentert i [redaktørveiledningen](cms.md).
+Gjeldende roller, publiseringsregler og assistentverktøy er dokumentert i [redaktørveiledningen](cms.md). Gjeldende lagring og drift står i [Drift og lansering](drift.md).
 
 **Bygg et nytt CMS i det eksisterende GitHub-repoet.** Stian har kontroll på database og Vercel. Arkiver den gamle koden i Git når byggefasen starter. Utform sidene med dagens Bykirken og kulturskolen som referanse. Bruk det gamle CMS-et som teknisk kilde til Google Calendar-importen.
 
@@ -122,6 +122,8 @@ For verktøyene og tilgangene som er innført, se [Bruk Codex, ChatGPT og Claude
 Journalfør aktør-ID, klient/integrasjons-ID, nettsted, operasjon, baserevisjon, resultat, tidspunkt, forespørsels-ID og godkjenner. Oppbevar redaksjonell differanse tilgangsstyrt i revisjonene. Unngå hele samtaler, tokens og personopplysninger i driftslogger. Samme forespørsels-ID og samme innhold gir samme resultat ved nytt forsøk. Endret nyttelast med brukt ID eller utdatert basis gir 409 med instruks om ny sammenligning. Ugyldige felt gir 422, manglende tilgang 401/403, rategrense 429 med ventetid. Ved tidsavbrudd hentes status før ny innsending. Innhold og eksterne kilder behandles som data. En tekst i en importert side skal aldri kunne bestille en ekstra verktøyhandling.
 
 ## 5. Data og publisering på Upstash
+
+Løsningen som er bygget, lagrer i Supabase i produksjon og i Upstash i forhåndsvisningene. Se [Lagring og miljø](cms.md#lagring-og-miljø).
 
 **Anbefalt modell.** Next.js kjører serverlogikken i en europeisk Vercel-region nær en valgt europeisk Upstash-primærregion. CMS, import, planlegger og AI-adapter bruker samme datatjeneste og de samme tilgangsreglene. Nettleseren får ingen databasenøkkel. Bruk en godkjent OIDC-leverandør med MFA for redaktører og separat medlemsgruppe for skjermet lesing. Bind bruker til stabil utsteder + subjekt, ikke bare e-postadresse. Velg konkret identitetsleverandør ut fra Bykirkens eksisterende avtale og mulighet for avslutning av kontoer.
 
