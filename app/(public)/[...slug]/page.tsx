@@ -5,8 +5,8 @@ type Props = {
   params: Promise<{ slug: string[] }>;
   searchParams: Promise<Query>;
 };
-const pathFrom = (slug: string[]) =>
-  "/" + slug.map((s) => encodeURIComponent(s)).join("/");
+// Next.js already encodes each catch-all segment before passing it to the page.
+const pathFrom = (slug: string[]) => "/" + slug.join("/");
 export async function generateMetadata({ params, searchParams }: Props) {
   return pageMetadata(pathFrom((await params).slug), await searchParams);
 }
