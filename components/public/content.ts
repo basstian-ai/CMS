@@ -1,4 +1,5 @@
 import type { getPublicContent } from "@/lib/public-data";
+import { defaultMenuFor, flyoutExtrasFor } from "../../lib/site-sections";
 
 export type PublicData = Pick<
   Awaited<ReturnType<typeof getPublicContent>>,
@@ -48,6 +49,22 @@ export function safeUrl(value: string | undefined) {
     /* Ignore invalid imported URLs. */
   }
   return undefined;
+}
+
+export function menuFor(site: Site, item?: Pick<PublicItem, "links" | "flyoutLinks">) {
+  const defaults = defaultMenuFor(site);
+  const extras = flyoutExtrasFor(site);
+  const translations = [...defaults, ...extras];
+  function entries(links: PublicItem["links"]) {
+    return links?.filter((link) => safeUrl(link.url)).map(({ url, label }) => [
+      url,
+      label,
+      translations.find(([address]) => normalized(address) === normalized(url))?.[2] ?? label,
+    ]);
+  }
+  const main = entries(item?.links);
+  const links = main?.length ? main : defaults;
+  return { links, flyoutLinks: entries(item?.flyoutLinks) ?? [...links, ...extras] };
 }
 
 export function mediaUrl(value: string | undefined) {

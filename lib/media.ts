@@ -222,6 +222,7 @@ export function managedMediaReferences(site: Site, item: ContentItem) {
     ...inlineUrls(item.body),
     ...(item.people ?? []).map(p => p.photo),
     ...(item.links ?? []).map((l) => l.url),
+    ...(item.flyoutLinks ?? []).map((l) => l.url),
   ]) {
     const u = blobAddress(value);
     if (!u) continue;
@@ -274,7 +275,8 @@ export async function hideRetiredMedia(site: Site, items: ContentItem[]) {
         isBlob(i.image) ||
         isBlob(i.audio) ||
         i.people?.some(p => isBlob(p.photo)) || inlineUrls(i.body).some(isBlob) ||
-        i.links?.some((l) => isBlob(l.url)),
+        i.links?.some((l) => isBlob(l.url)) ||
+        i.flyoutLinks?.some((l) => isBlob(l.url)),
     )
   )
     return items;
@@ -298,6 +300,7 @@ export async function hideRetiredMedia(site: Site, items: ContentItem[]) {
     image: visible(i.image) ? i.image : undefined,
     audio: visible(i.audio) ? i.audio : undefined,
     links: i.links?.filter((l) => visible(l.url)),
+    flyoutLinks: i.flyoutLinks?.filter((l) => visible(l.url)),
   }));
 }
 export async function retryRetirements(site: Site) {

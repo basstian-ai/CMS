@@ -1,9 +1,9 @@
 import { Logo } from "../logo";
-import { defaultMenuFor } from "../../lib/site-sections";
 import type { ReactNode } from "react";
 import {
   CONTACT,
   localUrl,
+  menuFor,
   normalized,
   queryValue,
   safeUrl,
@@ -90,41 +90,25 @@ export function Frame({
 }) {
   const school = data.site === "skole";
   const en = locale === "en";
-  const defaultMenu = defaultMenuFor(data.site);
-  const customMenu = data.items.find(
+  const menuItem = data.items.find(
     (i) => i.kind === "page" && normalized(i.path) === "/hovedmeny",
-  )?.links;
-  const entries = customMenu
-    ?.filter((l) => safeUrl(l.url))
-    .map((l) => [
-      l.url,
-      l.label,
-      defaultMenu.find(([url]) => normalized(url) === normalized(l.url))?.[2] ||
-        l.label,
-    ]);
-  const menu = entries?.length ? entries : defaultMenu;
+  );
+  const menu = menuFor(data.site, menuItem);
+  const sisterSite = school ? "https://www.bykirken.no/" : "https://www.bykirkenkulturskole.no/";
   const swap = new URLSearchParams();
   for (const key of ["q", "year", "speaker", "page"])
     if (queryValue(query, key)) swap.set(key, queryValue(query, key));
   if (!en) swap.set("lang", "en");
-  const renderLinks = (entries: string[][]) =>
+  const renderLinks = (entries: string[][], flyout = false) =>
     entries.map(([url, no, eng]) => (
       <a
         key={url}
         href={localUrl(url, locale)}
         aria-current={normalized(path) === normalized(url) ? "page" : undefined}
       >
-        {en ? eng : no}
+        {en ? eng : no} {flyout && url === sisterSite && <Arrow diagonal />}
       </a>
     ));
-  const extra = school
-    ? [["/vilkar/", "Vilkår", "Terms"]]
-    : [
-        ["/input/", "Barn", "Children"],
-        ["/ungdom/", "Ungdom", "Youth"],
-        ["/lifegrupper/", "Smågrupper", "Small groups"],
-        ["/misjon-i-bykirken/", "Misjon", "Mission"],
-      ];
   return (
     <div className={"bk-site" + (school ? " bk-school" : "")} lang={locale}>
       <a className="bk-skip" href="#hovedinnhold">
@@ -136,7 +120,7 @@ export function Frame({
             <Logo site={data.site} />
           </a>
           <nav className="bk-nav" aria-label={en ? "Main menu" : "Hovedmeny"}>
-            {renderLinks(menu.slice(0, 6))}
+            {renderLinks(menu.links.slice(0, 6))}
           </nav>
           <div className="bk-tools">
             <a
@@ -162,21 +146,7 @@ export function Frame({
                 className="bk-flyout"
                 aria-label={en ? "All pages" : "Alle menypunkter"}
               >
-                {renderLinks([
-                  ...menu,
-                  ...extra,
-                  ["/nyheter/", "Nyheter", "News"],
-                  ["/nettstedskart/", "Nettstedskart", "Site map"],
-                ])}
-                <a
-                  href={
-                    school
-                      ? "https://www.bykirken.no/"
-                      : "https://www.bykirkenkulturskole.no/"
-                  }
-                >
-                  {school ? "Bykirken" : "Kulturskolen"} <Arrow diagonal />
-                </a>
+                {renderLinks(menu.flyoutLinks, true)}
               </nav>
             </details>
           </div>

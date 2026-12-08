@@ -33,6 +33,13 @@ export function isSectionPage(item: ContentItem) {
   return item.kind === "page" && sectionPaths.has(item.path.replace(/\/+$/, ""));
 }
 
+export function sectionContent(path: string, base: ContentItem[], heads: Revision[]) {
+  return heads.find(
+    (h) => (h.stage !== "discarded" || h.publishedVersion !== null) &&
+      isSectionPage(h.item) && canonicalPath(h.item.path) === path,
+  )?.item ?? base.find((i) => isSectionPage(i) && canonicalPath(i.path) === path);
+}
+
 export function publishedAddressLocked(
   site: Site,
   seed: ContentItem | undefined,

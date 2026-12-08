@@ -29,6 +29,8 @@ type AssistantBinding = {
   oauthClientId?: string;
   shareIds?: string[];
   publishNews?: boolean;
+  publishPages?: boolean;
+  publishMenu?: boolean;
 };
 type User = {
   oauthSub?: string;
@@ -213,8 +215,13 @@ export async function logout(site: Site) {
   }
   jar.delete(cookieName());
 }
-function canPublishNews(site: Site, user: User, binding: AssistantBinding) {
-  return site === "kirke" && user.sites.kirke === "publisher" && binding.publishNews === true;
+function publishingGrants(site: Site, user: User, binding: AssistantBinding) {
+  if (site !== "kirke" || user.sites.kirke !== "publisher") return {};
+  return {
+    ...(binding.publishNews === true && { publishNews: true }),
+    ...(binding.publishPages === true && { publishPages: true }),
+    ...(binding.publishMenu === true && { publishMenu: true }),
+  };
 }
 
 export async function localGrant(site: Site, id: string, clientId: string) {
@@ -225,7 +232,7 @@ export async function localGrant(site: Site, id: string, clientId: string) {
     id: user.id,
     version: sha(JSON.stringify(user)),
     shareIds: binding.shareIds ?? [],
-    publishNews: canPublishNews(site, user, binding),
+    ...publishingGrants(site, user, binding),
   };
 }
 export async function assistant(
@@ -270,7 +277,7 @@ export async function assistant(
         role: "writer",
         client: permission.client,
         shareIds: permission.shareIds ?? [],
-        ...(canPublishNews(site, u, permission) && { publishNews: true }),
+        ...publishingGrants(site, u, permission),
       };
     }
   }

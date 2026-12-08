@@ -1,7 +1,14 @@
 import { pageLayouts, type ContentItem, type Site } from "../types";
 
 export type Role = "writer" | "publisher" | "sermon-publisher";
-export type Actor = { id: string; role: Role; client?: string; publishNews?: boolean };
+export type Actor = {
+  id: string;
+  role: Role;
+  client?: string;
+  publishNews?: boolean;
+  publishPages?: boolean;
+  publishMenu?: boolean;
+};
 export type Change =
   | "save"
   | "discard"
@@ -125,6 +132,16 @@ function timestamp(value: unknown, label: string) {
     fail(422, "Ugyldig dato i «" + label + "».");
   return text;
 }
+function validateLinks(links: ContentItem["links"]) {
+  if (links == null) return undefined;
+  if (!Array.isArray(links) || links.length > 100)
+    return fail(422, "Kontroller lenkelisten. Den kan ha opptil 100 lenker.");
+  return links.map((link) => ({
+    label: cleanText(link?.label, 200, "Lenketekst", true),
+    url: publicUrl(link?.url, "Lenke", true) ?? fail(422, "Lenken mangler adresse."),
+  }));
+}
+
 export function validateItem(
   site: Site,
   id: string,
@@ -145,8 +162,9 @@ export function validateItem(
     path === "/"
   )
     fail(422, "Velg en ledig innholdsadresse som begynner med /.");
-  if (raw.links && (!Array.isArray(raw.links) || raw.links.length > 100))
-    fail(422, "For mange lenker.");
+  if (raw.flyoutLinks !== undefined &&
+      (kind !== "page" || path.replace(/\/+$/, "") !== "/hovedmeny"))
+    fail(422, "Hamburgermenyen må redigeres under Hovedmeny.");
   if (raw.pageLayout !== undefined &&
       (kind !== "page" || !pageLayouts.includes(raw.pageLayout)))
     fail(422, "Velg et gyldig sideoppsett.");
@@ -173,12 +191,8 @@ export function validateItem(
     image: publicUrl(raw.image, "Bilde"),
     audio: seed?.kind === "sermon" && seed.id === id && seed.site === site && raw.audio === seed.audio
       ? seed.audio : publicUrl(raw.audio, "Lyd"),
-    links: raw.links?.map((l) => ({
-      label: cleanText(l?.label, 200, "Lenketekst", true),
-      url:
-        publicUrl(l?.url, "Lenke", true) ??
-        fail(422, "Lenken mangler adresse."),
-    })),
+    links: validateLinks(raw.links),
+    ...(raw.flyoutLinks !== undefined && { flyoutLinks: validateLinks(raw.flyoutLinks) }),
   };
 }
 export function canonicalPath(path: string) {
@@ -204,23 +218,38 @@ export function nextRevision(args: {
       409,
       "Noen har lagret en nyere versjon. Les endringene før du lagrer på nytt.",
     );
-  const assistantPublication = Boolean(actor.client && action === "publish" && actor.publishNews);
+  const assistantPublication = Boolean(actor.client && action === "publish" &&
+    (actor.publishNews || actor.publishPages || actor.publishMenu));
   if (actor.client && action !== "save" && !assistantPublication)
     fail(403, "Assistenten kan bare foreslå en endring.");
   if (assistantPublication) {
-    const item = args.value ?? current?.item;
+    const existing = current?.item ?? seed;
+    const item = args.value ?? existing;
+    if (!item || item.site !== "kirke")
+      return fail(403, "Direkte publisering gjelder Bykirken.");
+    const path = canonicalPath(item.path);
     const ownProposal = current?.stage === "review" &&
       current.actor === actor.id && current.source === actor.client &&
-      current.publishedVersion === null && current.reviewers.length === 1 &&
-      current.reviewers[0] === actor.id;
-    if (
-      seed ||
-      (current ? args.value || !ownProposal : !args.value) ||
-      item?.site !== "kirke" ||
-      item.kind !== "post" ||
-      !/^\/nyheter\/[^/]+$/.test(canonicalPath(item.path))
-    )
-      fail(403, "Assistenten kan bare publisere nye nyheter på Bykirken.");
+      current.reviewers.length === 1 && current.reviewers[0] === actor.id;
+    const publicHead = !current || current.stage === "published" ||
+      (current.stage === "discarded" && current.publishedVersion !== null);
+    if (item.kind === "post") {
+      if (!actor.publishNews || seed || !/^\/nyheter\/[^/]+$/.test(path) ||
+          (current ? args.value || !ownProposal || current.publishedVersion !== null : !args.value))
+        fail(403, "Assistenten kan bare publisere nye nyheter på Bykirken.");
+    } else {
+      const editingMenu = path === "/hovedmeny";
+      if (item.kind !== "page" || (existing && existing.kind !== "page") ||
+          (editingMenu ? !actor.publishMenu : !actor.publishPages || sectionPaths.has(path)) ||
+          (existing && sectionPaths.has(canonicalPath(existing.path)) && !editingMenu))
+        fail(403, "Tilkoblingen har ikke tilgang til å publisere dette innholdet.");
+      const menuPending = current?.stage === "draft" || current?.stage === "review" ||
+        current?.stage === "scheduled";
+      if (editingMenu ? menuPending : !publicHead && !ownProposal)
+        fail(409, "Det finnes en annen redaksjonell endring. Gjennomgå den før publisering.");
+      if (!args.value && !ownProposal)
+        fail(422, "Oppgi endringene som skal publiseres.");
+    }
   }
   if (actor.role === "sermon-publisher") {
     const item = args.value ?? current?.item;

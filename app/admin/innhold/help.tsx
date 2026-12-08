@@ -20,7 +20,7 @@ export function ContentHelp({ kind, section, archive, isPeople, hasAudio }: {
   if (section === "hovedmeny") return (
     <PageHelp>
       <ol>
-        <li>Åpne <strong>Menypunkter</strong>. Bruk <strong>Legg til lenke</strong> og fyll inn <strong>Lenketekst</strong> og <strong>Adresse</strong>.</li>
+        <li>Åpne <strong>Menypunkter i toppmenyen</strong> eller <strong>Menypunkter i hamburgermenyen</strong>. Bruk <strong>Legg til lenke</strong> og fyll inn <strong>Lenketekst</strong> og <strong>Adresse</strong>.</li>
         <li>Bruk <strong>Flytt opp</strong> for å endre rekkefølgen. Lagre kladden og sjekk menyen i forhåndsvisningen.</li>
       </ol>
     </PageHelp>
