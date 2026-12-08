@@ -28,6 +28,7 @@ type AssistantBinding = {
   tokenHash?: string;
   oauthClientId?: string;
   shareIds?: string[];
+  publishSites?: Site[];
   publishNews?: boolean;
   publishPages?: boolean;
   publishMenu?: boolean;
@@ -217,7 +218,9 @@ export async function logout(site: Site) {
   jar.delete(cookieName());
 }
 function publishingGrants(site: Site, user: User, binding: AssistantBinding) {
-  if (site !== "kirke" || user.sites.kirke !== "publisher") return {};
+  // Bindings created before site selection granted direct actions on kirke only.
+  const sites = binding.publishSites === undefined ? ["kirke"] : binding.publishSites;
+  if (user.sites[site] !== "publisher" || !Array.isArray(sites) || !sites.includes(site)) return {};
   return {
     ...(binding.publishNews === true && { publishNews: true }),
     ...(binding.publishPages === true && { publishPages: true }),
