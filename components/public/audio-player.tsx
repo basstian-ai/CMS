@@ -1,5 +1,6 @@
 "use client";
 import { useContext, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { track } from "@vercel/analytics";
 import { sermonPlaybackEvent } from "@/lib/site-analytics";
 import { PublicAnalyticsEnabled } from "./analytics";
@@ -25,7 +26,8 @@ export function AudioPlayer({
   function play() {
     const player = audio.current;
     if (!player) return;
-    setOpen(true);
+    if (!open) flushSync(() => setOpen(true));
+    player.focus();
     if (failed) player.load();
     setFailed(false);
     void player.play().catch((error: unknown) => {
@@ -58,6 +60,7 @@ export function AudioPlayer({
         ref={audio}
         hidden={!open}
         controls
+        tabIndex={open ? 0 : -1}
         preload="none"
         src={url}
         aria-label={title}

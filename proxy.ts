@@ -9,7 +9,13 @@ export function proxy(req: NextRequest) {
     req.nextUrl.pathname,
     req.nextUrl.searchParams,
   );
-  if (!decision) return NextResponse.next();
+  if (!decision) {
+    const requestHeaders = new Headers(req.headers);
+    const english = req.nextUrl.pathname.startsWith("/en/") ||
+      req.nextUrl.searchParams.get("lang") === "en";
+    requestHeaders.set("x-bk-page-language", english ? "en" : "nb");
+    return NextResponse.next({ request: { headers: requestHeaders } });
+  }
   if (decision.status === 308)
     return NextResponse.redirect(new URL(decision.destination, req.nextUrl.origin), 308);
   const gone = decision.status === 410;

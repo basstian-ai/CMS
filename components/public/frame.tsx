@@ -133,6 +133,7 @@ export function Frame({
             <a
               className="bk-language"
               href={path + (swap.size ? "?" + swap.toString() : "")}
+              lang={en ? "nb" : "en"}
               hrefLang={en ? "nb" : "en"}
               aria-label={en ? "Vis på norsk" : "View in English"}
             >
@@ -189,7 +190,7 @@ export function Frame({
               © {new Date().getFullYear()} {siteName(data.site)}
             </span>
             <a href="/admin">
-              Redaktørinnlogging <Arrow />
+              {en ? "Editor sign-in" : "Redaktørinnlogging"} <Arrow />
             </a>
           </div>
         </div>

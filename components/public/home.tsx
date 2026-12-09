@@ -280,7 +280,7 @@ export function Home({ data, locale }: { data: PublicData; locale: Locale }) {
                 )
                 .slice(0, 4)
                 .map((i) => (
-                  <a key={i.id} href={localUrl(i.path, locale)}>
+                  <a key={i.id} href={localUrl(i.path, locale)} lang="nb">
                     {i.title}
                     <Arrow />
                   </a>
