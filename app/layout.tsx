@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getSite, publicOrigin } from "../lib/site";
@@ -15,9 +16,10 @@ export function generateMetadata(): Metadata {
         : undefined,
   };
 }
-export default function Layout({ children }: { children: ReactNode }) {
+export default async function Layout({ children }: { children: ReactNode }) {
+  const english = (await headers()).get("x-bk-page-language") === "en";
   return (
-    <html lang="nb" data-site={getSite()}>
+    <html lang={english ? "en" : "nb"} data-site={getSite()}>
       <body>{children}</body>
     </html>
   );

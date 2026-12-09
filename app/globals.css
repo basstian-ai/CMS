@@ -37,7 +37,7 @@ body {
 .bk-site a:hover {
   text-decoration: underline;
 }
-.bk-site :is(a, button, input, textarea, select, summary):focus-visible {
+.bk-site :is(a, button, input, textarea, select, summary, audio):focus-visible {
   outline: 3px solid var(--bk-focus);
   outline-offset: 4px;
 }

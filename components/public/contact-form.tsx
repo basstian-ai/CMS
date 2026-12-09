@@ -55,6 +55,7 @@ export function ContactForm({
       }}
     >
       <h2>{english ? "Write to us" : "Skriv til oss"}</h2>
+      <p>{english ? "Name, email and message are required. Subject is optional." : "Navn, e-post og melding er obligatoriske. Emne er valgfritt."}</p>
       <label>
         {english ? "Name" : "Navn"}
         <input name="name" required maxLength={100} autoComplete="name" />
