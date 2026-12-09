@@ -1,4 +1,3 @@
-import dreieskiven from "../../data/pa-dreieskiven.json";
 import { ArticleText } from "./article-text";
 import { Arrow } from "./frame";
 import { persistentDatabaseConfigured } from "@/lib/cms/persistence";
@@ -148,8 +147,6 @@ export function Article({
         normalized(item.path),
   );
   const audio = mediaUrl(item.audio);
-  const hasDreieskivenText = !school && item.kind === "sermon" &&
-    item.id === "rss-adc2c5b63ea266d58d44317d" && audio === "/images/stories/media/261122-LTJ.mp3";
   const player = audio && (
     <div className="bk-full-player">
       <AudioPlayer title={item.title} url={audio} english={en} trackPlayback={item.kind === "sermon" && !school} />
@@ -230,19 +227,6 @@ export function Article({
             </p>
           )}
         {player}
-        {hasDreieskivenText && (
-          <details className="bk-prose">
-            <summary>{en ? "Read the sermon in Norwegian" : "Les tekstversjonen av talen"}</summary>
-            <div lang="nb">
-              {dreieskiven.map(({ heading, paragraphs }) => (
-                <section key={heading}>
-                  <h2>{heading}</h2>
-                  {paragraphs.map((text) => <p key={text}>{text}</p>)}
-                </section>
-              ))}
-            </div>
-          </details>
-        )}
         {publicImage(item) && (
           <img
             className="bk-article-image"
