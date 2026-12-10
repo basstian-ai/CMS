@@ -1,5 +1,10 @@
 # Bruk redaksjonen
 
+| Nettsted | Redaktørveiledning | Opplæringsvideo |
+| --- | --- | --- |
+| Bykirken | [Last ned PDF](redaktorveiledninger/bykirken.pdf) | [Se video (MP4)](redaktorveiledninger/bykirken.mp4) |
+| Bykirken Kulturskole | [Last ned PDF](redaktorveiledninger/kulturskolen.pdf) | [Se video (MP4)](redaktorveiledninger/kulturskolen.mp4) |
+
 Åpne `/admin` på nettstedet du skal oppdatere. Når e-postinnlogging er aktivert, logger du inn med e-postlenke og sekssifret kode fra autentiseringsappen. Bruk den e-postadressen som har fått tilgang til nettstedet. Tilgang og rolle tildeles på hvert nettsted. Kontoer med passord bruker personlig brukernavn, passord og engangskode. Finn eksisterende innhold med søk, innholdstype og publiseringsstatus. Google Calendar er redigeringsstedet for kalenderen.
 
 Åpne **Hjelp på denne siden** for korte steg tilpasset siden og tilgangen din. I innholdsredigeringen finner du **Hjelp med publisering** ved publiseringsknappene.
