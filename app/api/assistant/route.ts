@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { getSite, publicOrigin } from "../../../lib/site";
 import { getBaseContent } from "../../../lib/base-content";
 import { assistant, type Editor } from "../../../lib/cms/auth";
+import { limit } from "../../../lib/cms/persistence";
 import { analyticsPresets, defaultAnalyticsPreset, getAnalyticsPeriod, getSiteAnalytics } from "../../../lib/cms/analytics";
 import {
   changeContent,
@@ -123,7 +124,7 @@ const analyticsTool = {
     "Hent besøkende, sidevisninger og de fem mest viste sidene for hele nettstedet. For Bykirken får du også antall taleavspillinger i nettspilleren. Perioder på 7 og 30 dager inkluderer dagstall og tall fra foregående periode når de finnes. Besøkende telles på nytt hver dag. JSON-verdien null betyr at målingen mangler.",
     {
       period: {
-        type: "string",
+        type: ["string", "null"],
         description: `Velg ${Object.keys(analyticsPresets).join(", ")} eller en dato (ÅÅÅÅ-MM-DD) til og med i dag. Enkeltdager følger norsk tid, lengre perioder dekker hele UTC-døgn.`,
         default: defaultAnalyticsPreset,
       },
@@ -301,9 +302,11 @@ async function call(
     if (!readAnalytics) return fail(403, "Tilkoblingen har ikke tilgang til besøksstatistikk.");
     if (typeof a !== "object" || Array.isArray(a) || Object.keys(a).some(key => key !== "period"))
       return fail(422, "Bare feltet «period» er tillatt for besøksstatistikk.");
-    const period = getAnalyticsPeriod(typeof a.period === "string" ? a.period : undefined);
-    if (a.period !== undefined && !period.selection)
+    const selection = a.period ?? defaultAnalyticsPreset;
+    const period = getAnalyticsPeriod(typeof selection === "string" ? selection : undefined);
+    if (!period.selection)
       return fail(422, "Velg en gyldig periode eller dato til og med i dag.");
+    await limit(site, "analytics:" + createHash("sha256").update(user.id).digest("hex"), 60, 10);
     const stats = await getSiteAnalytics(site, period);
     if (!stats) return fail(503, "Besøksstatistikk er ikke koblet til på dette nettstedet.");
     if (stats.visitors === undefined && stats.pageviews === undefined && !stats.pages &&
@@ -313,7 +316,7 @@ async function call(
     const date = (day: number) => new Date(day).toISOString().slice(0, 10);
     return {
       site,
-      period: period.selection ?? defaultAnalyticsPreset,
+      period: period.selection,
       timeZone: period.days === 1 ? "Europe/Oslo" : "UTC",
       from: date(period.days === 1 ? period.lastDay : period.start),
       through: date(period.lastDay),

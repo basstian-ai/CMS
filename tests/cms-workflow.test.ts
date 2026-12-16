@@ -132,7 +132,9 @@ test("MCP avgrenser besøksstatistikk per nettsted, person og klient", async t =
 
     assert.equal((await localGrant("kirke", publisher.id, "bk-claude"))?.readAnalytics, true);
     assert.equal((await localGrant("skole", publisher.id, "bk-claude"))?.readAnalytics, false);
-    assert.equal((await tool(claude)).annotations.readOnlyHint, true);
+    const analytics = await tool(claude);
+    assert.equal(analytics.annotations.readOnlyHint, true);
+    assert.deepEqual(analytics.inputSchema.properties.period.type, ["string", "null"]);
     assert.match(await stats(claude), /^503 /);
     process.env.BK_ANALYTICS_ENABLED = "1";
     for (const token of [other, chatgpt]) {
@@ -159,6 +161,9 @@ test("MCP avgrenser besøksstatistikk per nettsted, person og klient", async t =
       partial: false, visitors: 3, pageviews: 8, topPages: [{ path: "/nyheter", views: 7 }],
     });
     assert.equal(fetch.mock.callCount(), 8);
+    process.env.BK_SITE = "kirke";
+    assert.deepEqual(await stats(claude, { period: null }), church);
+    process.env.BK_SITE = "skole";
     const week = await stats(chatgpt, { period: "7-dager" });
     assert.deepEqual(week.dailyVisitors.slice(0, 3), [
       { date: "2026-11-25", visitors: null },
@@ -173,6 +178,39 @@ test("MCP avgrenser besøksstatistikk per nettsted, person og klient", async t =
     assert.ok(await tool(chatgpt));
     process.env.BK_SITE = "kirke";
     assert.match(await stats(claude), /^403 /);
+  }));
+
+test("MCP begrenser statistikkall på tvers av klienter per person og nettsted i 60 sekunder", async t =>
+  withTestDb(async () => {
+    const claude = "c".repeat(45), chatgpt = "g".repeat(45), other = "o".repeat(45);
+    const grant = (client: string, token: string) => ({
+      client, tokenHash: createHash("sha256").update(token).digest("hex"), analyticsSites: ["kirke", "skole"],
+    });
+    const account = { password: "test", sites: { kirke: "publisher", skole: "publisher" } };
+    process.env.BK_CMS_USERS = JSON.stringify([
+      { ...account, id: "en", assistants: [grant("claude", claude), grant("chatgpt", chatgpt)] },
+      { ...account, id: "to", assistants: [grant("claude", other)] },
+    ]);
+    process.env.VERCEL_ENV = "production";
+    process.env.VERCEL_PROJECT_ID = "prj_test";
+    process.env.BK_ANALYTICS_ENABLED = "1";
+    process.env.BK_ANALYTICS_TOKEN = "test-token";
+    let now = Date.parse("2026-12-02T12:00:00Z");
+    t.mock.method(Date, "now", () => now);
+    const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({ data: [] }));
+    const read = (token: string, period = "i-dag") =>
+      rpc(token, "tools/call", { name: "get_analytics", arguments: { period } });
+    assert.match((await read(claude, "ugyldig")).content[0].text, /^422 /);
+    for (let i = 0; i < 10; i++) assert.ok(!(await read(claude)).isError);
+    now += 59_999;
+    assert.match((await read(chatgpt, "7-dager")).content[0].text, /^429 /);
+    assert.equal(fetch.mock.callCount(), 30);
+    assert.ok(!(await read(other)).isError);
+    process.env.BK_SITE = "skole";
+    assert.ok(!(await read(chatgpt)).isError);
+    process.env.BK_SITE = "kirke";
+    now++;
+    assert.ok(!(await read(chatgpt)).isError);
   }));
 
 test("MCP publiserer nye nyheter med personlig tilgang og journal", async () =>

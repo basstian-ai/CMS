@@ -56,7 +56,9 @@ Redaksjonsoversikten viser unike besøkende, en dagsgraf og stolper for de fem m
 
 **Gi en innholdsagent lesetilgang.** Legg til `"analyticsSites": ["kirke"]` på den aktuelle personens eksisterende klientoppføring under `assistants` i `BK_CMS_USERS`. Bruk `["skole"]` for Kulturskolen eller `["kirke", "skole"]` for begge. Sett feltet separat for `claude` og `chatgpt` og behold de øvrige feltene. Personen må ha redaktørtilgang på det aktuelle nettstedet. Uten feltet eller med tom liste har klienten ingen tilgang til statistikk. Publiseringsrettigheter tildeles separat.
 
-Rull ut konfigurasjonen i riktig prosjekt. Koble til på nytt ved innebygd OAuth og oppdater verktøylisten i klienten. Kontroller at `get_analytics` vises på riktig nettsted og prøv `{"period":"7-dager"}`. Verktøyet bruker prosjektets eksisterende Web Analytics-oppsett i produksjon. Vercel-tokenet blir på serveren. Fjern nettstedet fra listen og rull ut på nytt for å trekke tilbake tilgangen.
+Rull ut konfigurasjonen i riktig prosjekt. Fjern nettstedet fra listen og rull ut på nytt for å trekke tilbake tilgangen. Når du endrer `analyticsSites` for én klient, blir alle personens tilgangs- og fornyelsestokener for innebygd OAuth ugyldige der den endrede kontooppføringen brukes. Koble derfor til alle personens klienter med innebygd OAuth på nytt (Claude, ChatGPT og Codex på både Bykirken og Kulturskolen hvis begge bruker oppføringen). Oppdater verktøylisten i hver klient.
+
+Kontroller at `get_analytics` vises på riktig nettsted og prøv `{"period":"7-dager"}`. Verktøyet bruker prosjektets eksisterende Web Analytics-oppsett i produksjon. Vercel-tokenet blir på serveren. Personens klienter deler en grense på ti statistikkall per minutt per nettsted. Ved feil 429 kan du vente ett minutt før du prøver igjen.
 
 Vercel krever Pro eller Enterprise for talehendelsen og priser hendelser etter bruk på Pro. [Priser for Web Analytics](https://vercel.com/docs/analytics/limits-and-pricing)
 

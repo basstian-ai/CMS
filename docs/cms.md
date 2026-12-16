@@ -84,7 +84,7 @@ Med lesetilgang til statistikk kan du for eksempel spørre «Hvilke fem sider ha
 
 Verktøyet `get_analytics` gir samlede tall for hele nettstedet, også for sider utenfor `shareIds`. Det gir ingen ekstra tilgang til å lese sidetekster eller publisere. Tilgangen må [aktiveres for hver tilkobling](drift.md#besøksstatistikk-i-cms). Når du kobler til med innebygd OAuth, viser samtykkesiden om klienten kan lese statistikk.
 
-Uten argumenter henter verktøyet de siste 30 hele UTC-døgnene. Feltet `period` tar `7-dager`, `30-dager`, `i-dag`, `i-gar` eller en dato som `2026-11-15`. Enkeltdager følger norsk tid. Svaret inneholder besøkende, totalt antall sidevisninger og inntil fem sidestier med flest visninger. For 7 og 30 dager får du også dagstall og tall fra forrige periode når de finnes. Samme person kan telles på nytt hver dag. Verdien `null` betyr at målingen mangler, mens `0` er et målt nulltall.
+Når `period` er utelatt eller satt til `null`, henter verktøyet de siste 30 hele UTC-døgnene. Du kan velge `7-dager`, `30-dager`, `i-dag`, `i-gar` eller en dato som `2026-11-15`. Enkeltdager følger norsk tid. Svaret inneholder besøkende, totalt antall sidevisninger og inntil fem sidestier med flest visninger. For 7 og 30 dager får du også dagstall og tall fra forrige periode når de finnes. Samme person kan telles på nytt hver dag. Verdien `null` i svaret betyr at målingen mangler, mens `0` er et målt nulltall.
 
 ### Direkte publisering av nyheter
 
