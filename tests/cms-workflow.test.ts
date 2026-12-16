@@ -14,7 +14,7 @@ import {
 } from "../lib/cms/store";
 import { nextRevision, validateItem } from "../lib/cms/model";
 import { advanceMedia, canApproveMedia, reserveMedia } from "../lib/media";
-import { verifyTotp } from "../lib/cms/auth";
+import { localGrant, verifyTotp } from "../lib/cms/auth";
 import { dbOp, key } from "../lib/cms/persistence";
 import { runDuePublications } from "../lib/cms/schedule";
 const site = "kirke",
@@ -45,6 +45,9 @@ async function withTestDb(fn: () => Promise<void>) {
     "BK_CMS_LOCAL_DIR",
     "BK_SITE",
     "BK_CMS_USERS",
+    "BK_ANALYTICS_ENABLED",
+    "BK_ANALYTICS_TOKEN",
+    "VERCEL_PROJECT_ID",
     "BK_DATABASE",
     "UPSTASH_REDIS_REST_URL",
     "UPSTASH_REDIS_REST_TOKEN",
@@ -73,6 +76,143 @@ async function withTestDb(fn: () => Promise<void>) {
     await rm(dir, { recursive: true, force: true });
   }
 }
+async function rpc(token: string, method: string, params?: object) {
+  const response = await assistantPost(new Request("https://www.bykirken.no/api/assistant", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+  }));
+  assert.equal(response.status, 200);
+  return (await response.json()).result;
+}
+
+test("MCP avgrenser besøksstatistikk per nettsted, person og klient", async t =>
+  withTestDb(async () => {
+    const claude = "c".repeat(45), chatgpt = "g".repeat(45), other = "o".repeat(45);
+    const tokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
+    const account = {
+      id: publisher.id, name: "Redaktør", password: "test",
+      sites: { kirke: "publisher", skole: "publisher" },
+    };
+    const claudeGrant = {
+      client: "claude", tokenHash: tokenHash(claude), oauthClientId: "bk-claude", analyticsSites: ["kirke"],
+    };
+    const accounts = [
+      { ...account, assistants: [
+        claudeGrant,
+        { client: "chatgpt", tokenHash: tokenHash(chatgpt), analyticsSites: ["skole"], publishNews: true },
+      ] },
+      { ...account, id: "annen", assistants: [{ client: "claude", tokenHash: tokenHash(other) }] },
+    ];
+    process.env.BK_CMS_USERS = JSON.stringify(accounts);
+    process.env.VERCEL_ENV = "production";
+    process.env.VERCEL_PROJECT_ID = "prj_test";
+    process.env.BK_ANALYTICS_TOKEN = "test-token";
+    t.mock.method(Date, "now", () => Date.parse("2026-12-02T12:00:00Z"));
+    const fetch = t.mock.method(globalThis, "fetch", async (url: URL) => {
+      switch (url.searchParams.get("by")) {
+        case "day":
+          if (url.searchParams.get("since") === "2026-11-25T00:00:00.000Z")
+            return Response.json({ data: [{ timestamp: "2026-11-26T00:00:00Z", visitors: 3 }] });
+          return new Response(null, { status: 503 });
+        case "environment": return Response.json({ data: [{ environment: "production", visitors: 3, pageviews: 8 }] });
+        case "requestPath": return Response.json({ data: [
+          { requestPath: "/admin", pageviews: 30 }, { requestPath: "/nyheter", pageviews: 7 },
+        ] });
+        case "eventName": return Response.json({ data: [{ eventName: "sermon_playback", count: 0 }] });
+        default: return new Response(null, { status: 503 });
+      }
+    });
+    const tool = async (token: string) => (await rpc(token, "tools/list")).tools
+      .find((item: { name: string }) => item.name === "get_analytics");
+    async function stats(token: string, args: object = {}) {
+      const result = await rpc(token, "tools/call", { name: "get_analytics", arguments: args });
+      return result.isError ? result.content[0].text : JSON.parse(result.content[0].text);
+    }
+
+    assert.equal((await localGrant("kirke", publisher.id, "bk-claude"))?.readAnalytics, true);
+    assert.equal((await localGrant("skole", publisher.id, "bk-claude"))?.readAnalytics, false);
+    const analytics = await tool(claude);
+    assert.equal(analytics.annotations.readOnlyHint, true);
+    assert.deepEqual(analytics.inputSchema.properties.period.type, ["string", "null"]);
+    assert.match(await stats(claude), /^503 /);
+    process.env.BK_ANALYTICS_ENABLED = "1";
+    for (const token of [other, chatgpt]) {
+      assert.equal(await tool(token), undefined);
+      assert.match(await stats(token), /^403 /);
+    }
+    for (const args of [{ site: "skole" }, { period: "2026-02-30" }, { period: "2026-12-03" }, { period: 7 }])
+      assert.match(await stats(claude, args), /^422 /);
+    assert.equal(fetch.mock.callCount(), 0);
+
+    const church = await stats(claude);
+    assert.deepEqual(church, {
+      site: "kirke", period: "30-dager", timeZone: "UTC", from: "2026-11-02", through: "2026-12-01",
+      partial: false, visitors: 3, pageviews: 8, topPages: [{ path: "/nyheter", views: 7 }],
+      sermonPlays: 0, dailyVisitors: null, previousVisitors: null, previousSermonPlays: null,
+    });
+    assert.equal(fetch.mock.callCount(), 6);
+    process.env.BK_SITE = "skole";
+    assert.equal(await tool(claude), undefined);
+    assert.match(await stats(claude), /^403 /);
+    assert.ok(await tool(chatgpt));
+    assert.deepEqual(await stats(chatgpt, { period: "2026-11-01" }), {
+      site: "skole", period: "2026-11-01", timeZone: "Europe/Oslo", from: "2026-11-01", through: "2026-11-01",
+      partial: false, visitors: 3, pageviews: 8, topPages: [{ path: "/nyheter", views: 7 }],
+    });
+    assert.equal(fetch.mock.callCount(), 8);
+    process.env.BK_SITE = "kirke";
+    assert.deepEqual(await stats(claude, { period: null }), church);
+    process.env.BK_SITE = "skole";
+    const week = await stats(chatgpt, { period: "7-dager" });
+    assert.deepEqual(week.dailyVisitors.slice(0, 3), [
+      { date: "2026-11-25", visitors: null },
+      { date: "2026-11-26", visitors: 3 },
+      { date: "2026-11-27", visitors: 0 },
+    ]);
+    assert.ok(!("previousSermonPlays" in week));
+    fetch.mock.mockImplementation(async () => new Response(null, { status: 503 }));
+    assert.match(await stats(chatgpt), /^503 /);
+    claudeGrant.analyticsSites = [];
+    process.env.BK_CMS_USERS = JSON.stringify(accounts);
+    assert.ok(await tool(chatgpt));
+    process.env.BK_SITE = "kirke";
+    assert.match(await stats(claude), /^403 /);
+  }));
+
+test("MCP begrenser statistikkall på tvers av klienter per person og nettsted i 60 sekunder", async t =>
+  withTestDb(async () => {
+    const claude = "c".repeat(45), chatgpt = "g".repeat(45), other = "o".repeat(45);
+    const grant = (client: string, token: string) => ({
+      client, tokenHash: createHash("sha256").update(token).digest("hex"), analyticsSites: ["kirke", "skole"],
+    });
+    const account = { password: "test", sites: { kirke: "publisher", skole: "publisher" } };
+    process.env.BK_CMS_USERS = JSON.stringify([
+      { ...account, id: "en", assistants: [grant("claude", claude), grant("chatgpt", chatgpt)] },
+      { ...account, id: "to", assistants: [grant("claude", other)] },
+    ]);
+    process.env.VERCEL_ENV = "production";
+    process.env.VERCEL_PROJECT_ID = "prj_test";
+    process.env.BK_ANALYTICS_ENABLED = "1";
+    process.env.BK_ANALYTICS_TOKEN = "test-token";
+    let now = Date.parse("2026-12-02T12:00:00Z");
+    t.mock.method(Date, "now", () => now);
+    const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({ data: [] }));
+    const read = (token: string, period = "i-dag") =>
+      rpc(token, "tools/call", { name: "get_analytics", arguments: { period } });
+    assert.match((await read(claude, "ugyldig")).content[0].text, /^422 /);
+    for (let i = 0; i < 10; i++) assert.ok(!(await read(claude)).isError);
+    now += 59_999;
+    assert.match((await read(chatgpt, "7-dager")).content[0].text, /^429 /);
+    assert.equal(fetch.mock.callCount(), 30);
+    assert.ok(!(await read(other)).isError);
+    process.env.BK_SITE = "skole";
+    assert.ok(!(await read(chatgpt)).isError);
+    process.env.BK_SITE = "kirke";
+    now++;
+    assert.ok(!(await read(chatgpt)).isError);
+  }));
+
 test("MCP publiserer nye nyheter med personlig tilgang og journal", async () =>
   withTestDb(async () => {
     const codexToken = "c".repeat(45);
@@ -93,15 +233,6 @@ test("MCP publiserer nye nyheter med personlig tilgang og journal", async () =>
         assistants: [{ client: "codex", tokenHash: secretHash(writerToken), publishNews: true }],
       },
     ]);
-    async function rpc(token: string, method: string, params?: object) {
-      const response = await assistantPost(new Request("https://www.bykirken.no/api/assistant", {
-        method: "POST",
-        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-      }));
-      assert.equal(response.status, 200);
-      return (await response.json()).result;
-    }
     const list = async (token: string) => (await rpc(token, "tools/list")).tools
       .map((tool: { name: string }) => tool.name);
     async function invoke(token: string, name: string, args: object) {
@@ -193,15 +324,6 @@ test("MCP publiserer sider og redigerer toppmenyen og hamburgermenyen uavhengig"
         { client: "codex", tokenHash: tokenHash(codex), publishNews: true },
       ],
     }]);
-    async function rpc(token: string, method: string, params?: object) {
-      const response = await assistantPost(new Request("https://www.bykirken.no/api/assistant", {
-        method: "POST",
-        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-      }));
-      assert.equal(response.status, 200);
-      return (await response.json()).result;
-    }
     async function call(name: string, args: object = {}, token = chatgpt) {
       const result = await rpc(token, "tools/call", { name, arguments: args });
       return result.isError ? result.content[0].text : JSON.parse(result.content[0].text);

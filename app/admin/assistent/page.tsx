@@ -60,6 +60,9 @@ export default async function Consent({
         {u.name} gir klienten tilgang til {grant.shareIds.length} forhåndsvalgte
         offentlige dokumenter. Assistenten kan sende inn endringsforslag.
       </p>
+      {grant.readAnalytics && (
+        <p>Klienten kan lese samlet besøksstatistikk for hele nettstedet, inkludert de mest viste sidene{site === "kirke" && " og antall taleavspillinger"}.</p>
+      )}
       {grant.publishNews && (
         <p>Klienten kan også publisere nye nyheter direkte på dette nettstedet.</p>
       )}
