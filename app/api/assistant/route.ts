@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { getSite, publicOrigin } from "../../../lib/site";
 import { getBaseContent } from "../../../lib/base-content";
 import { assistant, type Editor } from "../../../lib/cms/auth";
+import { analyticsPresets, defaultAnalyticsPreset, getAnalyticsPeriod, getSiteAnalytics } from "../../../lib/cms/analytics";
 import {
   changeContent,
   getHeads,
@@ -115,6 +116,21 @@ const tools = [
     ["id", "revision"],
   ),
 ];
+
+const analyticsTool = {
+  ...tool(
+    "get_analytics",
+    "Hent besøkende, sidevisninger og de fem mest viste sidene for hele nettstedet. For Bykirken får du også antall taleavspillinger i nettspilleren. Perioder på 7 og 30 dager inkluderer dagstall og tall fra foregående periode når de finnes. Besøkende telles på nytt hver dag. JSON-verdien null betyr at målingen mangler.",
+    {
+      period: {
+        type: "string",
+        description: `Velg ${Object.keys(analyticsPresets).join(", ")} eller en dato (ÅÅÅÅ-MM-DD) til og med i dag. Enkeltdager følger norsk tid, lengre perioder dekker hele UTC-døgn.`,
+        default: defaultAnalyticsPreset,
+      },
+    },
+  ),
+  annotations: { readOnlyHint: true, openWorldHint: true },
+};
 
 const publishNewsTool = {
   ...tool(
@@ -279,8 +295,42 @@ async function call(
   a: Record<string, unknown>,
   url: URL,
 ) {
-  const { publishNews, publishPages, publishMenu, withdrawContent, ...actor } = user;
+  const { readAnalytics, publishNews, publishPages, publishMenu, withdrawContent, ...actor } = user;
   const { site } = actor;
+  if (name === "get_analytics") {
+    if (!readAnalytics) return fail(403, "Tilkoblingen har ikke tilgang til besøksstatistikk.");
+    if (typeof a !== "object" || Array.isArray(a) || Object.keys(a).some(key => key !== "period"))
+      return fail(422, "Bare feltet «period» er tillatt for besøksstatistikk.");
+    const period = getAnalyticsPeriod(typeof a.period === "string" ? a.period : undefined);
+    if (a.period !== undefined && !period.selection)
+      return fail(422, "Velg en gyldig periode eller dato til og med i dag.");
+    const stats = await getSiteAnalytics(site, period);
+    if (!stats) return fail(503, "Besøksstatistikk er ikke koblet til på dette nettstedet.");
+    if (stats.visitors === undefined && stats.pageviews === undefined && !stats.pages &&
+        stats.sermonPlays === undefined && !stats.dailyVisitors)
+      return fail(503, "Besøksstatistikk er midlertidig utilgjengelig.");
+
+    const date = (day: number) => new Date(day).toISOString().slice(0, 10);
+    return {
+      site,
+      period: period.selection ?? defaultAnalyticsPreset,
+      timeZone: period.days === 1 ? "Europe/Oslo" : "UTC",
+      from: date(period.days === 1 ? period.lastDay : period.start),
+      through: date(period.lastDay),
+      partial: period.partial,
+      visitors: stats.visitors ?? null,
+      pageviews: stats.pageviews ?? null,
+      topPages: stats.pages ?? null,
+      ...(site === "kirke" && { sermonPlays: stats.sermonPlays ?? null }),
+      ...(period.days > 1 && {
+        dailyVisitors: stats.dailyVisitors?.map(({ day, visitors }) => ({
+          date: date(day), visitors: visitors ?? null,
+        })) ?? null,
+        previousVisitors: stats.previousVisitors ?? null,
+        ...(site === "kirke" && { previousSermonPlays: stats.previousSermonPlays ?? null }),
+      }),
+    };
+  }
   if (name === "check_format") {
     if (typeof a.body !== "string" || a.body.length > markdownBody.maxLength ||
       (a.pageLayout !== undefined && !pageLayouts.some(layout => layout === a.pageLayout)) ||
@@ -549,6 +599,7 @@ export async function POST(req: Request) {
     else if (data.method === "tools/list")
       result = { tools: [
         ...tools,
+        ...(user.readAnalytics ? [analyticsTool] : []),
         ...(user.publishNews ? [publishNewsTool] : []),
         ...(user.publishPages ? [publishPageTool] : []),
         ...(user.publishMenu ? menuTools : []),

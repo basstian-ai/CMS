@@ -163,6 +163,7 @@ export async function getSiteAnalytics(site: Site, period = getAnalyticsPeriod()
     start,
     lastDay,
     visitors,
+    pageviews: groupCount(visits, "environment", "production", "pageviews"),
     // Vercel resets the visitor identifier daily, so historical visitor counts can be summed.
     previousVisitors: previousCount(visitorHistory, previousStart, start),
     dailyVisitors,

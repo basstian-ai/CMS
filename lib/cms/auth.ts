@@ -28,6 +28,7 @@ type AssistantBinding = {
   tokenHash?: string;
   oauthClientId?: string;
   shareIds?: string[];
+  analyticsSites?: Site[];
   publishSites?: Site[];
   publishNews?: boolean;
   publishPages?: boolean;
@@ -48,6 +49,7 @@ export type Editor = Actor & {
   name: string;
   site: Site;
   shareIds?: string[];
+  readAnalytics?: boolean;
   manageUsers?: boolean;
   accessRevision?: string;
 };
@@ -229,6 +231,14 @@ function publishingGrants(site: Site, user: User, binding: AssistantBinding) {
   };
 }
 
+function assistantGrants(site: Site, user: User, binding: AssistantBinding) {
+  return {
+    shareIds: binding.shareIds ?? [],
+    readAnalytics: Array.isArray(binding.analyticsSites) && binding.analyticsSites.includes(site),
+    ...publishingGrants(site, user, binding),
+  };
+}
+
 export async function localGrant(site: Site, id: string, clientId: string) {
   const user = (await users()).find((u) => u.id === id);
   const binding = user?.assistants?.find((a) => a.oauthClientId === clientId);
@@ -236,8 +246,7 @@ export async function localGrant(site: Site, id: string, clientId: string) {
   return {
     id: user.id,
     version: sha(JSON.stringify(user)),
-    shareIds: binding.shareIds ?? [],
-    ...publishingGrants(site, user, binding),
+    ...assistantGrants(site, user, binding),
   };
 }
 export async function assistant(
@@ -281,8 +290,7 @@ export async function assistant(
         ...person,
         role: "writer",
         client: permission.client,
-        shareIds: permission.shareIds ?? [],
-        ...publishingGrants(site, u, permission),
+        ...assistantGrants(site, u, permission),
       };
     }
   }

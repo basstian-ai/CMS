@@ -78,6 +78,14 @@ Erstatt klientnavn og returadresse for Claude eller Codex. Sett **BK_ASSISTANT_R
 
 **Eksisterende identitetsleverandør.** Alternativt kan organisasjonen bruke sin godkjente OAuth-leverandør. Registrer den aktuelle klientens faktiske returadresse og bruk Authorization Code med PKCE. Sett **BK_ASSISTANT_ISSUER** til den eksakte utstederen, **BK_ASSISTANT_JWKS_URL** til leverandørens HTTPS-nøkkelsett og **BK_ASSISTANT_RESOURCE** til MCP-endepunktets offentlige HTTPS-adresse. Tilbyderens tilgangstoken må være signert med RS256 og ha riktig utsteder, audience, utløp, scope `bk:propose`, stabil brukeridentitet i `sub` og klientidentitet i `client_id` eller `azp`. På brukeroppføringen angis `oauthSub` og en oppføring i `assistants` med `client`, `oauthClientId` og `shareIds`. Sett egne klientregistreringer, ressursadresser og tilganger per nettsted/miljø. Discovery finnes på `/.well-known/oauth-protected-resource/api/assistant`. Klientens plan og administrator kan kreve særskilt aktivering av egne MCP-integrasjoner. [MCP-autorisasjon](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization) · [HTTP-transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
 
+### Besøksstatistikk i Claude og ChatGPT
+
+Med lesetilgang til statistikk kan du for eksempel spørre «Hvilke fem sider hadde flest visninger de siste sju hele dagene, og hvordan endret besøkstallet seg fra uka før?» På Bykirkens nettsted kan du også spørre hvor mange ganger noen startet en tale i nettspilleren.
+
+Verktøyet `get_analytics` gir samlede tall for hele nettstedet, også for sider utenfor `shareIds`. Det gir ingen ekstra tilgang til å lese sidetekster eller publisere. Tilgangen må [aktiveres for hver tilkobling](drift.md#besøksstatistikk-i-cms). Når du kobler til med innebygd OAuth, viser samtykkesiden om klienten kan lese statistikk.
+
+Uten argumenter henter verktøyet de siste 30 hele UTC-døgnene. Feltet `period` tar `7-dager`, `30-dager`, `i-dag`, `i-gar` eller en dato som `2026-11-15`. Enkeltdager følger norsk tid. Svaret inneholder besøkende, totalt antall sidevisninger og inntil fem sidestier med flest visninger. For 7 og 30 dager får du også dagstall og tall fra forrige periode når de finnes. Samme person kan telles på nytt hver dag. Verdien `null` betyr at målingen mangler, mens `0` er et målt nulltall.
+
 ### Direkte publisering av nyheter
 
 Direkte publisering, menyendring og avpublisering krever rollen `publisher` på det aktuelle nettstedet under kontoens `sites` i **BK_CMS_USERS**. Angi nettstedene for de direkte rettighetene på den enkelte assistenttildelingen med for eksempel `"publishSites": ["skole"]` eller `"publishSites": ["kirke", "skole"]`. Utelates feltet, gjelder direkte rettigheter bare kirken, som i tidligere versjoner. Tilkoblingens verktøyliste viser hvilke rettigheter den har.
