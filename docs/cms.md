@@ -94,6 +94,12 @@ For å gi en personlig assistenttilkobling tilgang til å publisere nye nyheter,
 
 `publish_news` brukes når brukeren ber om å publisere. Det publiserer en ny nyhet under `/nyheter/` eller et uendret forslag til en ny nyhet fra samme person og klient. Svaret gir revisjonsnummer og offentlig nettadresse. Bruk samme `requestId` ved gjentakelse av samme publisering. Redaksjonens journal viser hvem som publiserte og hvilken klient som gjorde det. Fjern `publishNews` fra klientoppføringen og rull ut for å trekke tilbake direkte publiseringstilgang.
 
+### Rette publiserte nyheter
+
+Med egen rettighet til å rette nyheter kan du for eksempel be «Rett både e-postadressen og lenken nederst i stillingsannonsen og publiser». Assistenten finner saken med `search_content`, leser `get_content` og sender ID, grunnrevisjon, kommentar, forespørsels-ID og bare de endrede feltene til `update_news`. Verktøyet tar imot hele felt for tittel, ingress og brødtekst. Det beholder dato, bilde, nettadresse og separate lenker. Ved tidsavbrudd gjentas samme kall med samme `requestId`.
+
+Hvis noen allerede jobber med saken, må redaksjonen avklare endringen først. Ved en nyere publisering må assistenten lese saken på nytt og kontrollere rettelsen. Avpubliserte saker kan ikke rettes med dette verktøyet. Se [driftsveiledningen](drift.md) for tildeling.
+
 ### Direkte side- og menyredigering
 
 Sett `"publishPages": true` og `"publishMenu": true` på den samme personlige klientoppføringen i `assistants` for å gi klienten disse rettighetene. Rull ut oppdatert konfigurasjon, koble til på nytt ved innebygd OAuth og last inn verktøylisten i klienten. Tilgangene kan tildeles og trekkes tilbake hver for seg.

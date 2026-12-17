@@ -66,6 +66,7 @@ export default async function Consent({
       {grant.publishNews && (
         <p>Klienten kan også publisere nye nyheter direkte på dette nettstedet.</p>
       )}
+      {grant.editNews && <p>Klienten kan rette og publisere teksten i publiserte nyheter direkte.</p>}
       {grant.publishPages && <p>Klienten kan publisere og redigere sider direkte.</p>}
       {grant.publishMenu && <p>Klienten kan oppdatere hovedmenyen og hamburgermenyen direkte.</p>}
       {grant.withdrawContent && <p>Klienten kan avpublisere sider og nyheter.</p>}
