@@ -6,6 +6,7 @@ export type Actor = {
   role: Role;
   client?: string;
   publishNews?: boolean;
+  editNews?: boolean;
   publishPages?: boolean;
   publishMenu?: boolean;
   withdrawContent?: boolean;
@@ -227,7 +228,7 @@ export function nextRevision(args: {
       "Noen har lagret en nyere versjon. Les endringene før du lagrer på nytt.",
     );
   const assistantPublication = Boolean(actor.client && action === "publish" &&
-    (actor.publishNews || actor.publishPages || actor.publishMenu));
+    (actor.publishNews || actor.editNews || actor.publishPages || actor.publishMenu));
   const assistantWithdrawal = Boolean(actor.client && action === "withdraw" && actor.withdrawContent);
   if (actor.client && action !== "save" && !assistantPublication && !assistantWithdrawal)
     fail(403, "Assistenten kan bare foreslå en endring.");
@@ -248,7 +249,13 @@ export function nextRevision(args: {
       current.reviewers.length === 1 && current.reviewers[0] === actor.id;
     const publicHead = !current || current.stage === "published" ||
       (current.stage === "discarded" && current.publishedVersion !== null);
-    if (item.kind === "post") {
+    if (actor.editNews) {
+      if (!existing || existing.kind !== "post" || item.kind !== "post" ||
+          !args.value || item.path !== existing.path)
+        fail(403, "Tilkoblingen kan bare rette publiserte nyheter.");
+      if (!publicHead || current?.publishedVersion === null)
+        fail(409, "Nyheten er avpublisert eller har en annen redaksjonell endring.");
+    } else if (item.kind === "post") {
       if (!actor.publishNews || seed || !/^\/nyheter\/[^/]+$/.test(path) ||
           (current ? args.value || !ownProposal || current.publishedVersion !== null : !args.value))
         fail(403, "Assistenten kan bare publisere nye nyheter på nettstedet.");

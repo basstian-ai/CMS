@@ -14,7 +14,7 @@ import { verifyOAuth } from "./oauth";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Site } from "../types";
-import { CmsError, fail, type Actor, type Role } from "./model";
+import { CmsError, fail, safeId, type Actor, type Role } from "./model";
 import { dbOp, getText, key, limit } from "./persistence";
 import { supabaseEditor, usesSchoolEmailLogin } from "./editor-accounts";
 const scrypt = promisify(deriveKey);
@@ -219,12 +219,21 @@ export async function logout(site: Site) {
   }
   jar.delete(cookieName());
 }
+// Keep the opt-in separate so enabling corrections never replaces the secret account list.
+function canEditNews(site: Site, user: User, binding: AssistantBinding) {
+  const grants = process.env.BK_CMS_NEWS_EDITORS?.split(",").map(entry => entry.trim());
+  if (!grants?.length || !safeId(user.id) || !safeId(binding.client) ||
+      user.id.includes(":") || binding.client.includes(":")) return false;
+  return grants.includes([site, user.id, binding.client].join(":"));
+}
+
 function publishingGrants(site: Site, user: User, binding: AssistantBinding) {
   // Bindings created before site selection granted direct actions on kirke only.
   const sites = binding.publishSites === undefined ? ["kirke"] : binding.publishSites;
   if (user.sites[site] !== "publisher" || !Array.isArray(sites) || !sites.includes(site)) return {};
   return {
     ...(binding.publishNews === true && { publishNews: true }),
+    ...(binding.publishNews === true && canEditNews(site, user, binding) && { editNews: true }),
     ...(binding.publishPages === true && { publishPages: true }),
     ...(binding.publishMenu === true && { publishMenu: true }),
     ...(binding.withdrawContent === true && { withdrawContent: true }),
@@ -239,13 +248,19 @@ function assistantGrants(site: Site, user: User, binding: AssistantBinding) {
   };
 }
 
+function grantVersion(site: Site, user: User, binding: AssistantBinding) {
+  // Require fresh OAuth consent only for the client receiving the new permission.
+  return sha(JSON.stringify(publishingGrants(site, user, binding).editNews ?
+    [user, site, binding.client, "editNews"] : user));
+}
+
 export async function localGrant(site: Site, id: string, clientId: string) {
   const user = (await users()).find((u) => u.id === id);
   const binding = user?.assistants?.find((a) => a.oauthClientId === clientId);
   if (!user || !binding || !editor(user, site)) return null;
   return {
     id: user.id,
-    version: sha(JSON.stringify(user)),
+    version: grantVersion(site, user, binding),
     ...assistantGrants(site, user, binding),
   };
 }
@@ -274,8 +289,8 @@ export async function assistant(
           Boolean(
             local &&
             local.user === u.id &&
-            local.version === sha(JSON.stringify(u)) &&
-            local.client === a.oauthClientId,
+            local.client === a.oauthClientId &&
+            local.version === grantVersion(site, u, a),
           ) ||
           Boolean(
             claims &&

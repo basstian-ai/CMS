@@ -159,6 +159,23 @@ const publishNewsTool = {
   },
 };
 
+const newsTextFields = { title: strings, summary: strings, body: markdownBody };
+const updateNewsTool = {
+  ...tool(
+    "update_news",
+    "Rett en publisert nyhet når brukeren uttrykkelig ber om publisering. Hent id og baseRevision med get_content. Send bare endrede felt i item, med hele teksten for hvert felt. Gjenbruk requestId ved nytt forsøk.",
+    {
+      id: strings,
+      baseRevision: number,
+      requestId: strings,
+      reason: strings,
+      item: { type: "object", properties: newsTextFields, minProperties: 1, additionalProperties: false },
+    },
+    ["id", "baseRevision", "item", "requestId", "reason"],
+  ),
+  annotations: { ...publishNewsTool.annotations, destructiveHint: true },
+};
+
 const publishPageTool = {
   ...tool(
     "publish_page",
@@ -296,7 +313,7 @@ async function call(
   a: Record<string, unknown>,
   url: URL,
 ) {
-  const { readAnalytics, publishNews, publishPages, publishMenu, withdrawContent, ...actor } = user;
+  const { readAnalytics, publishNews, editNews, publishPages, publishMenu, withdrawContent, ...actor } = user;
   const { site } = actor;
   if (name === "get_analytics") {
     if (!readAnalytics) return fail(403, "Tilkoblingen har ikke tilgang til besøksstatistikk.");
@@ -353,6 +370,7 @@ async function call(
       (await getRevisions(site, a.id))[0] : undefined;
     const items = (await getPublishedItems(site)).filter(
       (i) => (user.shareIds?.includes(i.id) && i.kind !== "event") ||
+        (editNews && i.kind === "post") ||
         (publishPages && i.kind === "page" && !sectionPaths.has(canonicalPath(i.path))) ||
         (withdrawContent && assistantCanWithdraw(i)),
     );
@@ -373,7 +391,12 @@ async function call(
         409,
         "Det finnes en annen redaksjonell endring. Be redaktøren gjennomgå den først.",
       );
-    return { item: i, baseRevision: head?.number ?? 0 };
+    return {
+      item: i, baseRevision: head?.number ?? 0,
+      ...(publishNews && i.kind === "post" && {
+        newsEditor: { site, account: user.id, client: user.client, enabled: Boolean(editNews) },
+      }),
+    };
   }
   const requestId = a.requestId;
   if (name === "propose_change") {
@@ -445,6 +468,25 @@ async function call(
       reason: publication.reason,
     });
     return publicationResult(site, publicationId, revision);
+  }
+  if (name === "update_news") {
+    if (!editNews) return fail(403, "Tilkoblingen har ikke tilgang til å rette nyheter.");
+    const { id, baseRevision, item } = a;
+    if (!safeId(id) || !revisionNumber(baseRevision))
+      return fail(422, "Oppgi nyhetens ID og grunnrevisjon.");
+    const fields = item && typeof item === "object" && !Array.isArray(item) ?
+      Object.entries(item) : [];
+    if (!fields.length || fields.some(([key, value]) =>
+      !Object.hasOwn(newsTextFields, key) || typeof value !== "string"))
+      return fail(422, "Oppgi bare endret tittel, ingress eller brødtekst.");
+    const revision = await changeContent(site, { ...actor, editNews }, {
+      action: "publish",
+      id,
+      expected: baseRevision,
+      value: Object.fromEntries(fields),
+      ...publicationArgs(a),
+    });
+    return publicationResult(site, id, revision);
   }
   if (name === "publish_page") {
     if (!publishPages) return fail(403, "Tilkoblingen har ikke tilgang til å publisere sider.");
@@ -604,6 +646,7 @@ export async function POST(req: Request) {
         ...tools,
         ...(user.readAnalytics ? [analyticsTool] : []),
         ...(user.publishNews ? [publishNewsTool] : []),
+        ...(user.editNews ? [updateNewsTool] : []),
         ...(user.publishPages ? [publishPageTool] : []),
         ...(user.publishMenu ? menuTools : []),
         ...(user.withdrawContent ? [unpublishTool] : []),

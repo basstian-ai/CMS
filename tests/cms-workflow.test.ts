@@ -45,6 +45,7 @@ async function withTestDb(fn: () => Promise<void>) {
     "BK_CMS_LOCAL_DIR",
     "BK_SITE",
     "BK_CMS_USERS",
+    "BK_CMS_NEWS_EDITORS",
     "BK_ANALYTICS_ENABLED",
     "BK_ANALYTICS_TOKEN",
     "VERCEL_PROJECT_ID",
@@ -311,6 +312,68 @@ test("MCP publiserer nye nyheter med personlig tilgang og journal", async () =>
     assert.deepEqual(await fromProposal(own.id, 1, "publiser-eget-forslag"), approved);
     assert.equal((await getRevisions(site, other.id))[0].stage, "review");
   }));
+test("MCP retter publiserte nyheter per nettsted, person og klient", async () =>
+  withTestDb(async () => {
+    const token = "c".repeat(45), other = "g".repeat(45), colleague = "p".repeat(45);
+    const binding = (client: string, secret: string) => ({
+      client, oauthClientId: "bk-" + client, tokenHash: createHash("sha256").update(secret).digest("hex"),
+      publishNews: true, publishSites: ["kirke", "skole"],
+    });
+    const account = { id: publisher.id, name: "Redaktør", password: "test",
+      sites: { kirke: "publisher", skole: "publisher" } };
+    process.env.BK_CMS_USERS = JSON.stringify([
+      { ...account, assistants: [binding("chatgpt", token), binding("codex", other)] },
+      { ...account, id: "kollega", assistants: [binding("chatgpt", colleague)] },
+    ]);
+    const call = async (name: string, args: object, key = token) => {
+      const r = await rpc(key, "tools/call", { name, arguments: args });
+      return r.isError ? r.content[0].text : JSON.parse(r.content[0].text);
+    };
+    const enabled = async () => (await rpc(token, "tools/list")).tools
+      .some((tool: { name: string }) => tool.name === "update_news");
+    const item = { title: "Stilling", path: "/nyheter/stilling", summary: "Søk nå",
+      body: "Feil adresse", date: "2026-12-08", image: "/artikler/842.webp" };
+    const body = "[pastor@bykirken.no](mailto:pastor@bykirken.no)";
+    for (const currentSite of ["kirke", "skole"] as const) {
+      process.env.BK_SITE = currentSite;
+      const { id } = await call("publish_news", { item, requestId: "stilling", reason: "Publiser" }, other);
+      const patch = { id, baseRevision: 1, item: { body }, requestId: "rett-epost", reason: "Rett adresse" };
+      assert.equal(await enabled(), false);
+      assert.match(await call("update_news", patch), /^403 /);
+      const grant = (client: string) => localGrant(currentSite, publisher.id, "bk-" + client);
+      const previous = await grant("chatgpt"), unchanged = await grant("codex");
+      process.env.BK_CMS_NEWS_EDITORS = currentSite + ":ansvarlig:chatgpt";
+      assert.equal(await enabled(), true);
+      assert.notEqual((await grant("chatgpt"))?.version, previous?.version);
+      assert.deepEqual(await grant("codex"), unchanged);
+      for (const key of [other, colleague]) assert.match(await call("update_news", patch, key), /^403 /);
+      const before = await call("get_content", { id });
+      assert.equal(before.baseRevision, 1);
+      assert.deepEqual(before.newsEditor, {
+        site: currentSite, account: publisher.id, client: "chatgpt", enabled: true,
+      });
+      for (const invalid of [{}, { path: "/nyheter/annen" }, { body: null }, { kind: "page" }])
+        assert.match(await call("update_news", { ...patch, item: invalid }), /^422 /);
+      const result = await call("update_news", patch);
+      assert.equal(result.revision, 2);
+      assert.deepEqual(await call("update_news", patch), result);
+      assert.deepEqual((await call("get_content", { id })).item, { ...before.item, body });
+      assert.match(await call("update_news", { ...patch, requestId: "gammel" }), /^409 /);
+      await changeContent(currentSite, publisher, { id, action: "save", expected: 2,
+        value: { ...item, kind: "post" }, requestId: "kladd" });
+      assert.match(await call("update_news", { ...patch, baseRevision: 3, requestId: "vent" }), /^409 /);
+      assert.equal((await getRevisions(currentSite, id))[0].stage, "draft");
+      assert.equal((await getPublishedItems(currentSite)).find(i => i.id === id)?.body, body);
+      await changeContent(currentSite, publisher, { id, action: "discard", expected: 3, requestId: "forkast" });
+      await changeContent(currentSite, publisher, { id, action: "withdraw", expected: 4, requestId: "trekk" });
+      assert.match(await call("update_news", { ...patch, baseRevision: 5, requestId: "trukket" }), /^409 /);
+      const pageId = "test-side";
+      await changeContent(currentSite, publisher, { id: pageId, action: "publish", expected: 0,
+        value: { ...item, kind: "page", path: "/test-side" }, requestId: "lag-side" });
+      assert.match(await call("update_news", { ...patch, id: pageId, requestId: "endre-side" }), /^403 /);
+    }
+  }));
+
 test("MCP publiserer sider og redigerer toppmenyen og hamburgermenyen uavhengig", async () =>
   withTestDb(async () => {
     const chatgpt = "g".repeat(45);
